@@ -245,6 +245,7 @@
     "build:web": "vite build",
     "start": "node dist/server.mjs",
     "test:e2e:web": "playwright test",
+    "screenshots": "pnpm run build:web && pnpm run build:server && TMT_SCREENSHOTS=1 playwright test --project screenshots",
     "build": "pnpm run build:extension && pnpm run build:webview",
     "package": "pnpm run build && vsce package --no-dependencies --out task-multi-tracker.vsix"
   },
