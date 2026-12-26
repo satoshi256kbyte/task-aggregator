@@ -1,0 +1,123 @@
+# Implementation Plan: ダッシュボードでの設定の編集(settings-screen)
+
+**Branch**: `feature/settings-screen` | **Date**: 2026-12-26 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `/specs/012-settings-screen/spec.md`
+
+## Summary
+
+011 が用意する SQLite の設定の保存先と画面の枠の上に、設定の画面と、`GET /api/settings`、`PUT /api/settings`、`GET /api/env-presence` を載せる。
+設定の検査は、サーバーの純粋な関数1つに置き、`PUT` の入口で必ず通す。画面は検査をしない。サーバーの 422 の理由を、項目の横に出すだけにする。
+作り方は [docs/](../../docs/README.md) が決めているので、この計画は差分だけを書く。
+
+- 検査は `src/config/validate-settings.ts` の純粋な関数に置く(FR-006、FR-007、FR-016)。入力は受け取った JSON(`unknown`)、結果は「正しい設定」か「間違いの一覧」
+- 保存は `src/db/` の書く関数1つが、`revision` の比較と3つの設定の書き込みを1つのトランザクションで行う(FR-005、FR-011)。MCP からは import できない(FR-013)
+- 環境変数の有無は `src/config/env-presence.ts` の関数が、保存済みの設定にある名前だけで決める(FR-008、FR-009)
+- 画面は `src/web/settings/` に置く。3つの表をタブで切り替え、下書きはブラウザの中にだけ持つ(FR-001、FR-012、FR-015)
+- 調べたこと: [research.md](research.md)、型と検査: [data-model.md](data-model.md)、
+  HTTP API: [contracts/settings-api.md](contracts/settings-api.md)、確かめ方: [quickstart.md](quickstart.md)
+
+## Technical Context
+
+**Language/Version**: TypeScript、Node.js 26([docs/技術スタック.md](../../docs/技術スタック.md))
+
+**Primary Dependencies**: 実行時の追加依存なし。Hono、Preact、`better-sqlite3` は 011 が入れたものを使う
+
+**Storage**: SQLite の `projects`、`project_sources`、`credentials`、`members`、`member_accounts`、`settings_meta`([docs/データ構造.md](../../docs/データ構造.md#テーブル))。
+テーブルとマイグレーションは 011 の土台に合わせる。この機能で新しいテーブルは足さない
+
+**Testing**: Vitest(検査、保存、環境変数の有無)、fast-check(検査)、jsdom(画面の部品)、Playwright(E2E)。
+StrykerJS は `src/core/` と `src/adapters/` が対象なので、この機能の範囲外
+
+**Target Platform**: 011 のコンテナ(Linux、非 root)
+
+**Project Type**: Web アプリ(1コンテナ、1プロセス)
+
+**Performance Goals**: 上限いっぱい(各表1,000行、1行の取得元と表記は1,000個)の検査と保存が、1秒以内([quickstart.md](quickstart.md) で確かめる)
+
+**Constraints**: トークンの値を扱わない。保存と画面を開くことで外部へ取りに行かない。製品のコードにテスト用の分岐を入れない
+
+**Scale/Scope**: 要件 FR-001〜FR-016、シナリオ6つ(`edit-settings/*`)。011 の決まりは変えない
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| 原則 | 判定 | 根拠 |
+| --- | --- | --- |
+| I トークンを守る | 合格 | 値の入口も出口もない。環境変数は名前と「ある」「ない」だけ(FR-008)。画面の文字は `textContent` |
+| II 読み取り専用 | 合格 | 外部サービスへ取りに行かない。変えるのはアプリ自身の設定だけ |
+| III 更新を押したときだけ | 合格 | 保存、画面を開く、環境変数の有無の確認は、どれも外部へ出ない(FR-010、SC-005) |
+| IV テスト | 合格 | 検査はユニットとプロパティ。6シナリオに E2E を1つずつ、名前は id にそろえる。テスト用の分岐なし |
+| V 品質ゲート | 合格 | 既存の検査をそのまま通す。`src/web/` のユニットは jsdom |
+| VI シンプルさ | 合格 | 依存0。DB は設定だけ。設定を変える入口は `PUT /api/settings` の1つで、MCP は変えられない(FR-013)。認証は 011 の場所のまま |
+| 技術スタックの制約 | 合格 | 変更なし |
+
+設計後の再判定(2026-12-26): 合格。[data-model.md](data-model.md) に、トークンの値を持つ項目はない。
+[contracts/settings-api.md](contracts/settings-api.md) の入口は、docs の3つだけ。違反はないので Complexity Tracking は空。
+
+残るリスク: 画面を開ける人は `urlPrefix` を書き換えて、トークンの送り先を変えられる。認証なしで `127.0.0.1` だけの間は、
+[docs/セキュリティ.md](../../docs/セキュリティ.md#残るリスク) が許容している。この機能は、その状態を変えない。
+
+## Design Feedback
+
+*GATE: Every row must have a design PR before /speckit.tasks, and be merged before this feature's PR is merged.
+Write "None" in a row when nothing changes.*
+
+製品の記述(`docs/機能-設定の編集.md`)は、この機能では変えない。次の3行は、`docs/` の作り方の側で、決まりが足りないか重なっているところ。
+設計 PR は、main から切った `design/<中身>` のブランチで、この機能の PR と分けて出す。
+
+| Target | Section | Change | Design PR | Status |
+| --- | --- | --- | --- | --- |
+| docs/画面構成.md | 「HTTP API」の `GET /api/env-presence` と `GET /api/settings` | 同じ「ある」「ない」が2か所にある。`GET /api/env-presence` を、名前を受け取らず、保存済みの設定から名前を決めて返す入口と書く。`GET /api/settings` からは「環境変数の「ある」「ない」を添える」を外す。名前を受け取る形では、「画面から届いた名前は調べない」と食い違う | - | proposed |
+| docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | - | proposed |
+| docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | - | proposed |
+| constitution | None | None | - | - |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/012-settings-screen/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   └── settings-api.md
+├── checklists/
+└── tasks.md             # /speckit.tasks が作る(この計画では作らない)
+```
+
+### Source Code (repository root)
+
+```text
+src/
+├── core/
+│   └── messages.ts            # Settings、SettingsError、EnvPresence の型(サーバーと画面で共有)
+├── config/
+│   ├── validate-settings.ts   # 新規。受け取った値の検査(純粋)
+│   └── env-presence.ts        # 新規。名前の集まりから「ある」「ない」を作る(純粋。環境変数の map を受け取る)
+├── db/
+│   ├── settings-read.ts       # 新規。設定と revision を読む(MCP も使える)
+│   └── settings-write.ts      # 新規。revision を比べて3つを1トランザクションで書く(MCP は import 不可)
+├── server/
+│   └── routes/settings.ts     # 新規。GET/PUT /api/settings、GET /api/env-presence
+└── web/
+    └── settings/
+        ├── SettingsPage.tsx   # タブ、保存、読み直しの選び
+        ├── draft.ts           # 下書きと、保存していない変更の判定
+        ├── ProjectsTable.tsx
+        ├── CredentialsTable.tsx
+        └── MembersTable.tsx
+
+test/
+├── unit/、property/           # validate-settings、env-presence、settings-read/write、routes、draft
+└── e2e/edit-settings/         # 6シナリオ。ファイル名とテスト名は id にそろえる
+```
+
+**Structure Decision**: 011 の構成のまま。新しい純粋な部品は検査と環境変数の有無の2つで、どちらも HTTP も DB も知らない。
+書く関数と読む関数は export を分け、`mcp` が書く側を import できないようにする([docs/全体構成.md](../../docs/全体構成.md#モジュール))。
+
+## Complexity Tracking
