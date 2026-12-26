@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadMigrations, migrate } from "../../../src/db/migrate";
+import { loadMigrations, migrate, rebuiltCache } from "../../../src/db/migrate";
 import { openDatabase } from "../../../src/db/open";
 
 let dir: string;
@@ -119,5 +119,32 @@ describe("migrate", () => {
     expect(tables(db)).not.toContain("half");
     expect(db.prepare("SELECT version FROM schema_migrations").all()).toEqual([{ version: 1 }]);
     db.close();
+  });
+});
+
+describe("0003 の控えの作り直し(docs/データ構造.md「マイグレーション」)", () => {
+  it("0002 までの DB の控えを空にし、設定は残し、控えを作り直したと返す", () => {
+    const db = openDatabase(join(dir, "app.db"));
+    migrate(db, loadMigrations().slice(0, 2));
+    db.prepare("INSERT INTO projects (id, position, name) VALUES (1, 0, '残る案件')").run();
+    db.prepare("INSERT INTO source_cache VALUES ('k', '2026-12-01T00:00:00Z', 1, NULL)").run();
+    const result = migrate(db, loadMigrations());
+    expect(rebuiltCache(result)).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM source_cache").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT name FROM projects").all()).toEqual([{ name: "残る案件" }]);
+    db.close();
+  });
+
+  it("新しい DB でも作り直したと返し、もう一度起動したときは返さない", () => {
+    const db = openDatabase(join(dir, "app.db"));
+    expect(rebuiltCache(migrate(db, loadMigrations()))).toBe(true);
+    expect(rebuiltCache(migrate(db, loadMigrations()))).toBe(false);
+    db.close();
+  });
+
+  it("断った起動は、作り直していない", () => {
+    expect(rebuiltCache({ ok: false, reason: "newer-schema", dbVersion: 9, appVersion: 3 })).toBe(
+      false,
+    );
   });
 });

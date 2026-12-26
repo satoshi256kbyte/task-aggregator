@@ -30,8 +30,8 @@ function task(id: string, over: Partial<Task> = {}): Task {
     status: "open",
     closed: false,
     assignees: ["b", "a"],
-    tags: [],
-    milestones: [],
+    tags: ["ui", "bug"],
+    milestones: ["v2", "v1"],
     start: "2026-12-01",
     due: "2026-12-20",
     closedAt: null,
@@ -176,10 +176,10 @@ describe("控えの保存と読み戻し(docs/データ構造.md「控え(SQLite
     expect(assignees).toEqual({ n: 0 });
   });
 
-  it("タグとマイルストーンの表には、この機能では書かない", () => {
+  it("タグとマイルストーンを書き、マイルストーンは並びのまま読み戻す", () => {
     saveCacheSources(db, cacheOf({ [A]: entry([task("1")]) }), [A], new Set([A]));
-    expect(db.prepare("SELECT COUNT(*) AS n FROM task_tags").get()).toEqual({ n: 0 });
-    expect(db.prepare("SELECT COUNT(*) AS n FROM task_milestones").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM task_tags").get()).toEqual({ n: 2 });
+    expect(readCache(db).sources[A]?.tasks[0]?.milestones).toEqual(["v2", "v1"]);
   });
 });
 
