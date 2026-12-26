@@ -155,9 +155,10 @@
   見えなくなったものが選択から外れる、`openUrl` のない行にコピーが出ない、`navigator.clipboard` がないときと失敗したときの知らせ、
   `role="status"` の知らせと読み上げ用の名前。赤を確認する
 - [x] T044 [US5] `TaskList.tsx` に選択欄と行のリンクのコピーを、一覧の上に、見えているものをすべて選ぶ操作と、選んだもののコピーを書く(T043 を通す)
-- [ ] T045 [P] [US5] E2E `test/e2e-web/copy-task-links/` に6つ(`copy-one-link`、`copy-selected-links`、`select-all-visible`、
+- [x] T045 [P] [US5] E2E `test/e2e-web/copy-task-links/` に6つ(`copy-one-link`、`copy-selected-links`、`select-all-visible`、
   `drop-hidden-selection`、`skip-tasks-without-link`、`copy-failed`)。クリップボードは Playwright の権限で読む。
-  失敗は、クリップボードの権限を与えないブラウザーの文脈で確かめる
+  失敗は、ページの `navigator.clipboard.writeText` が断る状態を、ページを開く前のスクリプトで作って確かめる
+  (ヘッドレスの Chromium は、権限を与えなくても書き込める場合があり、断られる状態を確かに作れないため)
 
 ---
 
