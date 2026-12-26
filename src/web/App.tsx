@@ -1,35 +1,93 @@
 // 画面の枠。左に案件の一覧(ナビゲーション)、右に領域。文字は Preact が文字として入れる(HTML として解釈しない)。
-import { useEffect, useState } from "preact/hooks";
-import type { SettingsResponse } from "../core/messages";
+import { useCallback, useEffect, useState } from "preact/hooks";
+import { localDate } from "../core/date-range";
+import type { NavResponse } from "../core/messages";
+import type { BoardApi } from "./board/api";
+import { httpBoardApi, queryFromSearch, queryString } from "./board/api";
+import { BoardPage } from "./board/BoardPage";
+import { SERVICE_NAMES } from "./board/labels";
 import { NotFound } from "./NotFound";
 import type { SettingsApi } from "./settings/api";
 import { SettingsPage } from "./settings/SettingsPage";
 
-type Loaded =
-  { state: "loading" } | { state: "error" } | { state: "ready"; projectNames: string[] };
+type Loaded = { state: "loading" } | { state: "error" } | { state: "ready"; nav: NavResponse };
 
 export interface AppProps {
   /** 開いている経路。`/` は課題の画面、`/settings` は設定の画面、それ以外は「見つかりません」 */
   path: string;
-  fetchSettings?: () => Promise<SettingsResponse>;
+  /** URL のクエリ(`?project=...`)。課題の画面の範囲 */
+  search?: string;
+  boardApi?: BoardApi;
   settingsApi?: SettingsApi;
+  /** ブラウザーの地域の今日(YYYY-MM-DD) */
+  today?: string;
 }
 
-async function defaultFetchSettings(): Promise<SettingsResponse> {
-  const res = await fetch("/api/settings");
-  if (!res.ok) throw new Error("settings");
-  return (await res.json()) as SettingsResponse;
+function Navigation({ nav }: { nav: NavResponse }) {
+  return (
+    <>
+      {nav.missingConnections.length > 0 && (
+        <p role="status" class="missing-connections">
+          {`取得元のない案件があります: ${nav.missingConnections.join("、")}。設定の画面で取得元を足してください。`}
+        </p>
+      )}
+      {nav.projects.length === 0 ? (
+        <p>案件がまだありません。</p>
+      ) : (
+        <ul class="project-list">
+          {nav.projects.map((project) => (
+            <li key={project.name}>
+              <a href={`/?${queryString({ project: project.name })}`}>{project.name}</a>
+              <ul>
+                {project.services.map((service) => (
+                  <li key={service.service}>
+                    <a
+                      href={`/?${queryString({ project: project.name, service: service.service })}`}
+                    >
+                      {SERVICE_NAMES[service.service]}
+                    </a>
+                    <ul>
+                      {service.sources.map((source) => (
+                        <li key={source.key}>
+                          <a
+                            href={`/?${queryString({ project: project.name, source: source.key })}`}
+                            title={source.url}
+                          >
+                            {source.label}
+                          </a>
+                          {source.failed && (
+                            <span class="failed" role="img" aria-label="前回の取得が失敗しました">
+                              ⚠
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }
 
-export function App({ path, fetchSettings = defaultFetchSettings, settingsApi }: AppProps) {
+export function App({
+  path,
+  search = "",
+  boardApi = httpBoardApi,
+  settingsApi,
+  today = localDate(new Date()),
+}: AppProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
 
-  useEffect(() => {
+  const loadNav = useCallback(() => {
     let active = true;
-    fetchSettings().then(
-      (settings) => {
-        if (active)
-          setLoaded({ state: "ready", projectNames: settings.projects.map((p) => p.name) });
+    boardApi.nav().then(
+      (nav) => {
+        if (active) setLoaded({ state: "ready", nav });
       },
       () => {
         if (active) setLoaded({ state: "error" });
@@ -38,7 +96,11 @@ export function App({ path, fetchSettings = defaultFetchSettings, settingsApi }:
     return () => {
       active = false;
     };
-  }, [fetchSettings]);
+  }, [boardApi]);
+
+  useEffect(() => loadNav(), [loadNav]);
+
+  const query = queryFromSearch(search);
 
   return (
     <div class="layout">
@@ -58,31 +120,27 @@ export function App({ path, fetchSettings = defaultFetchSettings, settingsApi }:
         </ul>
         <h2>案件</h2>
         {loaded.state === "loading" && <p>読み込んでいます。</p>}
-        {loaded.state === "error" && <p role="alert">設定を読めませんでした。</p>}
-        {loaded.state === "ready" && loaded.projectNames.length === 0 && (
-          <p>案件がまだありません。</p>
-        )}
-        {loaded.state === "ready" && loaded.projectNames.length > 0 && (
-          <ul class="project-list">
-            {loaded.projectNames.map((name, index) => (
-              <li key={index}>{name}</li>
-            ))}
-          </ul>
-        )}
+        {loaded.state === "error" && <p role="alert">案件の一覧を読めませんでした。</p>}
+        {loaded.state === "ready" && <Navigation nav={loaded.nav} />}
       </nav>
       <main>
         {path === "/settings" ? (
           <SettingsPage
             {...(settingsApi === undefined ? {} : { api: settingsApi })}
-            onSaved={(settings) => {
-              setLoaded({ state: "ready", projectNames: settings.projects.map((p) => p.name) });
+            onSaved={() => {
+              // 設定を保存したら、ナビゲーションを作り直す(docs/画面構成.md「ナビゲーション」)
+              loadNav();
             }}
           />
         ) : path === "/" ? (
-          <section aria-labelledby="board-title">
-            <h2 id="board-title">課題</h2>
-            <p>案件を選ぶと、課題がここに出ます。</p>
-          </section>
+          query === null ? (
+            <section aria-labelledby="board-title">
+              <h2 id="board-title">課題</h2>
+              <p>案件を選ぶと、課題がここに出ます。</p>
+            </section>
+          ) : (
+            <BoardPage query={query} today={today} api={boardApi} onReloaded={loadNav} />
+          )
         ) : (
           <NotFound />
         )}

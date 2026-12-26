@@ -10,6 +10,7 @@ import {
   type CallMeter,
   type HttpContext,
 } from "./http";
+import { gitlabGraphqlEndpoint, hostOf } from "./endpoints";
 import { isRecord, text } from "./json";
 import type { ReviewResult } from "./types";
 
@@ -67,10 +68,10 @@ export async function fetchGitlabReviews(
   token: string,
   meter?: CallMeter,
 ): Promise<ReviewResult> {
-  const { protocol, pathname } = new URL(source.url);
-  const endpoint = `${protocol}//${source.host}/api/graphql`;
+  const { pathname } = new URL(source.url);
+  const endpoint = gitlabGraphqlEndpoint(source);
   const ctx: HttpContext = {
-    allowedHost: source.host,
+    allowedHost: hostOf(endpoint),
     sourceLabel: source.label,
     headers: { "PRIVATE-TOKEN": token },
     service: "gitlab",

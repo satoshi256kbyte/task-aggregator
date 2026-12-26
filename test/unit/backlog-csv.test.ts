@@ -69,7 +69,7 @@ describe("rowToTask: 列の対応(docs/外部API.md)", () => {
       closed: false,
       // 完了日の列はないので null
       closedAt: null,
-      assignee: "テスト太郎",
+      assignees: ["テスト太郎"],
       start: "2026-01-05",
       due: "2026-01-20",
       url: "https://example.backlog.com/view/DEMO-1",
@@ -84,7 +84,7 @@ describe("rowToTask: 列の対応(docs/外部API.md)", () => {
   });
 
   it("空の担当者は担当者なしにする", () => {
-    expect(ok(rowToTask(row({ 担当者: "" }), SOURCE)).assignee).toBeNull();
+    expect(ok(rowToTask(row({ 担当者: "" }), SOURCE)).assignees).toEqual([]);
   });
 
   it("空の開始日と期限日は null にする", () => {

@@ -1,5 +1,6 @@
 // Backlog の CSV を課題にする純粋な関数(docs/外部API.md「Backlog の CSV」)。ファイルは読まない。
 import { parse } from "csv-parse/sync";
+import { cleanAssignees } from "./normalize";
 import { MAX_REFS, extractRefs } from "./refs";
 import type { Task } from "./types";
 
@@ -122,7 +123,7 @@ export function rowToTask(row: CsvRow, source: CsvSource): Task | "skip" {
     closed: Number(statusText) === CLOSED_STATUS_ID,
     // 完了日の列はないので、API と同じく null(010 の plan)
     closedAt: null,
-    assignee: assignee === "" ? null : assignee,
+    assignees: cleanAssignees([assignee]),
     start,
     due,
     url: `https://${source.host}/view/${key}`,

@@ -136,11 +136,16 @@ jobs:
         run: ./hadolint Dockerfile
       - name: イメージのビルド
         run: docker build --tag task-aggregator:ci .
-      - name: 起動の確かめ(非 root、/healthz、設定が残ること、停止)
+      - name: 起動の確かめ(非 root、/healthz、設定と課題の控えが残ること、停止)
         run: |
           set -eu
           docker volume create tmt-ci-data
-          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
+          # 課題の控えは、通信しない Backlog の CSV で作る(docs/品質.md)
+          run_app() {
+            docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data \
+              --volume "${PWD}/test/fixtures/csv:/csv:ro" task-aggregator:ci
+          }
+          run_app
           wait_healthy() {
             for _ in $(seq 1 30); do
               status="$(docker inspect --format '{{.State.Health.Status}}' tmt-ci)"
@@ -155,12 +160,21 @@ jobs:
           curl --silent --fail --output /dev/null http://127.0.0.1:8080/
           curl --silent --fail --request PUT http://127.0.0.1:8080/api/settings \
             --header 'Content-Type: application/json' \
-            --data '{"revision":0,"projects":[{"name":"確認","sources":["https://github.com/org/repo"]}],"credentials":[],"members":[]}' \
+            --data '{"revision":0,"projects":[{"name":"確認","sources":[{"url":"https://example.backlog.com/projects/DEMO","csv":"/csv/sample-utf8-lf.csv"}]}],"credentials":[],"members":[]}' \
             --output /dev/null
+          curl --silent --fail --request POST http://127.0.0.1:8080/api/refresh \
+            --header 'Content-Type: application/json' --data '{"project":"確認"}' --output /dev/null
+          for _ in $(seq 1 30); do
+            curl --silent --fail http://127.0.0.1:8080/api/refresh | grep --quiet '"running":false' && break
+            sleep 1
+          done
+          state_url='http://127.0.0.1:8080/api/state?project=%E7%A2%BA%E8%AA%8D'
+          curl --silent --fail "${state_url}" | grep --quiet 'サンプルの課題1'
           docker rm --force tmt-ci
-          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
+          run_app
           wait_healthy
           curl --silent --fail http://127.0.0.1:8080/api/settings | grep --quiet '"name":"確認"'
+          curl --silent --fail "${state_url}" | grep --quiet 'サンプルの課題1'
           started="$(date +%s)"
           docker stop tmt-ci
           test "$(( $(date +%s) - started ))" -le 10

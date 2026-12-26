@@ -14,8 +14,8 @@ import {
   refetchSources,
   type RefetchDeps,
   type RefetchTarget,
-} from "../../src/extension/refetch";
-import { RateLimitGate, refreshSources, usageLines } from "../../src/extension/refresh";
+} from "../../src/server/sync/refetch";
+import { RateLimitGate, refreshSources, usageLines } from "../../src/server/sync/refresh";
 
 const SECRET = "super-secret-token";
 const NOW = new Date("2026-12-22T10:00:00.000Z");
@@ -53,7 +53,7 @@ function task(id: string, service: Service): Task {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url: "https://example.com/x",

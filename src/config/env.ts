@@ -114,3 +114,70 @@ export function readServerEnv(
     ? { ok: false, invalid }
     : { ok: true, value: { port, bindHost, dbPath } };
 }
+
+/** API の呼び先の上書き(docs/外部API.md「呼び先の上書き」)。E2E で偽のサーバーへ向けるための、唯一の入口 */
+export interface ApiOverrides {
+  backlog?: string;
+  githubRest?: string;
+  githubGraphql?: string;
+  gitlab?: string;
+  /** `gitlab` の末尾の `/api/v4` を `/api/graphql` に替えたもの */
+  gitlabGraphql?: string;
+}
+
+export type ApiOverridesResult =
+  | { ok: true; value: ApiOverrides }
+  /** 不正だった環境変数の名前だけを持つ。値は持たない */
+  | { ok: false; invalid: string[] };
+
+const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost"]);
+
+/** 末尾の `/`、ユーザー情報、クエリ、断片のない URL。`https://` か、ローカルの `http://` だけ */
+function isApiBase(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  const schemeOk =
+    url.protocol === "https:" || (url.protocol === "http:" && LOCAL_HOSTNAMES.has(url.hostname));
+  return (
+    schemeOk &&
+    url.username === "" &&
+    url.password === "" &&
+    url.search === "" &&
+    url.hash === "" &&
+    !value.endsWith("/") &&
+    !value.includes("?") &&
+    !value.includes("#")
+  );
+}
+
+const GITLAB_REST_SUFFIX = "/api/v4";
+
+export function readApiOverrides(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ApiOverridesResult {
+  const invalid: string[] = [];
+  const value: ApiOverrides = {};
+  const read = (name: string): string | undefined => {
+    const raw = env[name];
+    if (raw === undefined || raw === "") return undefined;
+    if (isApiBase(raw)) return raw;
+    invalid.push(name);
+    return undefined;
+  };
+  const backlog = read("BACKLOG_API_BASE_URL");
+  if (backlog !== undefined) value.backlog = backlog;
+  const githubRest = read("GITHUB_API_BASE_URL");
+  if (githubRest !== undefined) value.githubRest = githubRest;
+  const githubGraphql = read("GITHUB_GRAPHQL_URL");
+  if (githubGraphql !== undefined) value.githubGraphql = githubGraphql;
+  const gitlab = read("GITLAB_API_BASE_URL");
+  if (gitlab !== undefined) {
+    if (gitlab.endsWith(GITLAB_REST_SUFFIX)) {
+      value.gitlab = gitlab;
+      value.gitlabGraphql = `${gitlab.slice(0, -GITLAB_REST_SUFFIX.length)}/api/graphql`;
+    } else {
+      invalid.push("GITLAB_API_BASE_URL");
+    }
+  }
+  return invalid.length > 0 ? { ok: false, invalid } : { ok: true, value };
+}

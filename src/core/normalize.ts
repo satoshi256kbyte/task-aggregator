@@ -9,12 +9,29 @@ export interface RawTask {
   title: string;
   status: string;
   closed: boolean;
-  assignee: string | null;
+  assignees: readonly (string | null)[];
   start: string | null | undefined;
   due: string | null | undefined;
   closedAt?: string | null | undefined;
   url: string;
   updatedAt: string;
+}
+
+/** 担当者は20人まで、1人100文字まで(docs/データ構造.md) */
+const MAX_ASSIGNEES = 20;
+const MAX_ASSIGNEE_LENGTH = 100;
+
+/** 空の表記を捨て、100文字を超える分を捨て、重なりを1つにして、20人までにする */
+export function cleanAssignees(values: readonly (string | null)[]): string[] {
+  const result: string[] = [];
+  for (const value of values) {
+    if (value === null || value === "") continue;
+    const clipped = Array.from(value).slice(0, MAX_ASSIGNEE_LENGTH).join("");
+    if (result.includes(clipped)) continue;
+    result.push(clipped);
+    if (result.length === MAX_ASSIGNEES) break;
+  }
+  return result;
 }
 
 const DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -43,7 +60,7 @@ export function normalizeTask(raw: RawTask): Task | null {
     title: raw.title,
     status: raw.status,
     closed: raw.closed,
-    assignee: raw.assignee,
+    assignees: cleanAssignees(raw.assignees),
     // プルリクエストとマージリクエストの開始日と期限は、いつも空(FR-007)
     start: raw.kind === "issue" ? toDate(raw.start) : null,
     due: raw.kind === "issue" ? toDate(raw.due) : null,

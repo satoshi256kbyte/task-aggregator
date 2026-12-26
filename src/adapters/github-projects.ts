@@ -31,13 +31,13 @@ function query(root: "organization" | "user"): string {
             __typename
             ... on Issue {
               number title body state closedAt url updatedAt
-              assignees(first: 1) { nodes { login } }
+              assignees(first: 20) { nodes { login } }
               repository { nameWithOwner }
             }
             ... on PullRequest {
               number title body state isDraft url updatedAt
               ${GITHUB_REVIEW_FIELDS}
-              assignees(first: 1) { nodes { login } }
+              assignees(first: 20) { nodes { login } }
               repository { nameWithOwner }
             }
           }
@@ -77,7 +77,7 @@ function toTask(raw: unknown, host: string): Task | null {
     title,
     status,
     closed,
-    assignee: Array.isArray(assignees) ? textAt(assignees[0], "login") : null,
+    assignees: Array.isArray(assignees) ? assignees.map((node) => textAt(node, "login")) : [],
     start: textAt(raw, "startV", "date"),
     due: textAt(raw, "dueV", "date"),
     closedAt: text(content["closedAt"]),

@@ -78,7 +78,7 @@ const viewsArb = uniqueTasksArb.chain((tasks) =>
         ...t,
         sourceKey: "s",
         sourceLabel: "s",
-        assigneeName: null,
+        assigneeNames: [],
         assigneeTip: null,
         review: reviews[i] ?? null,
       })),

@@ -26,7 +26,8 @@ export interface Task {
   status: string;
   /** 完了しているか。並べ替えと色分けに使う */
   closed: boolean;
-  assignee: string | null;
+  /** 担当者の表記。GitHub と GitLab は複数、Backlog は1人。なければ空の配列 */
+  assignees: string[];
   /** YYYY-MM-DD か null */
   start: string | null;
   /** YYYY-MM-DD か null */

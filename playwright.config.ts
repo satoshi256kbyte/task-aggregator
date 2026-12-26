@@ -4,10 +4,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_PRESENT_TOKEN_NAME, E2E_PRESENT_TOKEN_VALUE } from "./test/e2e-web/env";
+import {
+  DATA_DIR_ENV,
+  E2E_GITHUB_TOKEN,
+  E2E_GITHUB_TOKEN_K,
+  E2E_GITLAB_TOKEN,
+  E2E_PRESENT_TOKEN_NAME,
+  E2E_PRESENT_TOKEN_VALUE,
+  FAKE_PORTS,
+} from "./test/e2e-web/env";
 
 const port = 18080;
-const dataDir = mkdtempSync(join(tmpdir(), "tmt-e2e-web-"));
+// テストのプロセスも同じ設定を読むので、最初に作ったフォルダーを環境変数で引き継ぐ。DB を直接見る E2E が使う
+const dataDir = process.env[DATA_DIR_ENV] ?? mkdtempSync(join(tmpdir(), "tmt-e2e-web-"));
+process.env[DATA_DIR_ENV] = dataDir;
 
 export default defineConfig({
   testDir: "test/e2e-web",
@@ -42,6 +52,13 @@ export default defineConfig({
       BIND_HOST: "127.0.0.1",
       TASK_DB_PATH: join(dataDir, "app.db"),
       [E2E_PRESENT_TOKEN_NAME]: E2E_PRESENT_TOKEN_VALUE,
+      GITHUB_TOKEN: E2E_GITHUB_TOKEN,
+      GITHUB_TOKEN_K: E2E_GITHUB_TOKEN_K,
+      GITLAB_TOKEN: E2E_GITLAB_TOKEN,
+      // 呼び先の上書き(docs/外部API.md)。GitHub と GitLab を、127.0.0.1 の偽のサーバーへ向ける
+      GITHUB_API_BASE_URL: `http://127.0.0.1:${String(FAKE_PORTS.github)}`,
+      GITHUB_GRAPHQL_URL: `http://127.0.0.1:${String(FAKE_PORTS.github)}/graphql`,
+      GITLAB_API_BASE_URL: `http://127.0.0.1:${String(FAKE_PORTS.gitlab)}/api/v4`,
     },
     reuseExistingServer: false,
     timeout: 30_000,

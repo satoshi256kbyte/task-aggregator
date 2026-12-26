@@ -17,7 +17,7 @@ function view(id: string, over: Partial<TaskView> = {}): TaskView {
     updatedAt: "2026-12-01T00:00:00Z",
     sourceKey: "github:github.com/o/r",
     sourceLabel: "o/r",
-    assigneeName: null,
+    assigneeNames: [],
     assigneeTip: null,
     review: { approval: "none", ci: null, conflict: false },
     ...over,

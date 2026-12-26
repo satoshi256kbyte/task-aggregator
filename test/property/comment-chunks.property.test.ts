@@ -28,7 +28,7 @@ function base(): Task[] {
     title: id,
     status: "open",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url: "https://example.com/x",

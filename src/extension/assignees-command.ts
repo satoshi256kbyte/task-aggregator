@@ -22,7 +22,7 @@ function entriesOf(cache: CacheFile): AssigneeEntry[] {
     for (const task of source.tasks) {
       if (seen.has(task.id)) continue;
       seen.add(task.id);
-      entries.push({ assignee: task.assignee, service: task.service });
+      for (const assignee of task.assignees) entries.push({ assignee, service: task.service });
     }
   }
   return entries;

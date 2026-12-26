@@ -23,7 +23,7 @@ function view(
     updatedAt: "2026-12-01T00:00:00Z",
     sourceKey: `${service}:s`,
     sourceLabel: "s",
-    assigneeName: null,
+    assigneeNames: [],
     assigneeTip: null,
     review: null,
   };

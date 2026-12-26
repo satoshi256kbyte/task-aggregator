@@ -15,7 +15,7 @@ import { registerShowAssigneesCommand } from "./assignees-command";
 import { openTask } from "./open-task";
 import { BoardPanels } from "./panel";
 import { OPEN_SETTINGS_COMMAND, SettingsPanel } from "./settings-panel";
-import { RunLock } from "./refresh";
+import { RunLock } from "../server/sync/refresh";
 import { RefreshStatus } from "./status-bar";
 import { OPEN_COMMAND, ProjectTree } from "./tree";
 

@@ -2,8 +2,9 @@
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import type { SettingsResponse } from "../../../src/core/messages";
+import type { NavResponse, SettingsResponse } from "../../../src/core/messages";
 import { App } from "../../../src/web/App";
+import type { BoardApi } from "../../../src/web/board/api";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
@@ -11,16 +12,20 @@ afterEach(() => {
   host?.remove();
 });
 
-const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+const emptyNav: NavResponse = { projects: [], missingConnections: [] };
+const navApi = (nav: () => Promise<NavResponse>): BoardApi => ({
+  nav,
+  state: () => Promise.resolve({ kind: "not-found" }),
+  refresh: () => Promise.resolve({ kind: "failed" }),
+  refetch: () => Promise.resolve({ kind: "failed" }),
+  status: () => Promise.resolve(null),
+});
 
-async function mount(
-  path: string,
-  fetchSettings: () => Promise<SettingsResponse>,
-): Promise<HTMLElement> {
+async function mount(path: string, api: BoardApi, extra: Record<string, unknown> = {}) {
   host = document.createElement("div");
   document.body.append(host);
   await act(() => {
-    render(<App path={path} fetchSettings={fetchSettings} />, host as HTMLElement);
+    render(<App path={path} boardApi={api} today="2026-12-26" {...extra} />, host as HTMLElement);
   });
   await act(() => Promise.resolve());
   return host;
@@ -28,59 +33,131 @@ async function mount(
 
 describe("画面の枠", () => {
   it("左にナビゲーションがあり、案件がないことを伝える文が出る", async () => {
-    const root = await mount("/", () => Promise.resolve(empty));
+    const root = await mount(
+      "/",
+      navApi(() => Promise.resolve(emptyNav)),
+    );
     expect(root.querySelector("nav[aria-label='案件の一覧']")).not.toBeNull();
     expect(root.querySelector("nav")?.textContent).toContain("案件がまだありません。");
     expect(root.querySelector("main")?.textContent).toContain("案件を選ぶと、課題がここに出ます。");
   });
 
-  it("案件があれば、名前を文字として並べる。HTML として解釈しない", async () => {
-    const evil = "<img src=x onerror=alert(1)>";
-    const root = await mount("/", () =>
-      Promise.resolve({
-        ...empty,
-        projects: [{ name: evil, sources: ["https://github.com/o/r"] }],
-      }),
-    );
-    const items = [...root.querySelectorAll("nav .project-list li")].map((li) => li.textContent);
-    expect(items).toEqual([evil]);
-    expect(root.querySelector("img")).toBeNull();
-  });
-
   it("知らない経路では「見つかりません」が出て、ナビゲーションは残る", async () => {
-    const root = await mount("/nothing", () => Promise.resolve(empty));
+    const root = await mount(
+      "/nothing",
+      navApi(() => Promise.resolve(emptyNav)),
+    );
     expect(root.querySelector("main")?.textContent).toContain("見つかりません");
     expect(root.querySelector("nav")).not.toBeNull();
   });
 
-  it("設定を読めなければ、その旨を出す", async () => {
-    const root = await mount("/", () => Promise.reject(new Error("x")));
+  it("案件の一覧を読めなければ、その旨を出す", async () => {
+    const root = await mount(
+      "/",
+      navApi(() => Promise.reject(new Error("x"))),
+    );
     expect(root.querySelector("nav [role='alert']")?.textContent).toContain(
-      "設定を読めませんでした",
+      "案件の一覧を読めませんでした",
     );
   });
 });
 
+describe("ナビゲーションの木(docs/画面構成.md「ナビゲーション」)", () => {
+  const evil = "<img src=x onerror=alert(1)>";
+  const nav: NavResponse = {
+    projects: [
+      {
+        name: evil,
+        services: [
+          {
+            service: "github",
+            sources: [
+              {
+                key: "github:github.com/o/r",
+                label: "o/r",
+                url: "https://github.com/o/r",
+                failed: true,
+              },
+            ],
+          },
+          {
+            service: "gitlab",
+            sources: [
+              {
+                key: "gitlab:gl.example/g/p",
+                label: "g/p(gl.example)",
+                url: "https://gl.example/g/p",
+                failed: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    missingConnections: ["空の案件"],
+  };
+
+  it("案件、サービス、取得元を並べ、それぞれ範囲のクエリへのリンクにする。名前は文字として入れる", async () => {
+    const root = await mount(
+      "/",
+      navApi(() => Promise.resolve(nav)),
+    );
+    const links = [...root.querySelectorAll("nav .project-list a")].map((a) => {
+      const params = new URL(a.getAttribute("href") ?? "", "http://127.0.0.1").searchParams;
+      return [a.textContent, params.get("project"), params.get("service"), params.get("source")];
+    });
+    expect(links).toEqual([
+      [evil, evil, null, null],
+      ["GitHub", evil, "github", null],
+      ["o/r", evil, null, "github:github.com/o/r"],
+      ["GitLab", evil, "gitlab", null],
+      ["g/p(gl.example)", evil, null, "gitlab:gl.example/g/p"],
+    ]);
+    expect(root.querySelector("img")).toBeNull();
+  });
+
+  it("取得元のツールチップは URL で、前回失敗した取得元に印を付ける", async () => {
+    const root = await mount(
+      "/",
+      navApi(() => Promise.resolve(nav)),
+    );
+    const source = [...root.querySelectorAll("nav .project-list a")].find(
+      (a) => a.textContent === "o/r",
+    );
+    expect(source?.getAttribute("title")).toBe("https://github.com/o/r");
+    expect(root.querySelectorAll("nav [aria-label='前回の取得が失敗しました']")).toHaveLength(1);
+  });
+
+  it("取得元のない案件の名前を伝える", async () => {
+    const root = await mount(
+      "/",
+      navApi(() => Promise.resolve(nav)),
+    );
+    expect(root.querySelector("nav [role='status']")?.textContent).toContain("空の案件");
+  });
+});
+
 describe("設定の画面への経路", () => {
-  it("ナビゲーションに設定へのリンクがあり、/settings では設定の画面が出る", async () => {
-    host = document.createElement("div");
-    document.body.append(host);
+  it("ナビゲーションに設定へのリンクがあり、/settings では設定の画面が出る。保存するとナビゲーションを読み直す", async () => {
+    const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+    let navCalls = 0;
     const api = {
       load: () => Promise.resolve(empty),
       save: () => Promise.resolve({ kind: "failed" as const }),
       presence: () => Promise.resolve(null),
     };
-    await act(() => {
-      render(
-        <App path="/settings" fetchSettings={() => Promise.resolve(empty)} settingsApi={api} />,
-        host as HTMLElement,
-      );
-    });
-    await act(() => Promise.resolve());
-    const root = host;
+    const root = await mount(
+      "/settings",
+      navApi(() => {
+        navCalls += 1;
+        return Promise.resolve(emptyNav);
+      }),
+      { settingsApi: api },
+    );
     expect(root.querySelector("nav a[href='/settings']")?.getAttribute("aria-current")).toBe(
       "page",
     );
     expect(root.querySelector("main h2")?.textContent).toBe("設定");
+    expect(navCalls).toBe(1);
   });
 });

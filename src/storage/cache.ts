@@ -3,7 +3,8 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
-import { toDate } from "../core/normalize";
+import { cleanAssignees, toDate } from "../core/normalize";
+import { isValidNext } from "../core/refetch-position";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
   CacheFile,
@@ -39,22 +40,8 @@ function isStringArray(value: unknown): value is string[] {
 const isTaskKind = (value: unknown): value is TaskKind =>
   value === "issue" || value === "pull_request" || value === "merge_request";
 
-/**
- * REST のページの番号。1 以上の整数を表す文字列だけ(FR-006)。
- * 1回に取るのは20ページまでだが、続きの位置は回を重ねると20を超えるので、上限は置かない(docs/データ構造.md)
- */
-const isPageNumber = (value: string): boolean => /^[1-9]\d*$/.test(value);
-
-/** GitHub Projects の取得元(GraphQL)。続きは endCursor で、空でない文字列 */
-const PROJECTS_KEY = /^(?:[A-Z0-9_]{1,32}@)?github:.+\/(?:orgs|users)\/[^/]+\/projects\/\d+$/;
-
 /** 控え全体を使わない外れ(FR-006、FR-011)。取得元や課題の1件だけを捨てる外れとは分ける */
 class CacheShapeError extends Error {}
-
-function isValidNext(sourceKey: string, next: string): boolean {
-  if (PROJECTS_KEY.test(sourceKey)) return next !== "";
-  return isPageNumber(next);
-}
 
 const nullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string";
@@ -89,11 +76,23 @@ function pickReview(value: unknown): PullRequestState | null {
   return { approval, ci, conflict };
 }
 
+/** `assignees` の文字列の配列。013 より前の控えの `assignee`(1人か null)も読む。形が違えば null */
+function pickAssignees(value: Record<string, unknown>): string[] | null {
+  const list = value["assignees"];
+  if (Array.isArray(list)) {
+    return list.every((item) => typeof item === "string") ? cleanAssignees(list) : null;
+  }
+  const single = value["assignee"];
+  if (single === null || single === undefined) return [];
+  return typeof single === "string" ? cleanAssignees([single]) : null;
+}
+
 /** 知っている項目だけを取り出す。形が違えば null。トークンなどの知らない項目は持ち越さない */
 function pickTask(value: unknown): Task | null {
   if (!isRecord(value)) return null;
   if (!isTaskKind(value["kind"])) throw new CacheShapeError();
-  const { id, kind, service, title, status, closed, assignee, start, due, url, updatedAt } = value;
+  const { id, kind, service, title, status, closed, start, due, url, updatedAt } = value;
+  const assignees = pickAssignees(value);
   if (
     typeof id !== "string" ||
     !isTaskKind(kind) ||
@@ -101,7 +100,7 @@ function pickTask(value: unknown): Task | null {
     typeof title !== "string" ||
     typeof status !== "string" ||
     typeof closed !== "boolean" ||
-    !nullableString(assignee) ||
+    assignees === null ||
     !nullableString(start) ||
     !nullableString(due) ||
     typeof url !== "string" ||
@@ -120,7 +119,7 @@ function pickTask(value: unknown): Task | null {
     title,
     status,
     closed,
-    assignee,
+    assignees,
     start,
     due,
     closedAt: pickClosedAt(value["closedAt"], kind, closed),

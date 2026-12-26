@@ -41,6 +41,6 @@ describe("match-assignees/match-by-member-table", () => {
     assert.equal(api.requests.length, 0);
     const cache = await readCache();
     const front = cache.sources["github:127.0.0.1:18081/org/front"]?.tasks[0];
-    assert.equal(front?.assignee, "taro-yamada");
+    assert.deepEqual(front?.assignees, ["taro-yamada"]);
   });
 });

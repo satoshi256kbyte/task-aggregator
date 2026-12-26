@@ -111,7 +111,7 @@ export function githubIssue(
     state: options.closedAt === undefined ? "open" : "closed",
     // 完了日の口。渡さなければ項目を付けない(応答に項目がない場合を作れる)
     ...(options.closedAt === undefined ? {} : { closed_at: options.closedAt }),
-    assignee: null,
+    assignees: [],
     milestone: null,
     html_url: `https://github.com/${repo}/issues/${String(number)}`,
     updated_at: "2026-12-20T00:00:00Z",
@@ -160,7 +160,7 @@ export function gitlabIssue(
     title,
     state: options.closedAt === undefined ? "opened" : "closed",
     ...(options.closedAt === undefined ? {} : { closed_at: options.closedAt }),
-    assignee: null,
+    assignees: [],
     due_date: dueDate,
     web_url: `https://gitlab.example/${path}/-/issues/${String(iid)}`,
     updated_at: FAKE_UPDATED,
@@ -179,7 +179,7 @@ export function gitlabMergeRequest(
     title,
     state: options.state ?? "opened",
     draft: options.draft ?? false,
-    assignee: null,
+    assignees: [],
     web_url: `https://gitlab.example/${path}/-/merge_requests/${String(iid)}`,
     updated_at: FAKE_UPDATED,
   };

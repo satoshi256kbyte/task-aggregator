@@ -47,7 +47,14 @@ const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 
 /** Task から url を外す。Webview は id だけを持つ(FR-009) */
 function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView {
-  const person = resolve(index, task.assignee);
+  const names: string[] = [];
+  const tips: string[] = [];
+  for (const assignee of task.assignees) {
+    const person = resolve(index, assignee);
+    // 表記の違う同じ人は、名寄せのあとで同じ名前になるので、1つにする
+    if (person.name !== null && !names.includes(person.name)) names.push(person.name);
+    if (person.tip !== null && !tips.includes(person.tip)) tips.push(person.tip);
+  }
   return {
     id: task.id,
     kind: task.kind,
@@ -62,8 +69,8 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     review: task.review,
     sourceKey: source.key,
     sourceLabel: source.label,
-    assigneeName: person.name,
-    assigneeTip: person.tip,
+    assigneeNames: names,
+    assigneeTip: tips.length === 0 ? null : tips.join("、"),
   };
 }
 
@@ -75,7 +82,7 @@ function indexOf(cache: CacheFile, members: readonly Member[]): AssigneeIndex {
     for (const task of entry.tasks) {
       if (seen.has(task.id)) continue;
       seen.add(task.id);
-      entries.push({ assignee: task.assignee, service: task.service });
+      for (const assignee of task.assignees) entries.push({ assignee, service: task.service });
     }
   }
   return buildAssigneeIndex(entries, members);

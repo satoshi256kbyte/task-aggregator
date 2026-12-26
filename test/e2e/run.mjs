@@ -25,23 +25,19 @@ await tester.installVsix({ vsixFile: path.join(root, "task-multi-tracker.vsix") 
 
 // 守りの E2E(guards)は、途中で VS Code を別のフォルダで開き直す。
 // 同じ VS Code で動かすと、後に続くシナリオの E2E が画面を見失うため、別の回に分けて最後に動かす。
-// 使い方: node test/e2e/run.mjs scenarios | legacy | guards
+// 使い方: node test/e2e/run.mjs scenarios | guards | folders | untrusted
 // フォルダーを開き直す E2E は、別の回に分ける(scenarios から外す)
 const FOLDER_TESTS = new Set([
   "view-projects-of-a-folder.test.js",
   "ignore-projects-of-an-untrusted-folder.test.js",
   "confirm-a-new-token-destination.test.js",
   "ignore-csv-of-an-untrusted-folder.test.js",
-  // CSV の取得元の回。案件が多いと画面の外に出て選べないので、CSV の案件だけの設定で別の回にする
-  "refresh-from-a-backlog-csv.test.js",
 ]);
 const scenarioFiles = [
   "view-project-tasks",
   "match-assignees",
   "refresh-project-tasks",
-  "refetch-all-tasks",
   "switch-task-view",
-  "open-original-task",
 ].flatMap((dir) =>
   readdirSync(path.join(root, "out/e2e/test/e2e", dir))
     .filter((name) => name.endsWith(".test.js") && !FOLDER_TESTS.has(name))
@@ -49,9 +45,8 @@ const scenarioFiles = [
     .map((name) => `out/e2e/test/e2e/${dir}/${name}`),
 );
 const SUITES = {
+  // 表示、更新、全部取り直し、元の課題を開くのシナリオは、Web の E2E(test/e2e-web/)へ移した(013)
   scenarios: scenarioFiles,
-  // 版 1 の控えで起動する回。控えの置き方を変えるので、別の回にする
-  legacy: ["out/e2e/test/e2e/view-project-tasks/view-a-project-never-refreshed.test.js"],
   guards: ["out/e2e/test/e2e/guards/*.test.js"],
   // 信頼しているフォルダー(settings.json は信頼の確認を切ってある)でワークスペースの設定を読む回
   folders: [
@@ -60,8 +55,6 @@ const SUITES = {
     "out/e2e/test/e2e/edit-settings/save-settings-to-the-folder.test.js",
     "out/e2e/test/e2e/edit-settings/switch-the-save-target.test.js",
   ],
-  // CSV の取得元の案件だけの設定で動かす回
-  csv: ["out/e2e/test/e2e/refresh-project-tasks/refresh-from-a-backlog-csv.test.js"],
   // 信頼の確認を入れた回。信頼していないフォルダー(制限モード)を確かめる
   untrusted: [
     "out/e2e/test/e2e/view-project-tasks/ignore-projects-of-an-untrusted-folder.test.js",
@@ -71,7 +64,6 @@ const SUITES = {
 };
 const suite = process.argv[2] ?? "scenarios";
 const files = SUITES[suite];
-if (suite === "legacy") process.env["TMT_E2E_LEGACY_CACHE"] = "1";
 if (files === undefined) {
   process.stderr.write(`知らない回です: ${suite}\n`);
   process.exit(2);
@@ -86,16 +78,9 @@ const baseSettings = readFileSync(path.join(root, "test/e2e/settings.json"), "ut
 mkdirSync(storage, { recursive: true });
 let settingsFile = path.join(storage, "settings-scenarios.json");
 writeFileSync(settingsFile, baseSettings);
+// CSV の案件は、案件が多いと画面の外に出て選べないので、入れない(CSV の E2E は Web へ移した)
 const CSV_PROJECT = /^案件CSV/;
-if (suite === "csv") {
-  // CSV の案件だけを残す。ほかの回の設定には、CSV の案件を入れない
-  const base = JSON.parse(baseSettings);
-  base["taskMultiTracker.projects"] = base["taskMultiTracker.projects"].filter((p) =>
-    CSV_PROJECT.test(p.name),
-  );
-  settingsFile = path.join(storage, "settings-csv.json");
-  writeFileSync(settingsFile, JSON.stringify(base));
-} else {
+{
   const base = JSON.parse(baseSettings);
   base["taskMultiTracker.projects"] = base["taskMultiTracker.projects"].filter(
     (p) => !CSV_PROJECT.test(p.name),

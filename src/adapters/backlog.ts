@@ -1,4 +1,5 @@
 // Backlog(docs/外部API.md「Backlog」)。認証はクエリの apiKey。
+import { backlogBase, hostOf } from "./endpoints";
 import type { ResolvedSource } from "../config/settings";
 import { normalizeTask, toDate } from "../core/normalize";
 import { extractRefs, withRefs } from "../core/refs";
@@ -43,7 +44,7 @@ function toTask(raw: unknown, host: string): Task | null {
     title,
     status,
     closed: statusId === CLOSED_STATUS_ID,
-    assignee: textAt(raw, "assignee", "name"),
+    assignees: [textAt(raw, "assignee", "name")],
     start: text(raw["startDate"]),
     due: text(raw["dueDate"]),
     // 課題の応答に完了日の項目がなく、履歴の呼び出しも増やさない(docs/外部API.md)
@@ -59,10 +60,9 @@ export async function fetchBacklog(
   token: string,
   options: FetchOptions,
 ): Promise<FetchResult> {
-  const { protocol } = new URL(source.url);
-  const base = `${protocol}//${source.host}/api/v2`;
+  const base = backlogBase(source);
   const ctx: HttpContext = {
-    allowedHost: source.host,
+    allowedHost: hostOf(base),
     sourceLabel: source.label,
     headers: {},
     service: "backlog",
@@ -123,10 +123,9 @@ export async function fetchBacklogComments(
   since: string | null,
   meter?: CallMeter,
 ): Promise<CommentResult> {
-  const { protocol } = new URL(source.url);
-  const base = `${protocol}//${source.host}/api/v2`;
+  const base = backlogBase(source);
   const ctx: HttpContext = {
-    allowedHost: source.host,
+    allowedHost: hostOf(base),
     sourceLabel: source.label,
     headers: {},
     service: "backlog",

@@ -1,0 +1,105 @@
+// 課題の画面とサーバーのやり取り(docs/画面構成.md「HTTP API」)。同じサーバーの /api だけを呼ぶ。
+import type { BoardState, NavResponse, RefreshStatus } from "../../core/messages";
+
+/** URL のクエリで持つ、見せている範囲(docs/画面構成.md「画面の経路」) */
+export interface BoardQuery {
+  project: string;
+  service?: string;
+  source?: string;
+}
+
+export type StateOutcome =
+  { kind: "ok"; state: BoardState } | { kind: "not-found" } | { kind: "failed" };
+
+/** 始めた(202)か、更新中で断られた(409)か、届かなかったか */
+export type StartOutcome =
+  { kind: "started"; status: RefreshStatus } | { kind: "busy" } | { kind: "failed" };
+
+export interface BoardApi {
+  nav: () => Promise<NavResponse>;
+  state: (query: BoardQuery) => Promise<StateOutcome>;
+  /** 見せている範囲の取得元の更新を、裏で始める */
+  refresh: (query: BoardQuery) => Promise<StartOutcome>;
+  /** 全部の案件の取り直しを、裏で始める */
+  refetch: () => Promise<StartOutcome>;
+  /** 更新の様子。読めなければ null */
+  status: () => Promise<RefreshStatus | null>;
+}
+
+async function startOutcome(request: () => Promise<Response>): Promise<StartOutcome> {
+  let res: Response;
+  try {
+    res = await request();
+  } catch {
+    return { kind: "failed" };
+  }
+  if (res.status === 202) return { kind: "started", status: (await res.json()) as RefreshStatus };
+  if (res.status === 409) return { kind: "busy" };
+  return { kind: "failed" };
+}
+
+export function queryString(query: BoardQuery): string {
+  const params = new URLSearchParams({ project: query.project });
+  if (query.service !== undefined) params.set("service", query.service);
+  if (query.source !== undefined) params.set("source", query.source);
+  return params.toString();
+}
+
+/** 画面の URL のクエリから、範囲を読む。`project` がなければ null */
+export function queryFromSearch(search: string): BoardQuery | null {
+  const params = new URLSearchParams(search);
+  const project = params.get("project");
+  if (project === null || project === "") return null;
+  const service = params.get("service");
+  const source = params.get("source");
+  return {
+    project,
+    ...(service === null ? {} : { service }),
+    ...(source === null ? {} : { source }),
+  };
+}
+
+export const httpBoardApi: BoardApi = {
+  async nav() {
+    const res = await fetch("/api/state");
+    if (!res.ok) throw new Error("state");
+    return (await res.json()) as NavResponse;
+  },
+  async state(query) {
+    let res: Response;
+    try {
+      res = await fetch(`/api/state?${queryString(query)}`);
+    } catch {
+      return { kind: "failed" };
+    }
+    if (res.status === 404) return { kind: "not-found" };
+    if (!res.ok) return { kind: "failed" };
+    return { kind: "ok", state: (await res.json()) as BoardState };
+  },
+  refresh(query) {
+    return startOutcome(() =>
+      fetch("/api/refresh", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(query),
+      }),
+    );
+  },
+  refetch() {
+    return startOutcome(() =>
+      fetch("/api/refetch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+  },
+  async status() {
+    try {
+      const res = await fetch("/api/refresh");
+      return res.ok ? ((await res.json()) as RefreshStatus) : null;
+    } catch {
+      return null;
+    }
+  },
+};

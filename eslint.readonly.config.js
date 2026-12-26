@@ -32,9 +32,10 @@ const noPost = {
 
 // ブラウザの画面(src/web)は、外部サービスではなく、同じサーバーの /api だけを呼ぶ(docs/画面構成.md「HTTP API」)。
 // 設定の保存に PUT を使うので、書き込み系のメソッドの決まりは当てず、代わりに fetch の宛先を /api/ で始まる文字列に限る。
+// 範囲のクエリを付けるため、先頭が /api/ の固定の文字で始まるテンプレート文字列も受け付ける(ホストは変えられない)。
 const webFetchOnlyOwnApi = {
   selector:
-    "CallExpression[callee.name='fetch']:not([arguments.0.type='Literal'][arguments.0.value=/^\\/api\\//])",
+    "CallExpression[callee.name='fetch']:not([arguments.0.type='Literal'][arguments.0.value=/^\\/api\\//]):not([arguments.0.type='TemplateLiteral'][arguments.0.quasis.0.value.raw=/^\\/api\\/[a-z-]+\\?/])",
   message:
     "画面の fetch は、同じサーバーの /api/ だけを呼びます(外部サービスへは呼ばない。constitution II)。",
 };
