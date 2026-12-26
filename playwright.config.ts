@@ -19,7 +19,20 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // 1つのサーバーと DB を共有する。空の DB を前提にする土台の E2E を先に動かし、設定を書き換える E2E はそのあとにする
+  projects: [
+    {
+      name: "foundation",
+      testMatch: "foundation/**/*.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "scenarios",
+      testIgnore: "foundation/**",
+      dependencies: ["foundation"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     command: "node dist/server.mjs",
     url: `http://127.0.0.1:${String(port)}/healthz`,

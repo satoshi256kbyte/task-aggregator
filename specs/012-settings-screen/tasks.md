@@ -68,19 +68,19 @@
 
 **Independent Test**: quickstart の「案件を足す」「残る」「外に出ない」。
 
-- [ ] T012 [P] [US1] E2E `test/e2e-web/edit-settings/open-the-settings-screen.spec.ts`(Playwright)を書く。ナビゲーションから設定を開くと、
+- [x] T012 [P] [US1] E2E `test/e2e-web/edit-settings/open-the-settings-screen.spec.ts`(Playwright)を書く。ナビゲーションから設定を開くと、
   今の設定が並ぶ。
   すでに開いていれば、新しく開かず、その画面が前に出る。開いただけで設定は変わらず、外部へ取りに行かない(FR-001、FR-010)。赤を確認する
-- [ ] T013 [P] [US1] E2E `test/e2e-web/edit-settings/add-a-project-in-settings.spec.ts` を書く。名前、キー、取得元の URL を入れて保存すると、
+- [x] T013 [P] [US1] E2E `test/e2e-web/edit-settings/add-a-project-in-settings.spec.ts` を書く。名前、キー、取得元の URL を入れて保存すると、
   案件の一覧に並ぶ。
   ページを開き直しても残る。保存しただけでは外部へ取りに行かない(FR-002、FR-010、SC-001)。
   コンテナを作り直しても残ること(FR-005、SC-002)は、011 の CI の `image` ジョブと `test/unit/db/persistence.test.ts` が確かめる。赤を確認する
-- [ ] T014 [P] [US1] ユニットテスト `test/unit/settings-dirty.test.ts`(jsdom)を書く。`src/web/settings/dirty.ts` が、
+- [x] T014 [P] [US1] ユニットテスト `test/unit/web/settings/draft.test.ts`を書く。`src/web/settings/dirty.ts` が、
   既存の `SettingsDraft` と、最後に読んだ設定との違い(保存していない変更)を判定すること。
   案件の追加、直し、削除、上下の並べ替え。取得元の `startField`、`dueField`、`csv` を読み込んだ値のまま保つこと(FR-002)。赤を確認する
-- [ ] T015 [US1] `src/web/settings/dirty.ts` を実装する(T014 を通す)。下書きの型と変換は、
-  既存の `settings-draft.ts` の `draftFromSettings` と `draftToSettings` を使う
-- [ ] T016 [US1] `src/web/settings/SettingsPage.tsx` と `ProjectsTable.tsx` を実装する。3つの表のタブの枠、保存ボタン、保存していない変更の印。
+- [x] T015 [US1] `src/web/settings/draft.ts` を実装する(T014 を通す)。下書きの型は既存の `SettingsDraft` を使う。
+  変換は、`settings-draft.ts` が `node:os` と `node:path` を引いてブラウザで使えないので、同じ決まり(空の項目を省く)を `draft.ts` に書いた。検査は画面ではしない
+- [x] T016 [US1] `src/web/settings/SettingsPage.tsx` と `ProjectsTable.tsx` を実装する。3つの表のタブの枠、保存ボタン、保存していない変更の印。
   文字は `textContent` で、入力欄の値は `value` で入れる(FR-018)。`/settings` の経路に結ぶ(T012、T013 を通す)
 
 **Checkpoint**: 案件を画面で足して残せる。これで MVP。

@@ -1,0 +1,141 @@
+// 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
+import { useEffect, useState } from "preact/hooks";
+import type { SettingsResponse } from "../../core/messages";
+import type { SettingsDraft } from "../../core/settings-messages";
+import { httpSettingsApi } from "./api";
+import type { SettingsApi } from "./api";
+import { fromDraft, isDirty, toDraft } from "./draft";
+import { ProjectsTable } from "./ProjectsTable";
+
+type Tab = "projects" | "credentials" | "members";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "projects", label: "案件" },
+  { id: "credentials", label: "トークンの割り当て" },
+  { id: "members", label: "担当者の対応表" },
+];
+
+export interface SettingsPageProps {
+  api?: SettingsApi;
+  /** 保存できたとき。ナビゲーションの案件の一覧を作り直すため */
+  onSaved?: (settings: SettingsResponse) => void;
+}
+
+type Loaded =
+  | { state: "loading" }
+  | { state: "error" }
+  | { state: "ready"; revision: number; saved: SettingsDraft };
+
+export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPageProps) {
+  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const [draft, setDraft] = useState<SettingsDraft | null>(null);
+  const [tab, setTab] = useState<Tab>("projects");
+  const [banner, setBanner] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+
+  const apply = (settings: SettingsResponse) => {
+    const next = toDraft(settings);
+    setLoaded({ state: "ready", revision: settings.revision, saved: next });
+    setDraft(next);
+  };
+
+  useEffect(() => {
+    let active = true;
+    api.load().then(
+      (settings) => {
+        if (active) apply(settings);
+      },
+      () => {
+        if (active) setLoaded({ state: "error" });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  const dirty = loaded.state === "ready" && draft !== null && isDirty(draft, loaded.saved);
+
+  // 保存していない変更があるときだけ、離れる前のブラウザの確認を出す(閉じるのは止められない)
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [dirty]);
+
+  if (loaded.state === "loading" || draft === null) {
+    return loaded.state === "error" ? (
+      <p role="alert">設定を読めませんでした。</p>
+    ) : (
+      <p>読み込んでいます。</p>
+    );
+  }
+  if (loaded.state === "error") return <p role="alert">設定を読めませんでした。</p>;
+
+  const save = async () => {
+    setSaving(true);
+    setBanner("");
+    const outcome = await api.save(loaded.revision, fromDraft(draft));
+    setSaving(false);
+    if (outcome.kind === "saved") {
+      apply(outcome.settings);
+      setBanner("保存しました");
+      onSaved?.(outcome.settings);
+    } else if (outcome.kind === "invalid") {
+      setBanner("保存できませんでした。項目の間違いを直してください");
+    } else if (outcome.kind === "conflict") {
+      setBanner("設定が外で変わりました");
+    } else {
+      setBanner("保存できませんでした");
+    }
+  };
+
+  return (
+    <section aria-labelledby="settings-title" class="settings">
+      <h2 id="settings-title">設定</h2>
+      <div class="settings-bar">
+        <button type="button" id="save" disabled={saving} onClick={() => void save()}>
+          保存
+        </button>
+        <span id="dirty">{dirty ? "保存していない変更があります" : ""}</span>
+        <span id="banner" role="status">
+          {banner}
+        </span>
+      </div>
+      <div role="tablist" aria-label="設定の種類">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => {
+              setTab(t.id);
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "projects" && (
+          <ProjectsTable
+            rows={draft.projects}
+            onChange={(projects) => {
+              setDraft({ ...draft, projects });
+            }}
+          />
+        )}
+        {tab !== "projects" && <p>この表は、まだ用意していません。</p>}
+      </div>
+    </section>
+  );
+}
