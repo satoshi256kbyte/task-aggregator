@@ -65,7 +65,7 @@ Write "None" in a row when nothing changes.*
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/画面構成.md | HTTP API(範囲のない `GET /api/state`) | 控えを作り直した起動を、ナビゲーションの応答の `cacheRebuilt` で画面へ伝え、上の帯の上に知らせを出す | design/cache-rebuild-notice | push-pending |
+| docs/画面構成.md | HTTP API(範囲のない `GET /api/state`) | 控えを作り直した起動を、ナビゲーションの応答の `cacheRebuilt` で画面へ伝え、上の帯の上に知らせを出す | #92 | pr-open |
 | docs/(製品の記述) | None | None | - | - |
 | constitution | None | None | - | - |
 
