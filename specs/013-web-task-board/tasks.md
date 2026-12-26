@@ -75,9 +75,9 @@
 - [x] T013 [P] [US1] ユニットテスト `test/unit/server/routes-state.test.ts`(`app.request()`)。範囲なしは `NavResponse`、
   範囲ありは `BoardState`、知らない案件と取得元は 404。Host と Origin の検査と認証スロットを通る。外への要求が0件。赤を確認する
 - [x] T014 [US1] `src/server/routes/board.ts` に `GET /api/state` を書き、`src/server/app.ts` に結ぶ(T013 を通す。contracts/http.md)
-- [ ] T015 [P] [US1] ユニットテスト `test/unit/web/board/*.test.tsx`(jsdom)。ナビゲーションの木(案件、サービス、取得元。デフォルトでないホストの印、失敗の印)、
+- [x] T015 [P] [US1] ユニットテスト `test/unit/web/board/*.test.tsx`(jsdom)。ナビゲーションの木(案件、サービス、取得元。デフォルトでないホストの印、失敗の印)、
   一覧の列(docs/画面構成.md の「一覧」。札の列は除く)、更新を押すよう伝える文、取得元のない案件の知らせ。文字は HTML として解釈しない。赤を確認する
-- [ ] T016 [US1] `src/web/App.tsx` のナビゲーションを木にし、`src/web/board/BoardPage.tsx`、`TaskList.tsx`、`api.ts` を書く。
+- [x] T016 [US1] `src/web/App.tsx` のナビゲーションを木にし、`src/web/board/BoardPage.tsx`、`TaskList.tsx`、`api.ts` を書く。
   範囲は URL のクエリで持つ(T015 を通す)
 - [ ] T017 [P] [US1] E2E `test/e2e-web/view-project-tasks/` に5つ(`view-all-services-of-a-project`、
   `view-one-service-of-a-project`、
@@ -86,7 +86,7 @@
 - [x] T037 [P] [US1] ユニットテスト `test/unit/core/date-range.test.ts` とプロパティテスト `test/property/date-range.property.test.ts`。
   既定の範囲、範囲の日数でのずらし(前へ、次への往復で元に戻る)、重なり、片方の日付だけ、期限が範囲より前で完了していない、日付なし。
   始まりが終わりより後の範囲は作れない。赤を確認する
-- [ ] T038 [US1] `src/core/date-range.ts` と `src/web/board/DateRange.tsx` を書き、一覧を範囲で絞る(T037 を通す。research R8)。
+- [x] T038 [US1] `src/core/date-range.ts` と `src/web/board/DateRange.tsx` を書き、一覧を範囲で絞る(T037 を通す。research R8)。
   `<input type="date">`、前へ、次へ、今日。状態は保存せず、開き直すと既定に戻る
 - [ ] T039 [P] [US1] E2E `test/e2e-web/filter-tasks/` に2つ(`filter-by-date-range`、`move-date-range`)。今日は Playwright の時計で決める
 

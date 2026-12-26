@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import { render } from "preact";
+import { act } from "preact/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import type { BoardState, BoardTask, SourceStatus } from "../../../../src/core/messages";
+import type { BoardApi, BoardQuery } from "../../../../src/web/board/api";
+import { BoardPage } from "../../../../src/web/board/BoardPage";
+
+let host: HTMLElement | undefined;
+afterEach(() => {
+  if (host !== undefined) render(null, host);
+  host?.remove();
+});
+
+function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
+  return {
+    id,
+    kind: "issue",
+    service: "github",
+    title: `題名 ${id}`,
+    status: "open",
+    closed: false,
+    start: null,
+    due: "2026-12-20",
+    closedAt: null,
+    updatedAt: "2026-12-10T00:00:00Z",
+    review: null,
+    sourceKey: "github:github.com/o/r",
+    sourceLabel: "o/r",
+    assigneeNames: ["山田 太郎", "zed"],
+    assigneeTip: null,
+    ...over,
+  };
+}
+
+const source = (
+  key: string,
+  service: SourceStatus["service"],
+  fetchedAt: string | null,
+): SourceStatus => ({
+  sourceKey: key,
+  sourceLabel: key,
+  service,
+  fetchedAt,
+  error: null,
+});
+
+function stateOf(over: Partial<BoardState> = {}): BoardState {
+  return {
+    projectName: "案件A",
+    scope: { kind: "project" },
+    tasks: [],
+    sources: [source("github:github.com/o/r", "github", "2026-12-10T00:00:00Z")],
+    links: [],
+    refresh: { running: false, done: 0, total: 0, generation: 0, finishedAt: null, failed: [] },
+    ...over,
+  };
+}
+
+async function mount(state: BoardState | "not-found", query: BoardQuery = { project: "案件A" }) {
+  const api: BoardApi = {
+    nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+    state: () =>
+      Promise.resolve(state === "not-found" ? { kind: "not-found" } : { kind: "ok", state }),
+  };
+  host = document.createElement("div");
+  document.body.append(host);
+  await act(() => {
+    render(<BoardPage query={query} today="2026-12-26" api={api} />, host as HTMLElement);
+  });
+  await act(() => Promise.resolve());
+  return host;
+}
+
+const rows = (root: HTMLElement) =>
+  [...root.querySelectorAll("table.task-list tbody tr")].map((tr) =>
+    [...tr.querySelectorAll("td")].map((td) => td.textContent),
+  );
+
+describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
+  it("種類、タスク、取得元、状態、担当、開始日、期限の列を、送られた並びで出す。担当は全員", async () => {
+    const root = await mount(
+      stateOf({ tasks: [task("1"), task("2", { kind: "pull_request", due: null })] }),
+    );
+    expect([...root.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      "種類",
+      "タスク",
+      "取得元",
+      "状態",
+      "担当",
+      "開始日",
+      "期限",
+    ]);
+    expect(rows(root)).toEqual([
+      ["GitHub 課題", "題名 1", "o/r", "open", "山田 太郎、zed", "", "2026-12-20"],
+      ["GitHub プルリクエスト", "題名 2", "o/r", "open", "山田 太郎、zed", "", ""],
+    ]);
+  });
+
+  it("題名は、openUrl があるときだけ、新しいタブで開くリンクにする", async () => {
+    const root = await mount(
+      stateOf({ tasks: [task("1", { openUrl: "https://github.com/o/r/issues/1" }), task("2")] }),
+    );
+    const links = root.querySelectorAll("table a");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("target")).toBe("_blank");
+    expect(links[0]?.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("文字は HTML として解釈しない", async () => {
+    const root = await mount(
+      stateOf({ tasks: [task("1", { title: "<img src=x onerror=alert(1)>" })] }),
+    );
+    expect(root.querySelector("img")).toBeNull();
+    expect(rows(root)[0]?.[1]).toBe("<img src=x onerror=alert(1)>");
+  });
+
+  it("一度も取っていなければ、更新を押すよう伝え、最終更新は未取得と出す", async () => {
+    const root = await mount(
+      stateOf({ sources: [source("github:github.com/o/r", "github", null)] }),
+    );
+    expect(root.textContent).toContain("課題がまだありません。更新を押してください。");
+    expect(root.textContent).toContain("未取得の取得元があります");
+  });
+
+  it("最後に取った時刻を出す", async () => {
+    const root = await mount(stateOf({ tasks: [task("1")] }));
+    expect(root.querySelector(".last-refreshed")?.textContent).toBe(
+      "最終更新: 2026-12-10T00:00:00Z",
+    );
+  });
+
+  it("知らない案件は、選び直すよう伝える", async () => {
+    const root = await mount("not-found");
+    expect(root.querySelector("[role='alert']")?.textContent).toContain("見つかりません");
+  });
+});
+
+describe("範囲(案件、サービス、取得元)", () => {
+  const both = stateOf({
+    sources: [
+      source("github:github.com/o/r", "github", "2026-12-10T00:00:00Z"),
+      source("backlog:b.example/P", "backlog", "2026-12-10T00:00:00Z"),
+    ],
+    tasks: [task("g"), task("b", { service: "backlog", sourceKey: "backlog:b.example/P" })],
+  });
+
+  it("サービスの範囲では、そのサービスだけを出し、サービスの印であとから足せる", async () => {
+    const root = await mount({ ...both, scope: { kind: "service", service: "github" } });
+    expect(rows(root).map((r) => r[1])).toEqual(["題名 g"]);
+    const backlog = [...root.querySelectorAll(".service-toggles button")].find(
+      (b) => b.textContent === "Backlog",
+    ) as HTMLButtonElement;
+    expect(backlog.getAttribute("aria-pressed")).toBe("false");
+    await act(() => {
+      backlog.click();
+    });
+    expect(rows(root).map((r) => r[1])).toEqual(["題名 g", "題名 b"]);
+  });
+
+  it("取得元の範囲では、その取得元だけを出し、サービスの印の代わりに案件の全部へ戻すリンクを出す", async () => {
+    const root = await mount({
+      ...both,
+      scope: { kind: "source", sourceKey: "backlog:b.example/P" },
+    });
+    expect(rows(root).map((r) => r[1])).toEqual(["題名 b"]);
+    expect(root.querySelector(".service-toggles")).toBeNull();
+    expect(root.querySelector("a.back-to-project")?.getAttribute("href")).toBe(
+      `/?project=${encodeURIComponent("案件A")}`,
+    );
+  });
+});
+
+describe("日付の範囲(docs/画面構成.md「日付の範囲」)", () => {
+  const dated = stateOf({
+    tasks: [
+      task("近い", { due: "2026-12-20" }),
+      task("遅れ", { due: "2026-11-01" }),
+      task("先", { start: "2027-02-01", due: "2027-02-10" }),
+      task("終わった", { due: "2026-11-01", closed: true }),
+      task("日付なし", { due: null }),
+    ],
+  });
+  const titles = (root: HTMLElement) => rows(root).map((r) => r[1]);
+  const button = (root: HTMLElement, text: string) =>
+    [...root.querySelectorAll(".date-range button")].find(
+      (b) => b.textContent === text,
+    ) as HTMLButtonElement;
+
+  it("既定は今日の14日前から28日後までで、遅れている未完了の課題と日付のない課題も出る", async () => {
+    const root = await mount(dated);
+    const inputs = root.querySelectorAll<HTMLInputElement>(".date-range input[type='date']");
+    expect([...inputs].map((i) => i.value)).toEqual(["2026-12-12", "2027-01-23"]);
+    expect(titles(root)).toEqual(["題名 近い", "題名 遅れ", "題名 日付なし"]);
+  });
+
+  it("次へ、前へ、今日で範囲が動く", async () => {
+    const root = await mount(dated);
+    await act(() => {
+      button(root, "次へ").click();
+    });
+    // 「近い」の期限は、新しい範囲より前で完了していないので、遅れとして残る
+    expect(titles(root)).toEqual(["題名 近い", "題名 遅れ", "題名 先", "題名 日付なし"]);
+    await act(() => {
+      button(root, "前へ").click();
+    });
+    await act(() => {
+      button(root, "前へ").click();
+    });
+    // 完了した課題も、範囲にかかれば出る
+    expect(titles(root)).toEqual(["題名 遅れ", "題名 終わった", "題名 日付なし"]);
+    await act(() => {
+      button(root, "今日").click();
+    });
+    expect(titles(root)).toEqual(["題名 近い", "題名 遅れ", "題名 日付なし"]);
+  });
+
+  it("始まりを終わりより後にする値は受け付けない", async () => {
+    const root = await mount(dated);
+    const start = root.querySelector<HTMLInputElement>(".date-range input[type='date']");
+    await act(() => {
+      if (start === null) return;
+      start.value = "2027-12-31";
+      start.dispatchEvent(new Event("change"));
+    });
+    expect(root.querySelector<HTMLInputElement>(".date-range input")?.value).toBe("2026-12-12");
+  });
+
+  it("範囲にかかる課題がなければ、範囲を動かすよう伝える", async () => {
+    const root = await mount(
+      stateOf({ tasks: [task("先", { start: "2027-02-01", due: "2027-02-10" })] }),
+    );
+    expect(root.textContent).toContain("この範囲にかかる課題はありません");
+  });
+});
