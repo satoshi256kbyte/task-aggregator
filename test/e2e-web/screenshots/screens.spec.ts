@@ -1,0 +1,35 @@
+// PR に貼るスクリーンショットを撮る(CONTRIBUTING.md「画面を変える PR」)。`pnpm run screenshots` のときだけ動く。
+// 写すのは作り物の案件と課題だけ。トークン、実在の名前、社内の URL は写さない。
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { test } from "@playwright/test";
+import { daysFromToday, openBoard, putProjects, refreshAndRedraw, writeCsv } from "../board-support";
+
+const OUT = join(process.cwd(), "screenshots");
+
+async function shoot(page: Page, name: string): Promise<void> {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`), fullPage: true });
+  }
+}
+
+test("課題の画面と設定の画面を撮る", async ({ page, request }) => {
+  const project = "サンプル案件";
+  const csv = writeCsv([
+    { key: "DEMO-1", title: "ログイン画面の文言を直す", assignee: "山田 太郎", due: daysFromToday(3) },
+    { key: "DEMO-2", title: "一覧の並び替えを足す", assignee: "佐藤 花子", due: daysFromToday(10) },
+    { key: "DEMO-3", title: "期限が過ぎた課題", due: daysFromToday(-5) },
+    { key: "DEMO-4", title: "終わった課題", status: "完了", due: daysFromToday(-2) },
+  ]);
+  await putProjects(request, [
+    { name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] },
+  ]);
+  await openBoard(page, project);
+  await refreshAndRedraw(page);
+  await shoot(page, "board");
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "保存", exact: true }).waitFor();
+  await shoot(page, "settings");
+});
