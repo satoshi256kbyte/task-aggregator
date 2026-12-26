@@ -33,6 +33,8 @@ export interface ResolvedSource {
   dueField?: string;
   /** Backlog の CSV の絶対パス。通知、ログ、控え、画面に出さない(FR-012)。なければ API の取得元 */
   csv?: string;
+  /** API の呼び先の上書き(docs/外部API.md「呼び先の上書き」)。なければ、取得元の URL から決める */
+  endpoints?: { rest?: string; graphql?: string };
 }
 
 /** csv の場所を決めるための、設定の出どころと場所 */

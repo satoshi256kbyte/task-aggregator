@@ -11,26 +11,13 @@ import {
   type CallMeter,
   type HttpContext,
 } from "./http";
+import { githubGraphqlEndpoint, githubRestBase } from "./endpoints";
 import { addRefs, expectArray, isRecord, restResume, text, textAt, textsAt } from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
 const PER_PAGE = 100;
 
-/** REST の呼び先。github.com は api.github.com、それ以外は /api/v3 */
-export function githubRestBase(source: Pick<ResolvedSource, "host" | "url">): string {
-  const { protocol } = new URL(source.url);
-  return source.host === "github.com"
-    ? "https://api.github.com"
-    : `${protocol}//${source.host}/api/v3`;
-}
-
-/** GraphQL の呼び先。github.com は api.github.com、それ以外は /api/graphql */
-export function githubGraphqlEndpoint(source: Pick<ResolvedSource, "host" | "url">): string {
-  const { protocol } = new URL(source.url);
-  return source.host === "github.com"
-    ? "https://api.github.com/graphql"
-    : `${protocol}//${source.host}/api/graphql`;
-}
+export { githubGraphqlEndpoint, githubRestBase };
 
 export function githubHeaders(token: string): Record<string, string> {
   return {

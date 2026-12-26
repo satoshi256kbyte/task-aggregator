@@ -12,6 +12,7 @@ import {
   type CallMeter,
   type HttpContext,
 } from "./http";
+import { gitlabBase, gitlabGraphqlEndpoint, hostOf } from "./endpoints";
 import { addRefs, expectArray, invalidResponse, isRecord, restResume, text, textsAt } from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
@@ -76,10 +77,10 @@ export async function fetchGitlab(
   token: string,
   options: FetchOptions,
 ): Promise<FetchResult> {
-  const { protocol, pathname } = new URL(source.url);
-  const base = `${protocol}//${source.host}/api/v4`;
+  const { pathname } = new URL(source.url);
+  const base = gitlabBase(source);
   const ctx: HttpContext = {
-    allowedHost: source.host,
+    allowedHost: hostOf(base),
     sourceLabel: source.label,
     headers: { "PRIVATE-TOKEN": token },
     service: "gitlab",
@@ -189,10 +190,10 @@ export async function fetchGitlabComments(
   since: string | null,
   meter?: CallMeter,
 ): Promise<CommentResult> {
-  const { protocol, pathname } = new URL(source.url);
-  const endpoint = `${protocol}//${source.host}/api/graphql`;
+  const { pathname } = new URL(source.url);
+  const endpoint = gitlabGraphqlEndpoint(source);
   const ctx: HttpContext = {
-    allowedHost: source.host,
+    allowedHost: hostOf(endpoint),
     sourceLabel: source.label,
     headers: { "PRIVATE-TOKEN": token },
     service: "gitlab",

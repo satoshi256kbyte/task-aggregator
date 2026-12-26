@@ -40,11 +40,11 @@
   data-model.md、research R2)
 - [x] T006 [P] プロパティテスト `test/property/cache-store.property.test.ts`。どんな `CacheFile` でも保存して読み戻すと同じ。
   同じ保存を2回しても同じ(docs/品質.md の「控えの保存」の2行)。T005 のあとに通す
-- [ ] T007 [P] ユニットテスト `test/unit/config/api-base.test.ts` と、アダプターの MSW のテストに、呼び先の上書きを足す。
+- [x] T007 [P] ユニットテスト `test/unit/config/api-base.test.ts` と、アダプターの MSW のテストに、呼び先の上書きを足す。
   4つの環境変数の受け付ける形(`http://127.0.0.1`、`http://localhost`、`https://` だけ。末尾の `/` なし)。
   上書きしたときの呼び先と、リダイレクトと次のページの「同じホスト」の判定。GitLab の GraphQL は `/api/v4` を `/api/graphql` に替える(設計 PR #84)。
   上書きがなければ、いまの呼び先のまま。赤を確認する
-- [ ] T008 `src/config/env.ts` に呼び先の上書きの読み取りを足し、`src/adapters/` の呼び先を作るところで使う(T007 を通す。research R5)。
+- [x] T008 `src/config/env.ts` に呼び先の上書きの読み取りを足し、`src/adapters/` の呼び先を作るところで使う(T007 を通す。research R5)。
   上書きは引数で渡し、アダプターは `process.env` を読まない
 - [ ] T009 [P] `src/extension/open-task.ts` の `resolveOpenableUrl` を `src/core/open-url.ts` へ移し、拡張機能はそこから使う。
   既存のテストを移す。中身は変えない
