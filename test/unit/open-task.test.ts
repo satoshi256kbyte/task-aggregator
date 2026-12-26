@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ResolvedSource } from "../../src/config/settings";
 import type { CacheFile, Task } from "../../src/core/types";
-import { openTask, resolveOpenableUrl } from "../../src/extension/open-task";
+import { openableUrl, resolveOpenableUrl } from "../../src/core/open-url";
+import { openTask } from "../../src/extension/open-task";
 
 const SOURCE: ResolvedSource = {
   sourceId: "github:github.com/org/a",
@@ -106,5 +107,20 @@ describe("openTask", () => {
     await openTask("zzz", [SOURCE], cache, open);
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith(url);
+  });
+});
+
+describe("openableUrl(タスクごとの検査)", () => {
+  const source = { url: "https://github.com/o/r" };
+  it("取得元と同じホストとポートの https:// だけを返す", () => {
+    expect(openableUrl("https://github.com/o/r/issues/1", source)).toBe(
+      "https://github.com/o/r/issues/1",
+    );
+    expect(openableUrl("https://github.com:443/o/r/issues/1", source)).not.toBeNull();
+    expect(openableUrl("http://github.com/o/r/issues/1", source)).toBeNull();
+    expect(openableUrl("https://evil.example/o/r", source)).toBeNull();
+    expect(openableUrl("https://u:p@github.com/o/r", source)).toBeNull();
+    expect(openableUrl("https://github.com:8443/o/r", source)).toBeNull();
+    expect(openableUrl("not a url", source)).toBeNull();
   });
 });

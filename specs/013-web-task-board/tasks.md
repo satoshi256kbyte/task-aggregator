@@ -46,7 +46,7 @@
   上書きがなければ、いまの呼び先のまま。赤を確認する
 - [x] T008 `src/config/env.ts` に呼び先の上書きの読み取りを足し、`src/adapters/` の呼び先を作るところで使う(T007 を通す。research R5)。
   上書きは引数で渡し、アダプターは `process.env` を読まない
-- [ ] T009 [P] `src/extension/open-task.ts` の `resolveOpenableUrl` を `src/core/open-url.ts` へ移し、拡張機能はそこから使う。
+- [x] T009 [P] `src/extension/open-task.ts` の `resolveOpenableUrl` を `src/core/open-url.ts` へ移し、拡張機能はそこから使う。
   既存のテストを移す。中身は変えない
 - [ ] T010 [P] `src/core/messages.ts` に `NavProject`、`NavResponse`、`BoardState` を足す(data-model.md)
 - [ ] T011 [P] ユニットテスト `test/unit/server/board.test.ts`。設定(012 の DB)と控えから、ナビゲーションの案件の一覧
