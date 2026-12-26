@@ -72,7 +72,7 @@ const state: BoardState = {
 };
 
 const api: BoardApi = {
-  nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+  nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
   state: () => Promise.resolve({ kind: "ok", state }),
   refresh: () => Promise.resolve({ kind: "failed" }),
   refetch: () => Promise.resolve({ kind: "failed" }),

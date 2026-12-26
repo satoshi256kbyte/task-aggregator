@@ -32,6 +32,7 @@ beforeEach(() => {
     memory: emptySyncMemory(),
     job: new RefreshJob({ now: () => new Date("2026-12-26T00:00:00Z"), initialGeneration: 0 }),
     gate: new RateLimitGate(),
+    cacheRebuilt: false,
   };
   t = makeApp({ env: { GITHUB_TOKEN: "ghp_refetch" }, board });
   saveSettings(

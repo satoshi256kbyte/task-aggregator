@@ -34,9 +34,9 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
   `test/unit/db/migrate.test.ts` に、`0003` で控えが空になり設定は残ること、控えを作り直した版を `migrate` が返すことを足す。赤を確認する
 - [x] T005 `src/db/migrations/0003_cache_tags.sql`、`migrate.ts`、`cache-read.ts`、
   `cache-write.ts` を直す(T004 を通す。data-model.md)
-- [ ] T006 [P] ユニットテスト `test/unit/server/board.test.ts` と `main.test.ts` に、`cacheRebuilt` を足す(0003 を当てた起動だけ真。設計 PR #92)。
+- [x] T006 [P] ユニットテスト `test/unit/server/board.test.ts` と `main.test.ts` に、`cacheRebuilt` を足す(0003 を当てた起動だけ真。設計 PR #92)。
   範囲のある state のタスクに `tags` と `milestones` が入ること。赤を確認する
-- [ ] T007 `src/core/messages.ts`、`src/core/view-state.ts`、`src/server/board.ts`、`src/server/main.ts` を直す(T006 を通す)
+- [x] T007 `src/core/messages.ts`、`src/core/view-state.ts`、`src/server/board.ts`、`src/server/main.ts` を直す(T006 を通す)
 - [ ] T008 [P] ユニットテストとプロパティテストで、範囲を渡した棒の位置(範囲の外は端で切る、範囲の外だけの棒は出さない)を確かめる。
   `src/core/gantt.ts` に関数を足して通す(research R1)
 - [ ] T009 [P] ユニットテストとプロパティテストで、`src/core/search.ts` の候補(種類ごとに件数の多い順、同じなら辞書順に10件、大文字と小文字を区別しない、

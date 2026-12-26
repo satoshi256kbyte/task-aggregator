@@ -186,6 +186,8 @@ export interface NavResponse {
   projects: NavProject[];
   /** 取得元が1つもない案件の名前 */
   missingConnections: string[];
+  /** この起動でマイグレーションが控えを作り直したか。真なら、全部取り直すよう伝える(docs/画面構成.md) */
+  cacheRebuilt: boolean;
 }
 
 /** 更新の様子(docs/画面構成.md「更新の様子の中身」) */

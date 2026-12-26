@@ -80,7 +80,7 @@ function fake(initial: BoardState): Fake {
     stateCalls: () => calls,
     start: { kind: "started", status: { ...idle, running: true, total: 2 } },
     api: {
-      nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+      nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
       state: () => {
         calls += 1;
         const next = f.states.length > 1 ? f.states.shift() : f.states[0];

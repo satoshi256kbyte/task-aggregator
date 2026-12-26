@@ -12,7 +12,7 @@ afterEach(() => {
   host?.remove();
 });
 
-const emptyNav: NavResponse = { projects: [], missingConnections: [] };
+const emptyNav: NavResponse = { projects: [], missingConnections: [], cacheRebuilt: false };
 const navApi = (nav: () => Promise<NavResponse>): BoardApi => ({
   nav,
   state: () => Promise.resolve({ kind: "not-found" }),
@@ -95,6 +95,7 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
       },
     ],
     missingConnections: ["空の案件"],
+    cacheRebuilt: false,
   };
 
   it("案件、サービス、取得元を並べ、それぞれ範囲のクエリへのリンクにする。名前は文字として入れる", async () => {

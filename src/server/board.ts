@@ -56,7 +56,7 @@ export function loadBoardSettings(db: Db): LoadedBoardSettings {
   return { projects, credentials, members: settings.members };
 }
 
-export function buildNav(db: Db, memory: SyncMemory): NavResponse {
+export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavResponse {
   const { projects } = loadBoardSettings(db);
   return {
     projects: projects.map((project) => ({
@@ -76,6 +76,7 @@ export function buildNav(db: Db, memory: SyncMemory): NavResponse {
       })),
     })),
     missingConnections: projectsWithoutSources(db),
+    cacheRebuilt,
   };
 }
 

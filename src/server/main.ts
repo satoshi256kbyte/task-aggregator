@@ -8,7 +8,7 @@ import { emptySyncMemory } from "./board";
 import { RefreshJob } from "./refresh-job";
 import type { BoardContext } from "./routes/board";
 import { RateLimitGate } from "./sync/refresh";
-import { loadMigrations, migrate } from "../db/migrate";
+import { loadMigrations, migrate, rebuiltCache } from "../db/migrate";
 import type { Migration } from "../db/migrate";
 import { openDatabase } from "../db/open";
 import { createApp } from "./app";
@@ -101,6 +101,7 @@ export function main(deps: MainDeps): MainResult {
       },
     }),
     gate: new RateLimitGate(),
+    cacheRebuilt: rebuiltCache(result),
   };
   const app = createApp({
     db,

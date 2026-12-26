@@ -13,6 +13,8 @@ export interface BoardContext {
   memory: SyncMemory;
   job: RefreshJob;
   gate: RateLimitGate;
+  /** この起動でマイグレーションが控えを作り直したか */
+  cacheRebuilt: boolean;
 }
 
 /** クエリを読む。`service` と `source` の両方があるものと、`project` のない範囲は断る */
@@ -33,7 +35,7 @@ export function stateRoutes(db: Db, context: BoardContext): Hono {
   const routes = new Hono();
   routes.get("/", (c) => {
     const query = queryOf(c.req.query());
-    if (query === "nav") return c.json(buildNav(db, context.memory));
+    if (query === "nav") return c.json(buildNav(db, context.memory, context.cacheRebuilt));
     const state =
       query === null ? null : buildBoard(db, query, context.memory, context.job.status());
     return state === null ? c.json<ErrorResponse>({ error: "not-found" }, 404) : c.json(state);

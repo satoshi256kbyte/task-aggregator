@@ -202,3 +202,17 @@ describe("buildBoard(docs/画面構成.md「state の中身」)", () => {
     expect(state?.links.length).toBeGreaterThan(0);
   });
 });
+
+describe("buildNav の cacheRebuilt(設計 PR #92)", () => {
+  it("渡したとおりに返す。既定は偽", () => {
+    seed();
+    expect(buildNav(db, emptySyncMemory()).cacheRebuilt).toBe(false);
+    expect(buildNav(db, emptySyncMemory(), true).cacheRebuilt).toBe(true);
+  });
+
+  it("範囲のある state のタスクに、タグとマイルストーンが入る", () => {
+    seed();
+    const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
+    expect(state?.tasks[0]).toMatchObject({ tags: [], milestones: [] });
+  });
+});

@@ -61,7 +61,7 @@ function stateOf(over: Partial<BoardState> = {}): BoardState {
 
 async function mount(state: BoardState | "not-found", query: BoardQuery = { project: "案件A" }) {
   const api: BoardApi = {
-    nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+    nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
     state: () =>
       Promise.resolve(state === "not-found" ? { kind: "not-found" } : { kind: "ok", state }),
     refresh: () => Promise.resolve({ kind: "failed" }),

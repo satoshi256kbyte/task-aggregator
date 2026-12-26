@@ -49,6 +49,7 @@ export function createApp(options: AppOptions): Hono {
       },
     }),
     gate: new RateLimitGate(),
+    cacheRebuilt: false,
   };
   const overrides = options.apiOverrides ?? overridesOf(options.env);
   const sync = syncRoutes(board, {
