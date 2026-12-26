@@ -31,7 +31,18 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   // 1つのサーバーと DB を共有する。空の DB を前提にする土台の E2E を先に動かし、設定を書き換える E2E はそのあとにする
+  // PR に貼るスクリーンショット(CONTRIBUTING.md「画面を変える PR」)は、`pnpm run screenshots` のときだけ撮る。
+  // 品質ゲートの E2E では動かさない
   projects: [
+    ...(process.env["TMT_SCREENSHOTS"] === "1"
+      ? [
+          {
+            name: "screenshots",
+            testMatch: "screenshots/**/*.spec.ts",
+            use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+          },
+        ]
+      : []),
     {
       name: "foundation",
       testMatch: "foundation/**/*.spec.ts",
@@ -39,7 +50,7 @@ export default defineConfig({
     },
     {
       name: "scenarios",
-      testIgnore: "foundation/**",
+      testIgnore: ["foundation/**", "screenshots/**"],
       dependencies: ["foundation"],
       use: { ...devices["Desktop Chrome"] },
     },

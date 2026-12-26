@@ -8,4 +8,6 @@ reports/
 test-resources/
 out/
 test-results/
+# PR に貼るスクリーンショット。リポジトリには入れない
+/screenshots/
 playwright-report/
