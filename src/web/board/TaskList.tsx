@@ -2,9 +2,12 @@
 import type { BoardTask } from "../../core/messages";
 import { KIND_NAMES, SERVICE_NAMES } from "./labels";
 
-/** 一覧の行のキー。同じ id のタスクが、別の取得元から来ることがあるため、取得元のキーと組にする */
+/**
+ * 一覧の行と選択のキーは、タスクの `id`(docs/画面構成.md)。同じ id は、サーバーが1件にまとめて送る。
+ * 取得元のキーを混ぜないのは、描き直しでまとめた先の取得元が変わっても、選択が外れないようにするため
+ */
 export function rowKey(task: BoardTask): string {
-  return `${task.sourceKey}\n${task.id}`;
+  return task.id;
 }
 
 export interface TaskListProps {
