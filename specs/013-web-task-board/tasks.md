@@ -79,7 +79,7 @@
   一覧の列(docs/画面構成.md の「一覧」。札の列は除く)、更新を押すよう伝える文、取得元のない案件の知らせ。文字は HTML として解釈しない。赤を確認する
 - [x] T016 [US1] `src/web/App.tsx` のナビゲーションを木にし、`src/web/board/BoardPage.tsx`、`TaskList.tsx`、`api.ts` を書く。
   範囲は URL のクエリで持つ(T015 を通す)
-- [ ] T017 [P] [US1] E2E `test/e2e-web/view-project-tasks/` に5つ(`view-all-services-of-a-project`、
+- [x] T017 [P] [US1] E2E `test/e2e-web/view-project-tasks/` に5つ(`view-all-services-of-a-project`、
   `view-one-service-of-a-project`、
   `view-one-connection-of-a-project`、`view-a-project-never-refreshed`、`view-a-project-without-connections`)。
   控えは、更新を押して作る(Backlog の CSV と偽のサーバー)。外への要求(偽のサーバーへの要求)は、画面を開く間0件
@@ -110,7 +110,7 @@
 - [x] T020 [US2] 上の帯の更新ボタン、取得元ごとの失敗と取りきれていないことの表示を `BoardPage.tsx` に、処理中の印と描き直すかの確認を
   `RefreshStatus.tsx` に書く。更新中のあいだだけ2秒ごとに問い合わせ、`generation` が増えたときだけ確かめる。描き直しで日付の範囲と選択を残す。
   jsdom のテスト(問い合わせの始まりと止まり、確かめるときと確かめないとき、あとで)を先に書き、赤を確認する
-- [ ] T021 [P] [US2] Playwright の `webServer` に、偽のサーバー(`test/fake-api/server.ts`)を起こす仕組みと、呼び先の上書きの環境変数を足す。
+- [x] T021 [P] [US2] Playwright の `webServer` に、偽のサーバー(`test/fake-api/server.ts`)を起こす仕組みと、呼び先の上書きの環境変数を足す。
   偽のサーバーの返事は、テストごとに決められるようにする。返事を遅らせることもできるようにする(裏の更新の E2E のため)
 - [ ] T022 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に7つ(`refresh-changed-tasks`、
   `keep-tasks-when-a-service-fails`、
