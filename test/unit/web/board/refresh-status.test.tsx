@@ -235,4 +235,20 @@ describe("裏の更新の画面(refresh-project-tasks/refresh-in-background な�
     await tick();
     expect(root.querySelector(".redraw")).not.toBeNull();
   });
+
+  it("全部の案件を取り直すは、確かめずに裏で始め、更新と同じく処理中の印を出す", async () => {
+    const f = fake(stateOf("前の題名"));
+    const refetch = vi.spyOn(f.api, "refetch");
+    const refresh = vi.spyOn(f.api, "refresh");
+    const root = await mount(f);
+    await act(() => {
+      button(root, "全部の案件を取り直す")?.click();
+    });
+    await flush();
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(root.querySelector(".refreshing")?.textContent).toBe("更新中 0/2");
+    expect(button(root, "全部の案件を取り直す")?.disabled).toBe(true);
+    expect(button(root, "更新")?.disabled).toBe(true);
+  });
 });

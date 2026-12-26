@@ -91,6 +91,7 @@ interface BoardProps {
   pending: boolean;
   postponed: boolean;
   onRefresh: () => void;
+  onRefetch: () => void;
   onRedraw: () => void;
   onPostpone: () => void;
 }
@@ -102,6 +103,7 @@ function Board({
   pending,
   postponed,
   onRefresh,
+  onRefetch,
   onRedraw,
   onPostpone,
 }: BoardProps) {
@@ -121,6 +123,10 @@ function Board({
         <h2 id="board-title">{state.projectName}</h2>
         <button type="button" class="refresh" disabled={status.running} onClick={onRefresh}>
           更新
+        </button>
+        {/* 見せている範囲にかかわらず、全部の案件を取り直す。そのことを文で示す(設計 PR #82) */}
+        <button type="button" class="refetch" disabled={status.running} onClick={onRefetch}>
+          全部の案件を取り直す
         </button>
         <RefreshStatus
           status={status}
@@ -222,8 +228,8 @@ export function BoardPage({
     };
   }, [running, api, pollMs, redraw]);
 
-  const refresh = () => {
-    void api.refresh(query).then((outcome) => {
+  const begin = (start: () => ReturnType<BoardApi["refresh"]>) => {
+    void start().then((outcome) => {
       if (outcome.kind === "started") setStatus(outcome.status);
       // ほかのタブの更新中なら、その様子を問い合わせる
       else if (outcome.kind === "busy" && status !== null) setStatus({ ...status, running: true });
@@ -246,7 +252,12 @@ export function BoardPage({
           status={status ?? loaded.state.refresh}
           pending={pending}
           postponed={postponed}
-          onRefresh={refresh}
+          onRefresh={() => {
+            begin(() => api.refresh(query));
+          }}
+          onRefetch={() => {
+            begin(() => api.refetch());
+          }}
           onRedraw={redraw}
           onPostpone={() => {
             setPostponed(true);

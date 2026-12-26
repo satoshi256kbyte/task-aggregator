@@ -126,10 +126,10 @@
 
 **Independent Test**: 偽のサーバーで課題を消してから全部取り直し、外れることと、続きから取れることを確かめる。
 
-- [ ] T023 [P] [US3] ユニットテスト `test/unit/server/routes-refetch.test.ts`。202 を返し、裏で全部の案件の取得元を取り直す。
+- [x] T023 [P] [US3] ユニットテスト `test/unit/server/routes-refetch.test.ts`。202 を返し、裏で全部の案件の取得元を取り直す。
   続きは SQLite に残り、次の回で続ける。更新中は 409。赤を確認する
-- [ ] T024 [US3] `POST /api/refetch` と、上の帯の「全部の案件を取り直す」ボタンを書く(T023 を通す。設計 PR #82)
-- [ ] T025 [P] [US3] E2E `test/e2e-web/refetch-all-tasks/` に3つ(`refetch-every-task`、`refetch-in-several-rounds`、
+- [x] T024 [US3] `POST /api/refetch` と、上の帯の「全部の案件を取り直す」ボタンを書く(T023 を通す。設計 PR #82)
+- [x] T025 [P] [US3] E2E `test/e2e-web/refetch-all-tasks/` に3つ(`refetch-every-task`、`refetch-in-several-rounds`、
   `keep-tasks-when-a-refetch-fails`、`refetch-in-background`)
 
 ---
