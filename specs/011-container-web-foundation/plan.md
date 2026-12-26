@@ -30,8 +30,9 @@ VS Code 拡張の隣に、単独のコンテナで動く Web アプリの土台�
 **Storage**: SQLite の `/data/app.db`(WAL)。この機能のテーブルは、設定の6つと `schema_migrations`。課題の控えのテーブルは、課題の画面の機能で足す
 
 **Testing**: Vitest(ユニット、`app.request()` による通信なしのルートのテスト、一時フォルダーの実 SQLite を使う DB のテスト)、
-fast-check(マイグレーション、設定の保存、Host と Origin)、jsdom(Preact の部品)。
-イメージの確かめは CI の `image` ジョブ(hadolint、ビルド、起動、`/healthz`、`docker stop`)。E2E は書かない(spec の Q4)
+fast-check(マイグレーション、設定の保存、Host と Origin)、jsdom(Preact の部品)、
+Playwright(`@playwright/test` 1.66.1。ビルドしたサーバーを実プロセスで起動し、画面の枠を確かめる。名前は `foundation/<内容>`)。
+イメージの確かめは CI の `image` ジョブ(hadolint、ビルド、起動、`/healthz`、ボリュームを付け直した2回目の起動、`docker stop`)
 
 **Target Platform**: Linux のコンテナ(`node:26-slim`、amd64 と arm64)。手元は macOS の Colima
 
@@ -53,7 +54,7 @@ fast-check(マイグレーション、設定の保存、Host と Origin)、jsdom
 | I トークンを守る | 合格 | DB にトークンの列を作らず、ログは出す前にトークンの値を `***` にする(FR-007)。画面の文字は Preact が文字として入れ、`dangerouslySetInnerHTML` は使わない |
 | II 読み取り専用 | 合格 | 外部サービスへ通信する処理を、この機能では足さない |
 | III 更新を押したときだけ | 合格 | 起動と画面の表示で、通信しない(FR-005、SC-005)。統合テストで、外への通信が0件であることを確かめる |
-| IV テスト | 合格 | ユニット、プロパティ、実 SQLite の DB のテスト、ルートのテストを書く。E2E は、製品の機能の文書にシナリオがないので書かない(spec の Q4)。テスト用の分岐は入れない。スクリプトや文書の中身を読むテストは作らない |
+| IV テスト | 合格 | ユニット、プロパティ、実 SQLite の DB のテスト、ルートのテストを書く。画面の枠は Playwright の E2E で確かめる(spec の Q4)。製品のシナリオがないので、名前は `foundation/<内容>` とし、この例外を設計 PR で `docs/品質.md` に書く。テスト用の分岐は入れない。スクリプトや文書の中身を読むテストは作らない |
 | V 品質ゲート | 合格 | 既存の検査をそのまま通す。`image` ジョブ(hadolint)を足す。`docs/品質.md` にすでにある。GitHub Actions を書くので actionlint を通す。constitution の一覧に `image` を入れるかは、利用者の判断が残っている(別の設計 PR) |
 | VI シンプルさ | 合格 | 1コンテナ、1プロセス。DB は設定だけ(課題の控えは次の機能)。認証は置かず、`127.0.0.1` だけに公開し、認証を足す場所を分けた |
 | 技術スタックの制約 | 合格 | 技術スタック表の Hono、Preact、`better-sqlite3`、Vite、Docker のとおり。表にない依存は足さない |
@@ -68,12 +69,14 @@ fast-check(マイグレーション、設定の保存、Host と Origin)、jsdom
 Write "None" in a row when nothing changes.*
 
 [spec.md](spec.md#設計書への反映) の1行目(Host のポート番号)と、この計画で新しく出た2行目は、同じ設計 PR #75 が引き受ける。
+3行目(E2E の名前)は、別の話なので、別の設計 PR が引き受ける。
 同じ内容を2か所に書かないため、詳細は設計 PR #75 の本文に置く。
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
 | docs/セキュリティ.md | ネットワークの守り(Host の許可リスト) | ポート番号を問わず、ホスト名だけを照合する。公開のポートが中の `PORT` と違っても使えるようにするため | #75 | pr-open |
 | docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | pr-open |
+| docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | (作成後に記入) | proposed |
 | docs/(製品の記述) | None | None | - | - |
 | constitution | None | None | - | - |
 
@@ -98,6 +101,7 @@ specs/011-container-web-foundation/
 Dockerfile                         # 新規。ビルドの段と実行の段
 .dockerignore                      # 新規
 vite.config.ts                     # 新規。画面のビルド
+playwright.config.ts               # 新規。ビルドしたサーバーを起動して、画面の枠を確かめる
 vitest.config.ts                   # カバレッジの対象に src/db、src/server を足す
 src/
 ├── server/                        # 新規
@@ -134,7 +138,8 @@ test/
 │   ├── db/                        # 一時フォルダーの SQLite を使うテスト
 │   ├── config/                    # 設定の検査と環境変数のテスト
 │   └── web/                       # jsdom による Preact の部品のテスト
-└── property/                      # Host と Origin、設定の保存、マイグレーションの性質
+├── property/                      # Host と Origin、設定の保存、マイグレーションの性質
+└── e2e-web/foundation/            # Playwright の E2E(画面の枠)
 
 .github/workflows/ci.yml           # image ジョブを足す
 package.json                       # 依存、build:server、build:web、start を足す

@@ -5,12 +5,13 @@
 
 **Tests**: テストを作る。constitution の原則 IV と [docs/品質.md](../../docs/品質.md) が求める。
 環境変数、設定の検査、Host と Origin の照合はユニットとプロパティ。DB は一時フォルダーの実 SQLite。ルートは `app.request()`。
-画面の枠は jsdom。イメージの確かめは CI の `image` ジョブ。この機能にはシナリオがないので、E2E は書かない(spec の Q4)。
+画面の枠は jsdom と Playwright の E2E(名前は `foundation/<内容>`。spec の Q4)。イメージの確かめは CI の `image` ジョブ。
 スクリプトや文書の中身を読むテストは作らない。
 
 **Organization**: ユーザーストーリーごとに分ける。型と決まりの正本は [docs/](../../docs/README.md)。ここでは繰り返さない。
 
-**Gate**: 設計 PR #75 が、plan.md の Design Feedback の2行を引き受ける。#75 のマージが、この機能の PR のマージの前に要る。
+**Gate**: 設計 PR #75 が、plan.md の Design Feedback の1・2行目を、E2E の名前の設計 PR が3行目を引き受ける。
+`/speckit.implement` の前に、3行目の設計 PR を作る。2つのマージが、この機能の PR のマージの前に要る。
 実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
 製品のコードに、テストのための分岐は入れない。既存の拡張機能のコードと、その E2E は壊さない。
 
@@ -105,9 +106,20 @@
   実行の段にビルドの道具を入れない(FR-013、FR-016)
 - [ ] T026 [US1] `.github/workflows/ci.yml` に `image` ジョブを足す。hadolint(版を固定)、`docker build`、`docker run` で起動、
   `/healthz` が成功するまで待つ、
-  `docker exec` で `id -u` が 0 でないこと、`docker stop` が 10 秒以内に終わり終了コードが 0 であること。push はしない。
+  `docker exec` で `id -u` が 0 でないこと、`docker stop` が 10 秒以内に終わり終了コードが 0 であること。
+  ボリュームを付け直した2回目の起動で、保存した設定が残ること(docs/品質.md の `image` の行)。push はしない。
   検査はワークフローの `run` に書き、自前のシェルのファイルは作らない。`actionlint` を通す
 - [ ] T027 [US1] 手元で [quickstart.md](quickstart.md) の1を実行し、ブラウザで画面の枠が出て `healthy` になることを確かめる(Colima を確認してから)
+- [ ] T050 [P] [US1] `package.json` の devDependencies に `@playwright/test` 1.66.1 を足し、`playwright.config.ts` を書く。
+  `webServer` は `node dist/server.js` で、`PORT` は空きポート、`TASK_DB_PATH` は一時フォルダー、`BIND_HOST` は `127.0.0.1`。ブラウザは Chromium だけ。
+  scripts に `test:e2e:web`(`playwright test`)を足す。既存の `test:e2e`(拡張機能)は変えない。テストの置き場は `test/e2e-web/`
+- [ ] T051 [US1] E2E `test/e2e-web/foundation/open-the-shell.spec.ts`。名前は `foundation/open-the-shell`。
+  `127.0.0.1` と `localhost` のどちらで開いても、ナビゲーションと、案件がないことを伝える文が出る。外向きの通信が0件(`page.route` で数える)。T050 と T021、T023 のあとに通す
+- [ ] T052 [P] [US1] E2E `test/e2e-web/foundation/show-not-found.spec.ts`。名前は `foundation/show-not-found`。
+  知らない経路を開くと、画面の枠の中で「見つかりません」が出る。ナビゲーションは残る
+- [ ] T053 [US1] `.github/workflows/ci.yml` の `e2e` ジョブに、`pnpm run build`、Playwright の Chromium の準備(キャッシュあり)、
+  `pnpm run test:e2e:web` を足す。
+  失敗したときのスクリーンショットとトレースを、既存の成果物の記録と同じ形で残す。`actionlint` を通す。T026 と同じファイルなので、順に行う
 - [ ] T049 [P] [US1] ユニットテスト `test/unit/server/no-outbound.test.ts`。`fetch` と `node:http` の外向きの呼び出しを数える。
   `main` の起動(作り物の `listen`)と、`app.request()` での `/`、`/healthz`、`/api/settings` の読み出しの間に、1回も起きないこと(FR-005、SC-005)。
   通信する処理がまだないので、最初から通る。外向きの経路が増えたら落ちる歯止めにする
@@ -203,7 +215,7 @@
 | --- | --- |
 | FR-001 1コンテナ1プロセス | T019、T024、T025 |
 | FR-002 手元でビルド | T025、T026、T027 |
-| FR-003 画面の枠 | T020〜T023 |
+| FR-003 画面の枠 | T020〜T023、T050〜T053 |
 | FR-004 生存の確認 | T020、T021、T026 |
 | FR-005 起動で通信しない | T024、T049、T027 |
 | FR-006 設定を残す | T010〜T012、T015、T016、T028〜T030、T033 |
