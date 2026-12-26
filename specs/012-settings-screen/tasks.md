@@ -110,7 +110,8 @@
 
 - [x] T019 [P] [US3] E2E `test/e2e-web/edit-settings/refuse-invalid-settings.spec.ts` を書く。形の違う URL、重なるキー、不正な環境変数の名前で保存を押すと、
   保存されず、入れた内容は残り、項目の横に理由が出る。直してから保存し直せる(FR-006、FR-007、SC-003)。赤を確認する
-- [x] T020 [P] [US3] ユニットテスト `test/unit/web/settings/settings-errors.test.tsx`(jsdom)と `issues.test.ts`を書く。422 の `path` から項目を見つけ、`code` から固定の文を作ること。
+- [x] T020 [P] [US3] ユニットテスト `test/unit/web/settings/settings-errors.test.tsx`(jsdom)と `issues.test.ts`を書く。
+  422 の `path` から項目を見つけ、`code` から固定の文を作ること。
   理由は入力欄と結び付く(`aria-describedby`)こと(FR-017)。赤を確認する
 - [x] T021 [US3] 422 の理由を項目の横に出す部品を、`SettingsPage.tsx` と3つの表に足す(T019、T020 を通す)
 
@@ -139,9 +140,10 @@
 
 **Independent Test**: spec の US5。
 
-- [ ] T025 [P] [US5] E2E `test/e2e-web/edit-settings/edit-members-in-settings.spec.ts` を書く。1人足して保存すると、課題の画面の担当が同じ名前にまとまる。
-  重なる名前は保存されず、その名前の横に理由が出る(FR-004)。赤を確認する
-- [ ] T026 [US5] `src/web/settings/MembersTable.tsx` を実装する(T025 を通す)
+- [x] T025 [P] [US5] E2E `test/e2e-web/edit-settings/edit-members-in-settings.spec.ts` を書く。1人足して保存すると、課題の画面の担当が同じ名前にまとまる。
+  重なる名前は保存されず、その名前の横に理由が出る(FR-004)。赤を確認する。
+  課題の画面の担当がまとまることは、課題の画面がまだないので、課題の画面の機能(013)の E2E で確かめる
+- [x] T026 [US5] `src/web/settings/MembersTable.tsx` を実装する(T025 を通す)
 
 ---
 

@@ -8,6 +8,7 @@ import { CredentialsTable } from "./CredentialsTable";
 import { fromDraft, isDirty, toDraft } from "./draft";
 import { IssueNote } from "./IssueNote";
 import { lookupIssues } from "./issues";
+import { MembersTable } from "./MembersTable";
 import { ProjectsTable } from "./ProjectsTable";
 
 type Tab = "projects" | "credentials" | "members";
@@ -232,7 +233,15 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
             }}
           />
         )}
-        {tab === "members" && <p>この表は、まだ用意していません。</p>}
+        {tab === "members" && (
+          <MembersTable
+            rows={draft.members}
+            issue={issue}
+            onChange={(members) => {
+              setDraft({ ...draft, members });
+            }}
+          />
+        )}
       </div>
     </section>
   );
