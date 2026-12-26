@@ -83,7 +83,7 @@
   `view-one-service-of-a-project`、
   `view-one-connection-of-a-project`、`view-a-project-never-refreshed`、`view-a-project-without-connections`)。
   控えは、更新を押して作る(Backlog の CSV と偽のサーバー)。外への要求(偽のサーバーへの要求)は、画面を開く間0件
-- [ ] T037 [P] [US1] ユニットテスト `test/unit/core/date-range.test.ts` とプロパティテスト `test/property/date-range.property.test.ts`。
+- [x] T037 [P] [US1] ユニットテスト `test/unit/core/date-range.test.ts` とプロパティテスト `test/property/date-range.property.test.ts`。
   既定の範囲、範囲の日数でのずらし(前へ、次への往復で元に戻る)、重なり、片方の日付だけ、期限が範囲より前で完了していない、日付なし。
   始まりが終わりより後の範囲は作れない。赤を確認する
 - [ ] T038 [US1] `src/core/date-range.ts` と `src/web/board/DateRange.tsx` を書き、一覧を範囲で絞る(T037 を通す。research R8)。
