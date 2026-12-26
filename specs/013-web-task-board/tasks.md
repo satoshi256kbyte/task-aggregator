@@ -88,7 +88,7 @@
   始まりが終わりより後の範囲は作れない。赤を確認する
 - [x] T038 [US1] `src/core/date-range.ts` と `src/web/board/DateRange.tsx` を書き、一覧を範囲で絞る(T037 を通す。research R8)。
   `<input type="date">`、前へ、次へ、今日。状態は保存せず、開き直すと既定に戻る
-- [ ] T039 [P] [US1] E2E `test/e2e-web/filter-tasks/` に2つ(`filter-by-date-range`、`move-date-range`)。今日は Playwright の時計で決める
+- [x] T039 [P] [US1] E2E `test/e2e-web/filter-tasks/` に2つ(`filter-by-date-range`、`move-date-range`)。今日は Playwright の時計で決める
 
 **Checkpoint**: 課題を見られる。
 
