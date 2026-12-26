@@ -24,7 +24,8 @@
 **Primary Dependencies**: 実行時の追加依存なし。Hono、Preact、`better-sqlite3` は 011 が入れたものを使う
 
 **Storage**: SQLite の `projects`、`project_sources`、`credentials`、`members`、`member_accounts`、`settings_meta`([docs/データ構造.md](../../docs/データ構造.md#テーブル))。
-テーブルとマイグレーションは 011 の土台に合わせる。この機能で新しいテーブルは足さない
+テーブルとマイグレーションは 011 の土台に合わせる。この機能で新しいテーブルは足さない。
+同じ DB には、課題の控え(`source_cache`、`tasks` など)も入る(設計 PR #71)。設定の保存は、控えとは別のトランザクションで、控えのテーブルには触れない
 
 **Testing**: Vitest(検査、保存、環境変数の有無)、fast-check(検査)、jsdom(画面の部品)、Playwright(E2E)。
 StrykerJS は `src/core/` と `src/adapters/` が対象なので、この機能の範囲外
