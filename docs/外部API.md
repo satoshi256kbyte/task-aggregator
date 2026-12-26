@@ -64,7 +64,7 @@ E2E で偽のサーバーに向けるため、API の呼び先は環境変数で
 | `BACKLOG_API_BASE_URL` | Backlog の `https://<ホスト>/api/v2` |
 | `GITHUB_API_BASE_URL` | GitHub の REST の呼び先 |
 | `GITHUB_GRAPHQL_URL` | GitHub の GraphQL の呼び先 |
-| `GITLAB_API_BASE_URL` | GitLab の `https://<ホスト>/api/v4` |
+| `GITLAB_API_BASE_URL` | GitLab の `https://<ホスト>/api/v4`。GitLab の GraphQL(PR と MR の状態)は、この値の末尾の `/api/v4` を `/api/graphql` に替えたものを使う |
 
 - 値は、末尾の `/` なしの URL。ホストが `127.0.0.1` か `localhost` の `http://` か、`https://` だけを受け付ける([セキュリティ.md](セキュリティ.md#通信先))。
 - 上書きしたときの「同じホスト」の判定(リダイレクトと次のページ)は、上書きした URL のホストで行う。
