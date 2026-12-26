@@ -68,12 +68,15 @@ describe("envPresence", () => {
     }));
     const projects = [{ name: "A", key: "K", sources: ["https://github.com/o/r"] }];
     let reads = 0;
-    const env = new Proxy({}, {
-      get: () => {
-        reads += 1;
-        return "x";
+    const env = new Proxy(
+      {},
+      {
+        get: () => {
+          reads += 1;
+          return "x";
+        },
       },
-    });
+    );
     expect(envPresence({ projects, credentials }, env)).toEqual({
       ok: false,
       errors: [{ path: "", code: "too-many" }],
