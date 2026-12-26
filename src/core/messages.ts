@@ -87,3 +87,68 @@ export function parseWebviewMessage(value: unknown): WebviewToExtension | null {
       return null;
   }
 }
+
+// --- ブラウザの画面とサーバーの間の HTTP API(docs/画面構成.md、docs/データ構造.md) ---
+
+export type ApiService = "backlog" | "github" | "gitlab";
+
+export interface ApiSourceObject {
+  url: string;
+  startField?: string;
+  dueField?: string;
+  csv?: string;
+}
+
+export interface ApiProject {
+  name: string;
+  key?: string;
+  sources: (string | ApiSourceObject)[];
+}
+
+export interface ApiCredential {
+  urlPrefix: string;
+  service?: ApiService;
+  tokenEnv: string;
+}
+
+export interface ApiMember {
+  name: string;
+  accounts: string[];
+}
+
+/** 3つの設定。`GET /api/settings` と `PUT /api/settings` が運ぶ形から `revision` を除いたもの */
+export interface SettingsDocument {
+  projects: ApiProject[];
+  credentials: ApiCredential[];
+  members: ApiMember[];
+}
+
+/** `GET` の応答と、`PUT` の 200 の本文 */
+export interface SettingsResponse extends SettingsDocument {
+  revision: number;
+}
+
+/** `revision` は、読んだときの値 */
+export type SettingsPutRequest = SettingsResponse;
+
+/** 409 の本文。保存しない。中身の検査もしない */
+export interface ConflictResponse {
+  revision: number;
+}
+
+export interface ValidationIssue {
+  /** 受け取った値の中の場所。`projects[1].sources[0]` の形(添字は0から)。入力した文字列は入れない */
+  path: string;
+  /** 検査が返す間違いの種類の名前(`key-duplicate`、`url-shape` など。`IssueKind`) */
+  code: string;
+}
+
+/** 422 の本文。検査で落ちたもの全部 */
+export interface ValidationErrorResponse {
+  errors: ValidationIssue[];
+}
+
+/** 404 と 500 の本文。要求の値は入れない。403、413、415 は本文を空にする */
+export interface ErrorResponse {
+  error: "not-found" | "internal-error";
+}

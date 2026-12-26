@@ -84,6 +84,92 @@ jobs:
           name: e2e-screenshots
           path: test-resources/screenshots
           if-no-files-found: ignore
+      # 画面の枠の E2E(名前は foundation/<内容>。docs/品質.md)。ビルドしたサーバーを起動して確かめる
+      - name: サーバーと画面のビルド
+        run: pnpm run build:server && pnpm run build:web
+      - name: Playwright のブラウザのキャッシュ
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Playwright のブラウザを入れる(キャッシュがないときだけ)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright のブラウザの依存を入れる(キャッシュがあるとき)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: 画面の枠の E2E
+        run: pnpm run test:e2e:web
+      - name: 失敗した画面の枠の E2E の記録を残す
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-web-results
+          path: test-results
+          if-no-files-found: ignore
+
+  # イメージを作り、起動を確かめる。push はしない(constitution VI)
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HADOLINT_VERSION: 2.17.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: hadolint のキャッシュ
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: hadolint
+          key: hadolint-${{ env.HADOLINT_VERSION }}-${{ runner.os }}
+      - name: hadolint を入れる(キャッシュがないときだけ)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          curl -sSfL -o hadolint_checksums.txt "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/checksums.sha256"
+          grep ' \*hadolint-linux-x86_64$' hadolint_checksums.txt | sed 's/hadolint-linux-x86_64/hadolint/' | sha256sum --check -
+          chmod +x hadolint
+          rm hadolint_checksums.txt
+      - name: Dockerfile の検査
+        run: ./hadolint Dockerfile
+      - name: イメージのビルド
+        run: docker build --tag task-aggregator:ci .
+      - name: 起動の確かめ(非 root、/healthz、設定が残ること、停止)
+        run: |
+          set -eu
+          docker volume create tmt-ci-data
+          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
+          wait_healthy() {
+            for _ in $(seq 1 30); do
+              status="$(docker inspect --format '{{.State.Health.Status}}' tmt-ci)"
+              [ "${status}" = healthy ] && return 0
+              sleep 2
+            done
+            docker logs tmt-ci
+            return 1
+          }
+          wait_healthy
+          test "$(docker exec tmt-ci id -u)" != 0
+          curl --silent --fail --output /dev/null http://127.0.0.1:8080/
+          curl --silent --fail --request PUT http://127.0.0.1:8080/api/settings \
+            --header 'Content-Type: application/json' \
+            --data '{"revision":0,"projects":[{"name":"確認","sources":["https://github.com/org/repo"]}],"credentials":[],"members":[]}' \
+            --output /dev/null
+          docker rm --force tmt-ci
+          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
+          wait_healthy
+          curl --silent --fail http://127.0.0.1:8080/api/settings | grep --quiet '"name":"確認"'
+          started="$(date +%s)"
+          docker stop tmt-ci
+          test "$(( $(date +%s) - started ))" -le 10
+          test "$(docker inspect --format '{{.State.ExitCode}}' tmt-ci)" = 0
+      - name: 後片付け
+        if: always()
+        run: |
+          docker rm --force tmt-ci || true
+          docker volume rm tmt-ci-data || true
 
   secrets:
     name: secrets
