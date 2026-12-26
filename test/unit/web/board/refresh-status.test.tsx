@@ -251,4 +251,31 @@ describe("裏の更新の画面(refresh-project-tasks/refresh-in-background な�
     expect(button(root, "全部の案件を取り直す")?.disabled).toBe(true);
     expect(button(root, "更新")?.disabled).toBe(true);
   });
+
+  it("描き直しで、まとめた先の取得元が変わっても、同じ id の課題は選ばれたまま(選択は id で持つ)", async () => {
+    const f = fake(stateOf("前の題名"));
+    const root = await mount(f);
+    const box = () =>
+      root.querySelector<HTMLInputElement>("input[aria-label='「前の題名」を選ぶ']");
+    await act(() => {
+      box()?.click();
+    });
+    expect(box()?.checked).toBe(true);
+    await act(() => {
+      button(root, "更新")?.click();
+    });
+    await flush();
+    f.statuses.push({ ...idle, generation: 2 });
+    await tick();
+    const moved = stateOf("前の題名", { ...idle, generation: 2 });
+    const first = moved.tasks[0];
+    if (first !== undefined) moved.tasks[0] = { ...first, sourceKey: "github:github.com/o/other" };
+    f.states.push(moved);
+    f.states.shift();
+    await act(() => {
+      button(root, "描き直す")?.click();
+    });
+    await flush();
+    expect(box()?.checked).toBe(true);
+  });
 });

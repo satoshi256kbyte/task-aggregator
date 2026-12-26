@@ -251,3 +251,17 @@
   コードは、それらの PR の docs のとおりに作った。PR がマージされたら、このブランチを main に追いつかせ、
   `/speckit.analyze` をもう一度動かす(AGENTS.md)。
 - 拡張機能の E2E(VS Code を起動するもの)は、手元では動かしていない。CI の `e2e` ジョブで確かめる。
+
+## Analyze(2026-12-27、設計 PR #82〜#90 と #91 のマージのあと)
+
+main に入った docs と、spec、plan、tasks、コードを突き合わせた。
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Medium | `docs/画面構成.md` は「選択は、タスクの `id` で持つ」と書くが、コードは取得元のキーと `id` の組で持っていた。描き直しで、同じ課題をまとめた先の取得元が変わると、選択が外れる | コードを `id` で持つように直し、回帰テストを足した(このあとの PR) |
+| Medium | `docs/品質.md` の偽のサーバーの立て方(compose、録った返事)が、実際と違う | 設計 PR(`design/e2e-fake-server`)で直す。push 待ち |
+| Low | `docs/データ構造.md` の `Task` には `tags` と `milestones` があるが、コードの型にはまだない | spec の Assumptions のとおり、検索の機能で足す。そのとき、控えを作り直すマイグレーションにする(docs/データ構造.md「マイグレーション」) |
+
+- Critical と High はない。constitution との食い違いはない。
+- 更新の様子(`running`、`done`、`total`、`generation`、`finishedAt`、`failed`)、`GET /api/refresh`、202 と 409、
+  日付の範囲の既定とずらし、リンクの逃がし方は、docs のとおりに作られている。
