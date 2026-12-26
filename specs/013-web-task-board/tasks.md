@@ -136,8 +136,8 @@
 
 ## Phase 6: User Story 4 - 元の課題を開く(Priority: P2)
 
-- [ ] T026 [US4] 一覧の題名を、`openUrl` があるときだけ `<a target="_blank" rel="noopener noreferrer">` にする
-- [ ] T027 [P] [US4] E2E `test/e2e-web/open-original-task/open-a-task-in-its-service.spec.ts`。新しいタブで元のページが開く。
+- [x] T026 [US4] 一覧の題名を、`openUrl` があるときだけ `<a target="_blank" rel="noopener noreferrer">` にする
+- [x] T027 [P] [US4] E2E `test/e2e-web/open-original-task/open-a-task-in-its-service.spec.ts`。新しいタブで元のページが開く。
   条件に合わない URL はリンクにならない
 
 ---
