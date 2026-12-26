@@ -29,6 +29,8 @@ export interface BoardPageProps {
   api?: BoardApi;
   /** 更新中のあいだ、更新の様子を問い合わせる間隔(ミリ秒) */
   pollMs?: number;
+  /** 更新のあとで state を読み直した。ナビゲーションの失敗の印を新しくするため */
+  onReloaded?: () => void;
 }
 
 const POLL_MS = 2000;
@@ -146,7 +148,13 @@ function Board({
   );
 }
 
-export function BoardPage({ query, today, api = httpBoardApi, pollMs = POLL_MS }: BoardPageProps) {
+export function BoardPage({
+  query,
+  today,
+  api = httpBoardApi,
+  pollMs = POLL_MS,
+  onReloaded,
+}: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const [status, setStatus] = useState<Status | null>(null);
   const [pending, setPending] = useState(false);
@@ -187,8 +195,9 @@ export function BoardPage({ query, today, api = httpBoardApi, pollMs = POLL_MS }
       setStatus(state.refresh);
       setPending(false);
       setPostponed(false);
+      onReloaded?.();
     });
-  }, [load]);
+  }, [load, onReloaded]);
 
   // 更新中のあいだだけ問い合わせ、終わったら止める(ほかのタブで始めた更新も、これで分かる)
   const running = status?.running === true;

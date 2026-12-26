@@ -112,11 +112,11 @@
   jsdom のテスト(問い合わせの始まりと止まり、確かめるときと確かめないとき、あとで)を先に書き、赤を確認する
 - [x] T021 [P] [US2] Playwright の `webServer` に、偽のサーバー(`test/fake-api/server.ts`)を起こす仕組みと、呼び先の上書きの環境変数を足す。
   偽のサーバーの返事は、テストごとに決められるようにする。返事を遅らせることもできるようにする(裏の更新の E2E のため)
-- [ ] T022 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に7つ(`refresh-changed-tasks`、
+- [x] T022 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に7つ(`refresh-changed-tasks`、
   `keep-tasks-when-a-service-fails`、
   `stop-before-all-changes-arrive`、`read-comments-in-batches`、`refresh-pull-request-states`、
   `refresh-with-a-project-token`、`refresh-from-a-backlog-csv`)。どれも、終わったあとの描き直すかの確認で描き直してから確かめる
-- [ ] T040 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に3つ(`refresh-in-background`、`redraw-after-refresh`、`postpone-redraw`)
+- [x] T040 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に3つ(`refresh-in-background`、`redraw-after-refresh`、`postpone-redraw`)
 
 ---
 

@@ -139,7 +139,7 @@ export function App({
               <p>案件を選ぶと、課題がここに出ます。</p>
             </section>
           ) : (
-            <BoardPage query={query} today={today} api={boardApi} />
+            <BoardPage query={query} today={today} api={boardApi} onReloaded={loadNav} />
           )
         ) : (
           <NotFound />
