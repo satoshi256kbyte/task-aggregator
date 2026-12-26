@@ -202,14 +202,19 @@ function validateSource(
       return;
     }
   }
-  const urlOk = parseAllowedUrl(urlText) !== null;
-  const parsed =
-    urlOk && parseSource(object === null ? urlText : { ...object, csv: undefined }, rules);
-  if (parsed === false || parsed === null) {
-    add(typeof raw === "string" ? base : `${base}/url`, "invalid-url");
+  const urlPlace = typeof raw === "string" ? base : `${base}/url`;
+  if (parseAllowedUrl(urlText) === null) {
+    add(urlPlace, "invalid-url");
     return;
   }
-  if (csv !== undefined && parsed.service !== "backlog") add(`${base}/csv`, "invalid-csv");
+  // csv を書いた取得元は、Backlog の URL の形だけで Backlog と決める(独自のドメインでも使える)
+  if (parseSource(object ?? urlText, rules) !== null) return;
+  if (csv !== undefined && parseSource({ ...object, csv: undefined }, rules) !== null) {
+    // csv を外すと読める URL。csv を付けられない取得元(Backlog 以外)に付けている
+    add(`${base}/csv`, "invalid-csv");
+    return;
+  }
+  add(urlPlace, "invalid-url");
 }
 
 function validateMembers(members: unknown[], add: Add): void {

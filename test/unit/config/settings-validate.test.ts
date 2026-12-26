@@ -113,6 +113,17 @@ describe("validateSettings", () => {
     ]);
   });
 
+  it("独自のドメインの Backlog でも、csv があれば通る。csv がなければ、サービスが決まらず断る", () => {
+    const custom = "https://backlog.example.co.jp/projects/PROJ";
+    const projects = (source: unknown) => [{ name: "A", sources: [source] }];
+    expect(
+      validateSettings({ ...valid, projects: projects({ url: custom, csv: "/csv/a.csv" }) }).ok,
+    ).toBe(true);
+    expect(codes({ ...valid, projects: projects(custom) })).toEqual([
+      { path: "/projects/0/sources/0", code: "invalid-url" },
+    ]);
+  });
+
   it("トークンの割り当ての形と重なりを、項目の場所で返す", () => {
     const input = {
       ...valid,
