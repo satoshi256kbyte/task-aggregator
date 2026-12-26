@@ -49,7 +49,8 @@
 
 ## R6 SPA の配り方
 
-- Decision: `@hono/node-server/serve-static` で `dist/web/` を配る。`/api` と `/healthz` 以外で、ファイルがない経路は、`index.html` を返す(画面の枠の中で「見つかりません」を出す)。
+- Decision: `@hono/node-server/serve-static` で `dist/web/` を配る。`/api`、`/assets`、`/healthz` 以外で、ファイルがない経路は、`index.html` を返す(画面の枠の中で「見つかりません」を出す)。
+  `/assets/*` でファイルがないときは、404 を返す(HTML を JS として読まれないため)。
   `/api` の知らない経路は、404 の JSON を返す(HTML にしない)。
 - Rationale: 画面の経路(`/`、`/settings`)は、ブラウザの履歴で変わるので、サーバーは同じ HTML を返す必要がある。
 - Alternatives considered: 経路ごとに HTML を作る → SPA の利点がなくなる。

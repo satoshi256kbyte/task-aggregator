@@ -45,7 +45,8 @@
 
 - [ ] T005 [P] ユニットテスト `test/unit/config/server-env.test.ts`。`PORT`(1〜65535 の整数。既定 8080)、`BIND_HOST`(既定 `0.0.0.0`)、
   `TASK_DB_PATH`(絶対パス。既定 `/data/app.db`)を読み、不正な値は、変数の名前だけを示す結果にする(値は入れない。FR-012、FR-015)。赤を確認する
-- [ ] T006 `src/config/env.ts` に `readServerEnv(env)` を足す(T005 を通す)。`process.env` を読むのは、この関数の呼び出し側だけにする(docs/セキュリティ.md)
+- [ ] T006 `src/config/env.ts` に `readServerEnv(env)` を足す(T005 を通す)。`process.env` を読むのは、`env.ts` の既定の引数だけにする
+  (既存の `lookupToken` と同じ。docs/セキュリティ.md)
 - [ ] T007 [P] ユニットテスト `test/unit/server/log.test.ts`。環境変数の既定のトークン3つと、渡された `tokenEnv` の名前の値(空は除く)が、
   出す前の文字列にあれば `***` になる。値が複数回出ても、すべて置き換わる。赤を確認する
 - [ ] T008 `src/server/log.ts` に、T007 を通すログの関数を書く(FR-007、research R12)
@@ -107,6 +108,9 @@
   `docker exec` で `id -u` が 0 でないこと、`docker stop` が 10 秒以内に終わり終了コードが 0 であること。push はしない。
   検査はワークフローの `run` に書き、自前のシェルのファイルは作らない。`actionlint` を通す
 - [ ] T027 [US1] 手元で [quickstart.md](quickstart.md) の1を実行し、ブラウザで画面の枠が出て `healthy` になることを確かめる(Colima を確認してから)
+- [ ] T049 [P] [US1] ユニットテスト `test/unit/server/no-outbound.test.ts`。`fetch` と `node:http` の外向きの呼び出しを数える。
+  `main` の起動(作り物の `listen`)と、`app.request()` での `/`、`/healthz`、`/api/settings` の読み出しの間に、1回も起きないこと(FR-005、SC-005)。
+  通信する処理がまだないので、最初から通る。外向きの経路が増えたら落ちる歯止めにする
 
 **Checkpoint**: コンテナを起動して、ブラウザで枠が出る。MVP として動く。
 
@@ -201,7 +205,7 @@
 | FR-002 手元でビルド | T025、T026、T027 |
 | FR-003 画面の枠 | T020〜T023 |
 | FR-004 生存の確認 | T020、T021、T026 |
-| FR-005 起動で通信しない | T024、T031、T027 |
+| FR-005 起動で通信しない | T024、T049、T027 |
 | FR-006 設定を残す | T010〜T012、T015、T016、T028〜T030、T033 |
 | FR-007 トークンを書かない | T007、T008、T012、T031 |
 | FR-008 新しい版を断る | T010、T011、T039、T040 |
@@ -213,6 +217,7 @@
 | FR-014 停止の手順 | T041〜T043 |
 | FR-015 不正な設定で断る | T005、T006、T039、T040 |
 | FR-016 実行の段に道具を入れない | T025 |
+| FR-017 設定の入口と保存の決まり | T013〜T016、T028、T029、T032 |
 
 ## 依存と順序
 

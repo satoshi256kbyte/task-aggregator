@@ -37,7 +37,7 @@ fast-check(マイグレーション、設定の保存、Host と Origin)、jsdom
 
 **Project Type**: Web サービス(1プロセスのサーバーと SPA。既存の拡張機能と同じリポジトリ)
 
-**Performance Goals**: 起動して `/healthz` が成功するまで 5 秒以内(SQLite を開く、マイグレーションを当てる、listen する)
+**Performance Goals**: 起動して `/healthz` が成功するまで 5 秒以内を目安にする(SQLite を開く、マイグレーションを当てる、listen する)。自動では確かめない
 
 **Constraints**: 起動と画面の表示で外部サービスへ通信しない(FR-005)。トークンの値を DB、応答、ログに出さない(FR-007)。
 製品のコードにテスト用の分岐を入れない。`src/` の既存の拡張機能のコードと、その E2E は壊さない
