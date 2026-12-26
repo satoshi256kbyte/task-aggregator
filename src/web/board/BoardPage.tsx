@@ -12,7 +12,8 @@ import { DateRange } from "./DateRange";
 import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
 import { SERVICE_NAMES } from "./labels";
-import { TaskList } from "./TaskList";
+import { rowKey, TaskList } from "./TaskList";
+import { linkList, markdownLink } from "../../core/task-links";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 
@@ -31,6 +32,19 @@ export interface BoardPageProps {
   pollMs?: number;
   /** 更新のあとで state を読み直した。ナビゲーションの失敗の印を新しくするため */
   onReloaded?: () => void;
+  /** リンクを書き込む先。渡さなければブラウザーのクリップボード。null は使えないこと */
+  clipboard?: Clipboard | null;
+}
+
+/** 書き込みだけを使う。テストでは作り物を渡す */
+export interface Clipboard {
+  writeText: (text: string) => Promise<void>;
+}
+
+function browserClipboard(): Clipboard | null {
+  // 安全な場所(127.0.0.1 や https)でないと、navigator.clipboard はない
+  // 型では常にあるが、安全でない場所では項目そのものがない
+  return typeof navigator !== "undefined" && "clipboard" in navigator ? navigator.clipboard : null;
 }
 
 const POLL_MS = 2000;
@@ -94,6 +108,7 @@ interface BoardProps {
   onRefetch: () => void;
   onRedraw: () => void;
   onPostpone: () => void;
+  clipboard: Clipboard | null;
 }
 
 function Board({
@@ -106,6 +121,7 @@ function Board({
   onRefetch,
   onRedraw,
   onPostpone,
+  clipboard,
 }: BoardProps) {
   const initial = useMemo(() => defaultRange(today), [today]);
   const [range, setRange] = useState<Range>(initial);
@@ -115,6 +131,62 @@ function Board({
   const shown = state.tasks.filter((task) => inFilter(task, filter));
   const tasks = shown.filter((task) => inRange(task, range));
   const fetchedAt = lastRefreshed(sources);
+
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [copyNote, setCopyNote] = useState("");
+  const visibleKeys = tasks.map(rowKey);
+  const visibleKey = visibleKeys.join("\u0000");
+  // 見えなくなった課題は、選択から外す。見えない課題のリンクを、知らないうちに渡さないため
+  useEffect(() => {
+    const visible = new Set(visibleKey === "" ? [] : visibleKey.split("\u0000"));
+    setSelected((current) => {
+      const kept = [...current].filter((key) => visible.has(key));
+      return kept.length === current.size ? current : new Set(kept);
+    });
+  }, [visibleKey]);
+
+  const write = (text: string, done: string) => {
+    if (clipboard === null) {
+      setCopyNote("コピーできませんでした。このブラウザーでは、クリップボードに書き込めません");
+      return;
+    }
+    clipboard.writeText(text).then(
+      () => {
+        setCopyNote(done);
+      },
+      () => {
+        setCopyNote(
+          "コピーできませんでした。ブラウザーがクリップボードへの書き込みを許していません",
+        );
+      },
+    );
+  };
+  const copyOne = (task: BoardTask) => {
+    if (task.openUrl === undefined) return;
+    write(markdownLink(task.title, task.openUrl), "リンクをコピーしました");
+  };
+  const chosen = tasks.filter((task) => selected.has(rowKey(task)));
+  const copySelected = () => {
+    const result = linkList(chosen);
+    if (result.copied === 0) {
+      setCopyNote(
+        `リンクのある課題がないため、コピーしませんでした(リンクのない課題: ${String(result.skipped)}件)`,
+      );
+      return;
+    }
+    const skipped =
+      result.skipped > 0 ? `。リンクのない ${String(result.skipped)}件は入れていません` : "";
+    write(result.text, `${String(result.copied)}件のリンクをコピーしました${skipped}`);
+  };
+  const allSelected = visibleKeys.length > 0 && visibleKeys.every((key) => selected.has(key));
+  const toggle = (key: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
   const neverFetched = sources.length > 0 && sources.every((s) => s.fetchedAt === null);
 
   return (
@@ -148,7 +220,25 @@ function Board({
       ) : tasks.length === 0 ? (
         <p class="empty">この範囲にかかる課題はありません。日付の範囲を動かしてください。</p>
       ) : (
-        <TaskList tasks={tasks} />
+        <>
+          <div class="list-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(allSelected ? new Set() : new Set(visibleKeys));
+              }}
+            >
+              {allSelected ? "選択をすべて外す" : "見えている課題をすべて選ぶ"}
+            </button>
+            <button type="button" disabled={chosen.length === 0} onClick={copySelected}>
+              {`選んだ課題のリンクをコピー(${String(chosen.length)}件)`}
+            </button>
+            <p class="copy-note" role="status">
+              {copyNote}
+            </p>
+          </div>
+          <TaskList tasks={tasks} selected={selected} onToggle={toggle} onCopy={copyOne} />
+        </>
       )}
     </section>
   );
@@ -160,6 +250,7 @@ export function BoardPage({
   api = httpBoardApi,
   pollMs = POLL_MS,
   onReloaded,
+  clipboard = browserClipboard(),
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const [status, setStatus] = useState<Status | null>(null);
@@ -262,6 +353,7 @@ export function BoardPage({
           onPostpone={() => {
             setPostponed(true);
           }}
+          clipboard={clipboard}
         />
       );
   }

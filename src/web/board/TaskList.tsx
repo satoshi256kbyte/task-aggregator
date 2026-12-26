@@ -2,8 +2,16 @@
 import type { BoardTask } from "../../core/messages";
 import { KIND_NAMES, SERVICE_NAMES } from "./labels";
 
+/** 一覧の行のキー。同じ id のタスクが、別の取得元から来ることがあるため、取得元のキーと組にする */
+export function rowKey(task: BoardTask): string {
+  return `${task.sourceKey}\n${task.id}`;
+}
+
 export interface TaskListProps {
   tasks: readonly BoardTask[];
+  selected: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  onCopy: (task: BoardTask) => void;
 }
 
 function Title({ task }: { task: BoardTask }) {
@@ -16,12 +24,13 @@ function Title({ task }: { task: BoardTask }) {
   );
 }
 
-export function TaskList({ tasks }: TaskListProps) {
+export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
   return (
     <table class="task-list">
       <caption>課題の一覧</caption>
       <thead>
         <tr>
+          <th scope="col">選ぶ</th>
           <th scope="col">種類</th>
           <th scope="col">タスク</th>
           <th scope="col">取得元</th>
@@ -29,22 +38,51 @@ export function TaskList({ tasks }: TaskListProps) {
           <th scope="col">担当</th>
           <th scope="col">開始日</th>
           <th scope="col">期限</th>
+          <th scope="col">リンク</th>
         </tr>
       </thead>
       <tbody>
-        {tasks.map((task) => (
-          <tr key={`${task.sourceKey}\n${task.id}`} class={task.closed ? "closed" : undefined}>
-            <td>{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</td>
-            <td>
-              <Title task={task} />
-            </td>
-            <td>{task.sourceLabel}</td>
-            <td>{task.status}</td>
-            <td title={task.assigneeTip ?? undefined}>{task.assigneeNames.join("、")}</td>
-            <td>{task.start ?? ""}</td>
-            <td>{task.due ?? ""}</td>
-          </tr>
-        ))}
+        {tasks.map((task) => {
+          const key = rowKey(task);
+          return (
+            <tr key={key} class={task.closed ? "closed" : undefined}>
+              <td>
+                <input
+                  type="checkbox"
+                  aria-label={`「${task.title}」を選ぶ`}
+                  checked={selected.has(key)}
+                  onChange={() => {
+                    onToggle(key);
+                  }}
+                />
+              </td>
+              <td>{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</td>
+              <td>
+                <Title task={task} />
+              </td>
+              <td>{task.sourceLabel}</td>
+              <td>{task.status}</td>
+              <td title={task.assigneeTip ?? undefined}>{task.assigneeNames.join("、")}</td>
+              <td>{task.start ?? ""}</td>
+              <td>{task.due ?? ""}</td>
+              <td>
+                {/* 元のページを開けない課題には、リンクのコピーを出さない */}
+                {task.openUrl !== undefined && (
+                  <button
+                    type="button"
+                    class="copy-link"
+                    aria-label={`「${task.title}」のリンクをコピー`}
+                    onClick={() => {
+                      onCopy(task);
+                    }}
+                  >
+                    コピー
+                  </button>
+                )}
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

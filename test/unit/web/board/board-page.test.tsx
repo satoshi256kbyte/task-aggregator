@@ -86,6 +86,7 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
       stateOf({ tasks: [task("1"), task("2", { kind: "pull_request", due: null })] }),
     );
     expect([...root.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual([
+      "選ぶ",
       "種類",
       "タスク",
       "取得元",
@@ -93,10 +94,11 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
       "担当",
       "開始日",
       "期限",
+      "リンク",
     ]);
     expect(rows(root)).toEqual([
-      ["GitHub 課題", "題名 1", "o/r", "open", "山田 太郎、zed", "", "2026-12-20"],
-      ["GitHub プルリクエスト", "題名 2", "o/r", "open", "山田 太郎、zed", "", ""],
+      ["", "GitHub 課題", "題名 1", "o/r", "open", "山田 太郎、zed", "", "2026-12-20", ""],
+      ["", "GitHub プルリクエスト", "題名 2", "o/r", "open", "山田 太郎、zed", "", "", ""],
     ]);
   });
 
@@ -115,7 +117,7 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
       stateOf({ tasks: [task("1", { title: "<img src=x onerror=alert(1)>" })] }),
     );
     expect(root.querySelector("img")).toBeNull();
-    expect(rows(root)[0]?.[1]).toBe("<img src=x onerror=alert(1)>");
+    expect(rows(root)[0]?.[2]).toBe("<img src=x onerror=alert(1)>");
   });
 
   it("一度も取っていなければ、更新を押すよう伝え、最終更新は未取得と出す", async () => {
@@ -150,7 +152,7 @@ describe("範囲(案件、サービス、取得元)", () => {
 
   it("サービスの範囲では、そのサービスだけを出し、サービスの印であとから足せる", async () => {
     const root = await mount({ ...both, scope: { kind: "service", service: "github" } });
-    expect(rows(root).map((r) => r[1])).toEqual(["題名 g"]);
+    expect(rows(root).map((r) => r[2])).toEqual(["題名 g"]);
     const backlog = [...root.querySelectorAll(".service-toggles button")].find(
       (b) => b.textContent === "Backlog",
     ) as HTMLButtonElement;
@@ -158,7 +160,7 @@ describe("範囲(案件、サービス、取得元)", () => {
     await act(() => {
       backlog.click();
     });
-    expect(rows(root).map((r) => r[1])).toEqual(["題名 g", "題名 b"]);
+    expect(rows(root).map((r) => r[2])).toEqual(["題名 g", "題名 b"]);
   });
 
   it("取得元の範囲では、その取得元だけを出し、サービスの印の代わりに案件の全部へ戻すリンクを出す", async () => {
@@ -166,7 +168,7 @@ describe("範囲(案件、サービス、取得元)", () => {
       ...both,
       scope: { kind: "source", sourceKey: "backlog:b.example/P" },
     });
-    expect(rows(root).map((r) => r[1])).toEqual(["題名 b"]);
+    expect(rows(root).map((r) => r[2])).toEqual(["題名 b"]);
     expect(root.querySelector(".service-toggles")).toBeNull();
     expect(root.querySelector("a.back-to-project")?.getAttribute("href")).toBe(
       `/?project=${encodeURIComponent("案件A")}`,
@@ -184,7 +186,7 @@ describe("日付の範囲(docs/画面構成.md「日付の範囲」)", () => {
       task("日付なし", { due: null }),
     ],
   });
-  const titles = (root: HTMLElement) => rows(root).map((r) => r[1]);
+  const titles = (root: HTMLElement) => rows(root).map((r) => r[2]);
   const button = (root: HTMLElement, text: string) =>
     [...root.querySelectorAll(".date-range button")].find(
       (b) => b.textContent === text,

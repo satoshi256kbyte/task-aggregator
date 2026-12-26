@@ -77,7 +77,7 @@ export async function openBoard(page: Page, project: string, extra = ""): Promis
 
 /** 一覧のタスクの題名を、並びのまま返す */
 export async function titles(page: Page): Promise<string[]> {
-  return page.locator("table.task-list tbody tr td:nth-child(2)").allTextContents();
+  return page.locator("table.task-list tbody tr td:nth-child(3)").allTextContents();
 }
 
 /** 更新を押し、裏の更新が終わるのを待つ。描き直すかを確かめられたら、描き直す */
