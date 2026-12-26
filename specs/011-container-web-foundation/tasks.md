@@ -10,8 +10,8 @@
 
 **Organization**: ユーザーストーリーごとに分ける。型と決まりの正本は [docs/](../../docs/README.md)。ここでは繰り返さない。
 
-**Gate**: 設計 PR #75 が、plan.md の Design Feedback の1・2行目を、E2E の名前の設計 PR が3行目を引き受ける。
-`/speckit.implement` の前に、3行目の設計 PR を作る。2つのマージが、この機能の PR のマージの前に要る。
+**Gate**: 設計 PR #75 が、plan.md の Design Feedback の1・2行目を、設計 PR #77 が3行目を引き受ける(どちらも pr-open)。
+2つのマージが、この機能の PR のマージの前に要る。
 実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
 製品のコードに、テストのための分岐は入れない。既存の拡張機能のコードと、その E2E は壊さない。
 

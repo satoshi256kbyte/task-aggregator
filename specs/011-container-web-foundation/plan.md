@@ -76,7 +76,7 @@ Write "None" in a row when nothing changes.*
 | --- | --- | --- | --- | --- |
 | docs/セキュリティ.md | ネットワークの守り(Host の許可リスト) | ポート番号を問わず、ホスト名だけを照合する。公開のポートが中の `PORT` と違っても使えるようにするため | #75 | pr-open |
 | docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | pr-open |
-| docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | (作成後に記入) | proposed |
+| docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | #77 | pr-open |
 | docs/(製品の記述) | None | None | - | - |
 | constitution | None | None | - | - |
 
