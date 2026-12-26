@@ -75,7 +75,7 @@ Write "None" in a row when nothing changes.*
 | docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | #74 | merged |
 | docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | #74 | merged |
 | docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | #74 | merged |
-| docs/画面構成.md | 「HTTP API」の設定の経路の応答 | 422 の `path` を「JSON ポインター」と書いたが、既存の検査(`validateDraft`)の `path` は `projects[1].sources[0]` の形で、`code` は既存の `IssueKind`(`key-duplicate` など)。docs 全体構成の「検査の論理は使い回す」に従い、`path` の形と `code` の名前を既存に合わせて書き直す | - | proposed |
+| docs/画面構成.md | 「HTTP API」の設定の経路の応答 | 422 の `path` を「JSON ポインター」と書いたが、既存の検査(`validateDraft`)の `path` は `projects[1].sources[0]` の形で、`code` は既存の `IssueKind`(`key-duplicate` など)。docs 全体構成の「検査の論理は使い回す」に従い、`path` の形と `code` の名前を既存に合わせて書き直す | #76 | pr-open |
 | constitution | None | None | - | - |
 
 ## Project Structure
