@@ -5,18 +5,18 @@
 
 **Tests**: テストを作る。constitution の原則 IV と [docs/品質.md](../../docs/品質.md) が求める。
 控えの読み書きはユニットとプロパティ(実 SQLite)。経路は `app.request()`。呼び先の上書きは MSW。画面は jsdom。
-16シナリオは Playwright の E2E を1つずつ。名前はシナリオの id。スクリプトや文書の中身を読むテストは作らない。
+28シナリオは Playwright の E2E を1つずつ。名前はシナリオの id。スクリプトや文書の中身を読むテストは作らない。
 
 **Organization**: ユーザーストーリーごとに分ける。型と決まりの正本は [docs/](../../docs/README.md)。ここでは繰り返さない。
 
-**Gate**: 設計 PR #82、#83、#84 が plan.md の Design Feedback の3行を引き受ける(どれも pr-open)。
-3つのマージが、この機能の PR のマージの前に要る。実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
+**Gate**: 設計 PR #82、#83、#84、#87、#88、#89、#90 が plan.md の Design Feedback の7行を引き受ける(どれも pr-open)。
+7つのマージが、この機能の PR のマージの前に要る。実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
 製品のコードに、テストのための分岐は入れない。拡張機能のビルドとテストは壊さない。
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: 別のファイルで、未完了のタスクに依存しないので並行できる
-- **[Story]**: US1〜US4(spec.md のユーザーストーリー)
+- **[Story]**: US1〜US5(spec.md のユーザーストーリー)
 
 ## Phase 1: Setup
 
@@ -34,7 +34,8 @@
 - [ ] T004 [P] ユニットテスト `test/unit/db/cache.test.ts`(一時フォルダーの実 SQLite)。`0002` で控えのテーブルができる。
   `CacheFile` を保存して読み戻すと同じ(`review`、`refs`、`commentRefs`、`refetch` の続きと `seenIds` を含む)。
   取得元ごとに1つのトランザクションで、途中で失敗した取得元は前のまま、ほかの取得元は変わらない。
-  使っていない取得元は消える(外部キーで、タスクと参照も消える)。トークンの値の列がない。赤を確認する
+  使っていない取得元は消える(外部キーで、タスクと参照も消える)。担当者は `task_assignees` に並びのまま入り、読み戻すと同じ順。
+  `task_tags` と `task_milestones` の表はあるが、この機能では書かない。トークンの値の列がない。赤を確認する
 - [ ] T005 `src/db/migrations/0002_cache.sql`、`src/db/cache-read.ts`、`src/db/cache-write.ts` を書く(T004 を通す。
   data-model.md、research R2)
 - [ ] T006 [P] プロパティテスト `test/property/cache-store.property.test.ts`。どんな `CacheFile` でも保存して読み戻すと同じ。
@@ -51,10 +52,17 @@
 - [ ] T011 [P] ユニットテスト `test/unit/server/board.test.ts`。設定(012 の DB)と控えから、ナビゲーションの案件の一覧
   (取得元の名前、前回の失敗の印、取得元のない案件の名前)と、範囲ごとの状態を作る。名寄せした担当者の名前が入る。
   `openUrl` は条件を満たすタスクだけ。参照と元の担当の表記は入らない。赤を確認する
-- [ ] T012 `src/server/board.ts` を書く(T011 を通す)。既存の `parseSettings`、`buildState`、`resolveOpenableUrl` を使う。
-  更新中の印(research R6)もここに持つ
+- [ ] T012 `src/server/board.ts` を書く(T011 を通す)。既存の `parseSettings`、`buildState`、`resolveOpenableUrl` を使う
+- [ ] T033 [P] 共通のタスクの `assignee` を `assignees` にするテストを、`test/unit/core/` と3つのアダプターのテストに足す(research R7、設計 PR #87)。
+  Backlog は1人の配列、GitHub と GitLab は取れた全員(20人まで)。名寄せは担当者ごと。赤を確認する
+- [ ] T034 `src/core/`、`src/adapters/`、拡張機能の画面、MCP を `assignees` に直す(T033 を通す)。拡張機能の見た目は先頭の1人のまま。
+  拡張機能のビルドとテストが通ること
+- [ ] T035 [P] ユニットテスト `test/unit/server/refresh-job.test.ts`。始めるとすぐに `running` が真になり、取得元が終わるたびに `done` が増える。
+  終わったら(例外でも)`running` が偽。課題が変わったときだけ `generation` が増える。2回目は断る。未処理の Promise の拒否が残らない。
+  時刻と取得は引数で渡す。赤を確認する
+- [ ] T036 `src/server/refresh-job.ts` を書く(T035 を通す。research R6)。`src/core/messages.ts` に `RefreshStatus` を足す
 
-**Checkpoint**: 控えの SQLite、呼び先の上書き、状態の組み立てができた。
+**Checkpoint**: 控えの SQLite、呼び先の上書き、状態の組み立て、担当者の配列、裏の更新の進め方ができた。
 
 ---
 
@@ -75,6 +83,12 @@
   `view-one-service-of-a-project`、
   `view-one-connection-of-a-project`、`view-a-project-never-refreshed`、`view-a-project-without-connections`)。
   控えは、更新を押して作る(Backlog の CSV と偽のサーバー)。外への要求(偽のサーバーへの要求)は、画面を開く間0件
+- [ ] T037 [P] [US1] ユニットテスト `test/unit/core/date-range.test.ts` とプロパティテスト `test/property/date-range.property.test.ts`。
+  既定の範囲、範囲の日数でのずらし(前へ、次への往復で元に戻る)、重なり、片方の日付だけ、期限が範囲より前で完了していない、日付なし。
+  始まりが終わりより後の範囲は作れない。赤を確認する
+- [ ] T038 [US1] `src/core/date-range.ts` と `src/web/board/DateRange.tsx` を書き、一覧を範囲で絞る(T037 を通す。research R8)。
+  `<input type="date">`、前へ、次へ、今日。状態は保存せず、開き直すと既定に戻る
+- [ ] T039 [P] [US1] E2E `test/e2e-web/filter-tasks/` に2つ(`filter-by-date-range`、`move-date-range`)。今日は Playwright の時計で決める
 
 **Checkpoint**: 課題を見られる。
 
@@ -86,19 +100,23 @@
 
 **Independent Test**: 偽のサーバーと CSV で更新を押し、統合、失敗、上限、コメント、PR と MR の状態、案件ごとのトークンを確かめる。
 
-- [ ] T018 [P] [US2] ユニットテスト `test/unit/server/routes-refresh.test.ts`。`POST /api/refresh` が範囲の取得元だけを更新し、新しい状態を返す。
-  更新中は 409(本文は空)。失敗した取得元は前のまま。トークンの環境変数がない取得元は取りに行かず、足りない名前だけを伝える。
+- [ ] T018 [P] [US2] ユニットテスト `test/unit/server/routes-refresh.test.ts`。`POST /api/refresh` が 202 と `RefreshStatus` を返し、裏で範囲の取得元だけを更新する。
+  `GET /api/refresh` は外へ通信しない。更新中は 409(本文は空)。失敗した取得元は前のまま。トークンの環境変数がない取得元は取りに行かず、足りない名前だけを伝える。
   トークンの値が応答とログと DB にない。赤を確認する
 - [ ] T019 [US2] `POST /api/refresh` を書く(T018 を通す)。
   `src/server/sync/refresh.ts` の `refreshSources` に、Web 用の `RefreshDeps`
-  (トークンは `env.ts`、送る前の確かめは常に要らない、呼び先の上書き)を渡し、結果を T005 で保存する
-- [ ] T020 [US2] 上の帯の更新ボタン、更新中の印、取得元ごとの失敗と取りきれていないことの表示を、`BoardPage.tsx` に足す
+  (トークンは `env.ts`、送る前の確かめは常に要らない、呼び先の上書き)を渡し、T036 の裏の処理で進め、結果を T005 で保存する。
+  `GET /api/refresh` も書く
+- [ ] T020 [US2] 上の帯の更新ボタン、取得元ごとの失敗と取りきれていないことの表示を `BoardPage.tsx` に、処理中の印と描き直すかの確認を
+  `RefreshStatus.tsx` に書く。更新中のあいだだけ2秒ごとに問い合わせ、`generation` が増えたときだけ確かめる。描き直しで日付の範囲と選択を残す。
+  jsdom のテスト(問い合わせの始まりと止まり、確かめるときと確かめないとき、あとで)を先に書き、赤を確認する
 - [ ] T021 [P] [US2] Playwright の `webServer` に、偽のサーバー(`test/fake-api/server.ts`)を起こす仕組みと、呼び先の上書きの環境変数を足す。
-  偽のサーバーの返事は、テストごとに決められるようにする
+  偽のサーバーの返事は、テストごとに決められるようにする。返事を遅らせることもできるようにする(裏の更新の E2E のため)
 - [ ] T022 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に7つ(`refresh-changed-tasks`、
   `keep-tasks-when-a-service-fails`、
   `stop-before-all-changes-arrive`、`read-comments-in-batches`、`refresh-pull-request-states`、
-  `refresh-with-a-project-token`、`refresh-from-a-backlog-csv`)
+  `refresh-with-a-project-token`、`refresh-from-a-backlog-csv`)。どれも、終わったあとの描き直すかの確認で描き直してから確かめる
+- [ ] T040 [P] [US2] E2E `test/e2e-web/refresh-project-tasks/` に3つ(`refresh-in-background`、`redraw-after-refresh`、`postpone-redraw`)
 
 ---
 
@@ -108,11 +126,11 @@
 
 **Independent Test**: 偽のサーバーで課題を消してから全部取り直し、外れることと、続きから取れることを確かめる。
 
-- [ ] T023 [P] [US3] ユニットテスト `test/unit/server/routes-refetch.test.ts`。全部の案件の取得元を取り直す。続きは SQLite に残り、次の回で続ける。
-  更新中は 409。赤を確認する
+- [ ] T023 [P] [US3] ユニットテスト `test/unit/server/routes-refetch.test.ts`。202 を返し、裏で全部の案件の取得元を取り直す。
+  続きは SQLite に残り、次の回で続ける。更新中は 409。赤を確認する
 - [ ] T024 [US3] `POST /api/refetch` と、上の帯の「全部の案件を取り直す」ボタンを書く(T023 を通す。設計 PR #82)
 - [ ] T025 [P] [US3] E2E `test/e2e-web/refetch-all-tasks/` に3つ(`refetch-every-task`、`refetch-in-several-rounds`、
-  `keep-tasks-when-a-refetch-fails`)
+  `keep-tasks-when-a-refetch-fails`、`refetch-in-background`)
 
 ---
 
@@ -124,11 +142,30 @@
 
 ---
 
-## Phase 7: Polish と確かめ
+## Phase 7: User Story 5 - 課題のリンクをコピーする(Priority: P2)
+
+**Goal**: 一覧の1件と選んだ複数の課題のリンクを、`[題名](URL)` の形でコピーする。
+
+**Independent Test**: 1件と複数をコピーし、クリップボードの文字と、見えない課題とリンクのない課題が入らないことを確かめる。
+
+- [ ] T041 [P] [US5] ユニットテスト `test/unit/core/task-links.test.ts` とプロパティテスト `test/property/task-links.property.test.ts`。
+  どんな題名でも、逃がしたあとの文字が Markdown のリンクとして元の題名に戻る。改行は空白。並びは渡した順。`openUrl` のないものは飛ばして数える。赤を確認する
+- [ ] T042 [US5] `src/core/task-links.ts` を書く(T041 を通す。research R9)
+- [ ] T043 [P] [US5] jsdom のテスト `test/unit/web/board/copy-links.test.tsx`。行のコピー、選択欄、見えているものをすべて選ぶ、
+  見えなくなったものが選択から外れる、`openUrl` のない行にコピーが出ない、`navigator.clipboard` がないときと失敗したときの知らせ、
+  `role="status"` の知らせと読み上げ用の名前。赤を確認する
+- [ ] T044 [US5] `TaskList.tsx` に選択欄と行のリンクのコピーを、一覧の上に、見えているものをすべて選ぶ操作と、選んだもののコピーを書く(T043 を通す)
+- [ ] T045 [P] [US5] E2E `test/e2e-web/copy-task-links/` に6つ(`copy-one-link`、`copy-selected-links`、`select-all-visible`、
+  `drop-hidden-selection`、`skip-tasks-without-link`、`copy-failed`)。クリップボードは Playwright の権限で読む。
+  失敗は、クリップボードの権限を与えないブラウザーの文脈で確かめる
+
+---
+
+## Phase 8: Polish と確かめ
 
 - [ ] T028 [P] 012 で残した E2E を足す。`edit-settings/edit-members-in-settings` に、対応表を直すと課題の画面の担当が同じ名前にまとまることを足す
 - [ ] T029 [P] コンテナを作り直しても控えが残ることを、CI の `image` ジョブで確かめる(設定に加えて、控えの行が残ること)
-- [ ] T030 Playwright の16の E2E が通ったあと、同じ id の拡張機能の E2E(`test/e2e/` の16ファイル)を消し、`test/e2e/run.mjs` の一覧
+- [ ] T030 Playwright の E2E のうち、拡張機能から移した16が通ったあと、同じ id の拡張機能の E2E(`test/e2e/` の16ファイル)を消し、`test/e2e/run.mjs` の一覧
   (`legacy`、`csv` の回など)から外す。拡張機能の E2E の残りが通ること
 - [ ] T031 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
 - [ ] T032 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
@@ -147,22 +184,27 @@
 | FR-006 全部取り直し | T023〜T025 |
 | FR-007 ページの上限 | T018、T022、T025 |
 | FR-008 失敗した取得元を残す | T004、T018、T022、T025 |
-| FR-009 更新中の2回目を断る | T012、T018、T023 |
+| FR-009 更新中の2回目を断る | T035、T018、T023 |
 | FR-010 取得だけ | T002、T003 |
 | FR-011 元の課題を開く | T009、T011、T026、T027 |
-| FR-012 名寄せした名前 | T011、T028 |
+| FR-012 すべての担当者を名寄せした名前で | T004、T011、T028、T033、T034 |
 | FR-013 つながり | T011 |
 | FR-014 Host、Origin、認証 | T013、T018、T023 |
+| FR-015 裏で進め、処理中も操作できる | T035、T036、T018〜T020、T023、T040、T025 |
+| FR-016 描き直すかを確かめる | T020、T040、T025 |
+| FR-017 日付の範囲 | T037〜T039 |
+| FR-018 リンクのコピー | T041〜T045 |
 
 ## 依存と順序
 
 - Phase 1 → Phase 2 → ストーリー。T002 は最初(ファイルを移すので、ほかの作業とぶつかる)。
-- US1 のあとに US2(更新で控えを作るので)。US3、US4 は US2 のあと。
-- 同じファイル(`app.ts`、`BoardPage.tsx`、`playwright.config.ts`)の変更は、順に行う。
+- US1 のあとに US2(更新で控えを作るので)。US3、US4、US5 は US2 のあと。
+- T033 と T034 は型を変えるので、T011 より先に行う。T036 は T019 と T024 の前。
+- 同じファイル(`app.ts`、`BoardPage.tsx`、`TaskList.tsx`、`playwright.config.ts`)の変更は、順に行う。
 
 ## 実装の方針
 
-- MVP は、Phase 1、2、US1。ここで止めて、控えに入れた課題が見られることを確かめる。
+- MVP は、Phase 1、2、US1(日付の範囲を含む)。ここで止めて、控えに入れた課題が見られることを確かめる。
 - 作業が大きいので、Phase ごとに、進捗と残りを報告する。
 
 ## Analyze(2026-12-26)
@@ -177,3 +219,17 @@
 - Critical と High はない。constitution との食い違いはない。
 - FR-001〜FR-014 は、すべて作業に結び付いている。16シナリオに E2E が1つずつある。
 - Design Feedback の3行は、設計 PR #82、#83、#84 が引き受ける(どれも pr-open)。
+
+## Analyze(2026-12-26、設計 PR #87〜#90 のあと)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| High | spec の Q3(要求の中で待つ)と T018〜T020 が、設計 PR #90(裏で進める)と食い違っていた | Q3 を B にし、FR-015、FR-016、T035、T036、T040 を足し、T018〜T020、T023 を 202 に直した |
+| High | 共通のタスクの `assignee` が1つのままで、設計 PR #87 の `assignees` と `task_assignees` がなかった | FR-012 を直し、T033、T034 を足し、T004 で縦持ちを確かめる |
+| Medium | 日付の範囲とリンクのコピーのシナリオに、要件と作業がなかった | Q6 で一覧の分を入れると決め、FR-017、FR-018、US5、T037〜T039、T041〜T045 を足した |
+| Medium | 裏の更新の E2E には、返事の遅い偽のサーバーが要る | T021 に、返事を遅らせる仕組みを足した |
+| Low | 既存の更新の E2E は、終わってすぐ描き直す前提だった | T022 に、描き直すかの確認で描き直してから確かめると書いた |
+
+- Critical はない。constitution との食い違いはない。原則 III は、裏で進めても `POST` を押したときだけ始まるので合う。
+- FR-001〜FR-018 は、すべて作業に結び付いている。28シナリオに E2E が1つずつある。
+- Design Feedback の7行は、設計 PR #82、#83、#84、#87、#88、#89、#90 が引き受ける(どれも pr-open)。
