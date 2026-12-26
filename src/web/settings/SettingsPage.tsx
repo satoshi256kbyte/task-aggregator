@@ -1,5 +1,5 @@
 // 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { EnvPresenceResponse, SettingsResponse, ValidationIssue } from "../../core/messages";
 import type { SettingsDraft } from "../../core/settings-messages";
 import { httpSettingsApi } from "./api";
@@ -37,6 +37,8 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   const [saving, setSaving] = useState(false);
   const [presence, setPresence] = useState<EnvPresenceResponse | null>(null);
   const [errors, setErrors] = useState<ValidationIssue[]>([]);
+  /** 別の場所で変わった設定。保存していない変更があるときに、読み直すか残すかを選ばせる間だけ持つ */
+  const [outside, setOutside] = useState<SettingsResponse | null>(null);
 
   const apply = (settings: SettingsResponse) => {
     const next = toDraft(settings);
@@ -62,6 +64,39 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   }, [api]);
 
   const dirty = loaded.state === "ready" && draft !== null && isDirty(draft, loaded.saved);
+
+  // 外で変わった設定を見つけたとき。保存していない変更がなければ読み直し、あれば選ばせる
+  const noticeOutside = (latest: SettingsResponse, hasDraft: boolean) => {
+    if (hasDraft) {
+      setOutside(latest);
+      setBanner("設定が外で変わりました");
+    } else {
+      apply(latest);
+      setBanner("設定が外で変わったので、読み直しました");
+    }
+  };
+
+  // イベントの中で、いまの版と下書きの有無を読むため
+  const current = useRef({ revision: -1, dirty: false });
+  current.current = { revision: loaded.state === "ready" ? loaded.revision : -1, dirty };
+
+  // ページが見える状態に戻ったときだけ、版を比べる。定期の問い合わせはしない(docs/画面構成.md「設定の画面」)
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== "visible" || current.current.revision < 0) return;
+      api.load().then(
+        (latest) => {
+          if (latest.revision !== current.current.revision)
+            noticeOutside(latest, current.current.dirty);
+        },
+        () => undefined,
+      );
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [api]);
 
   // 保存していない変更があるときだけ、離れる前のブラウザの確認を出す(閉じるのは止められない)
   useEffect(() => {
@@ -98,7 +133,11 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
       setErrors(outcome.errors);
       setBanner("保存できませんでした。項目の横の理由を見て、直してください");
     } else if (outcome.kind === "conflict") {
-      setBanner("設定が外で変わりました");
+      try {
+        noticeOutside(await api.load(), true);
+      } catch {
+        setBanner("設定が外で変わりました。読み直してください");
+      }
     } else {
       setBanner("保存できませんでした");
     }
@@ -120,6 +159,35 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
         </span>
         <IssueNote issue={issue("")} />
       </div>
+      {outside !== null && (
+        <div id="outside-choice" role="alert">
+          <p>設定が別の場所で変わりました。読み直すと、入れた内容は消えます。</p>
+          <button
+            type="button"
+            id="reload-outside"
+            onClick={() => {
+              apply(outside);
+              setOutside(null);
+              setErrors([]);
+              setBanner("読み直しました");
+            }}
+          >
+            読み直す
+          </button>
+          <button
+            type="button"
+            id="keep-draft"
+            onClick={() => {
+              // 入れた内容を残し、次の保存で、外で変わった設定を上書きする
+              setLoaded({ state: "ready", revision: outside.revision, saved: toDraft(outside) });
+              setOutside(null);
+              setBanner("入れた内容を残しました。保存すると、別の場所の変更を上書きします");
+            }}
+          >
+            入れた内容を残す
+          </button>
+        </div>
+      )}
       {tabsWithIssues.length > 0 && (
         <p id="issue-tabs">間違いのある表: {tabsWithIssues.map((t) => t.label).join("、")}</p>
       )}

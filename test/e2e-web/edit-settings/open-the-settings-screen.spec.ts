@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { collectOutside } from "./support";
+import { collectOutside, openSettings } from "./support";
 
 // edit-settings/open-the-settings-screen: ナビゲーションから設定の画面を開くと、今の設定が並ぶ。
 // 開いただけでは設定は変わらず、管理ツールへも取りに行かない。外部サービスの API は使わない。
@@ -35,7 +35,7 @@ test.describe("edit-settings/open-the-settings-screen", () => {
   });
 
   test("キーボードでタブを切り替えられる", async ({ page }) => {
-    await page.goto("/settings");
+    await openSettings(page);
     await page.getByRole("tab", { name: "トークンの割り当て" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("tab", { name: "トークンの割り当て" })).toHaveAttribute(

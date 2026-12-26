@@ -14,3 +14,9 @@ export function collectOutside(page: Page, origin: string): string[] {
 export function unique(prefix: string): string {
   return `${prefix}-${String(Date.now())}-${String(Math.floor(Math.random() * 1000))}`;
 }
+
+/** 設定の画面を開き、設定を読み終わるまで待つ。読む前に行を数えると、既存の行を新しい行と取り違えるため */
+export async function openSettings(page: Page): Promise<void> {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "保存", exact: true }).waitFor();
+}

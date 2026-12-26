@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { unique } from "./support";
+import { openSettings, unique } from "./support";
 
 // edit-settings/refuse-invalid-settings: 形の違う URL や、重なるキー、不正な環境変数の名前を入れて保存を押すと、
 // 設定は保存されず、入れた内容は残り、項目の横に理由が出る。直してから保存できる。外部サービスの API は使わない。
@@ -7,7 +7,7 @@ test.describe("edit-settings/refuse-invalid-settings", () => {
   test("間違いがあれば何も書かれず、理由が出る。直すと保存できる", async ({ page, request }) => {
     const before: unknown = await (await request.get("/api/settings")).json();
     const name = unique("間違い");
-    await page.goto("/settings");
+    await openSettings(page);
 
     const start = await page.locator(".project-row").count();
     await page.getByRole("button", { name: "案件を足す" }).click();

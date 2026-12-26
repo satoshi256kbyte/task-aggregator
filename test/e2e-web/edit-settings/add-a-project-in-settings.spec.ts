@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { collectOutside, unique } from "./support";
+import { collectOutside, openSettings, unique } from "./support";
 
 // edit-settings/add-a-project-in-settings: 設定の画面で案件を足して保存すると、案件の一覧に並ぶ。
 // 保存しただけでは、管理ツールへは取りに行かない。外部サービスの API は使わない。
@@ -11,7 +11,7 @@ test.describe("edit-settings/add-a-project-in-settings", () => {
   }) => {
     const name = unique("新しい案件");
     const outside = collectOutside(page, baseURL ?? "");
-    await page.goto("/settings");
+    await openSettings(page);
 
     await page.getByRole("button", { name: "案件を足す" }).click();
     const last = page.locator(".project-row").last();
@@ -25,12 +25,13 @@ test.describe("edit-settings/add-a-project-in-settings", () => {
     await expect(page.getByRole("navigation", { name: "案件の一覧" })).toContainText(name);
 
     await page.reload();
+    await page.getByRole("button", { name: "保存", exact: true }).waitFor();
     await expect(page.locator("input.project-name").last()).toHaveValue(name);
     expect(outside).toEqual([]);
   });
 
   test("保存しないで離れようとすると、ブラウザの確認が出る", async ({ page }) => {
-    await page.goto("/settings");
+    await openSettings(page);
     await page.getByRole("button", { name: "案件を足す" }).click();
     let dialogType = "";
     page.on("dialog", (dialog) => {

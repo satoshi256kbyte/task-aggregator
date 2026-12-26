@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openSettings } from "./support";
 import { E2E_PRESENT_TOKEN_NAME, E2E_PRESENT_TOKEN_VALUE } from "../env";
 
 // edit-settings/assign-a-token-in-settings: 設定の画面でトークンの割り当てを足すと、環境変数に値があるかだけが出る。
@@ -8,7 +9,7 @@ test.describe("edit-settings/assign-a-token-in-settings", () => {
     page,
     request,
   }) => {
-    await page.goto("/settings");
+    await openSettings(page);
     await page.getByRole("tab", { name: "トークンの割り当て" }).click();
 
     const start = await page.locator(".credential-row").count();
@@ -29,6 +30,7 @@ test.describe("edit-settings/assign-a-token-in-settings", () => {
     await expect(absent.locator(".credential-presence")).toHaveText("ない");
 
     await page.reload();
+    await page.getByRole("button", { name: "保存", exact: true }).waitFor();
     await page.getByRole("tab", { name: "トークンの割り当て" }).click();
     await expect(page.locator(".credential-presence").filter({ hasText: "ある" })).not.toHaveCount(
       0,

@@ -122,13 +122,13 @@
 
 **Independent Test**: quickstart の「版の違い」。
 
-- [ ] T022 [P] [US4] E2E `test/e2e-web/edit-settings/reload-settings-changed-outside.spec.ts` を書く。2つのタブで開き、片方で保存する。
+- [x] T022 [P] [US4] E2E `test/e2e-web/edit-settings/reload-settings-changed-outside.spec.ts` を書く。2つのタブで開き、片方で保存する。
   もう片方は、ページが見える状態に戻ったときに、下書きがなければ読み直し、あれば「設定が外で変わりました」と出して選ばせる。
   保存を押すと 409 で、選べる(FR-011、FR-012、SC-006)。赤を確認する
-- [ ] T023 [P] [US4] ユニットテスト `test/unit/settings-revision.test.ts`(jsdom)を書く。
+- [x] T023 [P] [US4] ユニットテスト `test/unit/web/settings/settings-revision.test.tsx`(jsdom)を書く。
   `visibilitychange` で `GET /api/settings` を呼び、
   `revision` が違うとき、下書きなしは読み直し、下書きありは選びを出すこと。定期の問い合わせをしないこと。赤を確認する
-- [ ] T024 [US4] `SettingsPage.tsx` に、版の比較と、読み直すか残すかの選びを実装する(T022、T023 を通す)。
+- [x] T024 [US4] `SettingsPage.tsx` に、版の比較と、読み直すか残すかの選びを実装する(T022、T023 を通す)。
   保存していない変更があるときだけ、ブラウザの離れる前の確認を出す(FR-015)
 
 ---
