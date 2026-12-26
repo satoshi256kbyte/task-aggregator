@@ -72,9 +72,9 @@
 
 **Independent Test**: 控えに課題を入れた DB で範囲を選び、並びと絞りと、外への要求が0件であることを確かめる。
 
-- [ ] T013 [P] [US1] ユニットテスト `test/unit/server/routes-state.test.ts`(`app.request()`)。範囲なしは `NavResponse`、
+- [x] T013 [P] [US1] ユニットテスト `test/unit/server/routes-state.test.ts`(`app.request()`)。範囲なしは `NavResponse`、
   範囲ありは `BoardState`、知らない案件と取得元は 404。Host と Origin の検査と認証スロットを通る。外への要求が0件。赤を確認する
-- [ ] T014 [US1] `src/server/routes/board.ts` に `GET /api/state` を書き、`src/server/app.ts` に結ぶ(T013 を通す。contracts/http.md)
+- [x] T014 [US1] `src/server/routes/board.ts` に `GET /api/state` を書き、`src/server/app.ts` に結ぶ(T013 を通す。contracts/http.md)
 - [ ] T015 [P] [US1] ユニットテスト `test/unit/web/board/*.test.tsx`(jsdom)。ナビゲーションの木(案件、サービス、取得元。デフォルトでないホストの印、失敗の印)、
   一覧の列(docs/画面構成.md の「一覧」。札の列は除く)、更新を押すよう伝える文、取得元のない案件の知らせ。文字は HTML として解釈しない。赤を確認する
 - [ ] T016 [US1] `src/web/App.tsx` のナビゲーションを木にし、`src/web/board/BoardPage.tsx`、`TaskList.tsx`、`api.ts` を書く。

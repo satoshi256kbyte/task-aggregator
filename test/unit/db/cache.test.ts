@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CacheFile, SourceCache, Task } from "../../../src/core/types";
-import { readCache } from "../../../src/db/cache-read";
+import { lastFetchedAt, readCache } from "../../../src/db/cache-read";
 import { saveCacheSources } from "../../../src/db/cache-write";
 import { loadMigrations, migrate } from "../../../src/db/migrate";
 import { openDatabase } from "../../../src/db/open";
@@ -217,5 +217,26 @@ describe("控えを読むときの形の検査(docs/データ構造.md)", () => 
     const read = readCache(db).sources[A]?.tasks[0];
     expect(read?.refs).toEqual(["github:github.com/o/r#2", "backlog-key:PROJ-1"]);
     expect(read?.assignees).toEqual(["b", "a"]);
+  });
+});
+
+describe("lastFetchedAt", () => {
+  it("一度も取っていなければ 0、取っていれば最後の時刻のミリ秒", () => {
+    expect(lastFetchedAt(db)).toBe(0);
+    saveCacheSources(
+      db,
+      cacheOf({
+        [A]: entry([], { fetchedAt: "2026-12-01T00:00:00Z" }),
+        [B]: entry([], { fetchedAt: "2026-12-05T00:00:00Z" }),
+      }),
+      [A, B],
+      new Set([A, B]),
+    );
+    expect(lastFetchedAt(db)).toBe(Date.parse("2026-12-05T00:00:00Z"));
+  });
+
+  it("読めない時刻なら 0", () => {
+    saveCacheSources(db, cacheOf({ [A]: entry([], { fetchedAt: "壊れた" }) }), [A], new Set([A]));
+    expect(lastFetchedAt(db)).toBe(0);
   });
 });

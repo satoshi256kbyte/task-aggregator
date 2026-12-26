@@ -181,3 +181,15 @@ export function readCache(db: Db): CacheFile {
   }
   return { version: 5, sources };
 }
+
+/**
+ * 控えの最後の取得の時刻(ミリ秒)。一度も取っていなければ 0。
+ * 起動したときの `generation` に使う。前のプロセスで描いた画面と比べて、増えたかどうかが分かるため
+ */
+export function lastFetchedAt(db: Db): number {
+  const row = db.prepare("SELECT MAX(fetched_at) AS at FROM source_cache").get() as
+    { at: string | null } | undefined;
+  const at = row?.at ?? null;
+  const ms = at === null ? Number.NaN : Date.parse(at);
+  return Number.isNaN(ms) ? 0 : ms;
+}

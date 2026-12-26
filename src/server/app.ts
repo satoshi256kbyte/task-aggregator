@@ -7,6 +7,11 @@ import { allowAll } from "./auth";
 import type { AuthSlot } from "./auth";
 import { hostOriginGuard, jsonOnlyGuard } from "./guard";
 import type { Logger } from "./log";
+import { lastFetchedAt } from "../db/cache-read";
+import { emptySyncMemory } from "./board";
+import { RefreshJob } from "./refresh-job";
+import { stateRoutes } from "./routes/board";
+import type { BoardContext } from "./routes/board";
 import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
@@ -21,10 +26,24 @@ export interface AppOptions {
   env: Readonly<Record<string, string | undefined>>;
   /** 認証スロット。あとで認証を足すときに差し替える */
   auth?: AuthSlot;
+  /** 更新の様子と、直近の更新の結果。なければ、ここで作る */
+  board?: BoardContext;
 }
 
 export function createApp(options: AppOptions): Hono {
   const app = new Hono();
+  const board: BoardContext = options.board ?? {
+    memory: emptySyncMemory(),
+    job: new RefreshJob({
+      now: () => new Date(),
+      initialGeneration: lastFetchedAt(options.db),
+      onUnexpected: (error) => {
+        options.logger.error(
+          error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+        );
+      },
+    }),
+  };
 
   app.use("*", async (c, next) => {
     await next();
@@ -40,6 +59,7 @@ export function createApp(options: AppOptions): Hono {
 
   app.route("/api/settings", settingsRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
+  app.route("/api/state", stateRoutes(options.db, board));
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
   app.route("/", staticRoutes(options.webRoot));
 
