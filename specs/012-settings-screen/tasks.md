@@ -108,11 +108,11 @@
 
 **Independent Test**: quickstart の「間違い」。
 
-- [ ] T019 [P] [US3] E2E `test/e2e-web/edit-settings/refuse-invalid-settings.spec.ts` を書く。形の違う URL、重なるキー、不正な環境変数の名前で保存を押すと、
+- [x] T019 [P] [US3] E2E `test/e2e-web/edit-settings/refuse-invalid-settings.spec.ts` を書く。形の違う URL、重なるキー、不正な環境変数の名前で保存を押すと、
   保存されず、入れた内容は残り、項目の横に理由が出る。直してから保存し直せる(FR-006、FR-007、SC-003)。赤を確認する
-- [ ] T020 [P] [US3] ユニットテスト `test/unit/settings-errors.test.ts`(jsdom)を書く。422 の `path` から項目を見つけ、`code` から固定の文を作ること。
+- [x] T020 [P] [US3] ユニットテスト `test/unit/web/settings/settings-errors.test.tsx`(jsdom)と `issues.test.ts`を書く。422 の `path` から項目を見つけ、`code` から固定の文を作ること。
   理由は入力欄と結び付く(`aria-describedby`)こと(FR-017)。赤を確認する
-- [ ] T021 [US3] 422 の理由を項目の横に出す部品を、`SettingsPage.tsx` と3つの表に足す(T019、T020 を通す)
+- [x] T021 [US3] 422 の理由を項目の横に出す部品を、`SettingsPage.tsx` と3つの表に足す(T019、T020 を通す)
 
 ---
 

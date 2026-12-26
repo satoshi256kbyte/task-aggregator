@@ -2,17 +2,22 @@
 // 文字は Preact が文字として入れる。入力欄の値は、そのまま value に入れる。
 import type { ProjectRow, SourceRow } from "../../core/settings-messages";
 import { emptySource, move } from "./draft";
+import { IssueNote } from "./IssueNote";
+import { describedBy } from "./issues";
+import type { IssueLookup } from "./issues";
 
 export interface ProjectsTableProps {
   rows: ProjectRow[];
   onChange: (rows: ProjectRow[]) => void;
+  /** 保存を断られた理由。場所(`projects[0].name` など)から引く */
+  issue?: IssueLookup;
 }
 
 function replace<T>(items: readonly T[], index: number, value: T): T[] {
   return items.map((item, i) => (i === index ? value : item));
 }
 
-export function ProjectsTable({ rows, onChange }: ProjectsTableProps) {
+export function ProjectsTable({ rows, onChange, issue = () => undefined }: ProjectsTableProps) {
   const setRow = (index: number, row: ProjectRow) => {
     onChange(replace(rows, index, row));
   };
@@ -29,18 +34,22 @@ export function ProjectsTable({ rows, onChange }: ProjectsTableProps) {
       <ol class="project-rows">
         {rows.map((row, i) => {
           const number = String(i + 1);
+          const at = `projects[${String(i)}]`;
           return (
             <li key={i} class="project-row">
+              <IssueNote issue={issue(at)} />
               <label>
                 名前
                 <input
                   class="project-name"
                   value={row.name}
                   aria-label={`案件 ${number} の名前`}
+                  {...describedBy(issue(`${at}.name`))}
                   onInput={(e) => {
                     setRow(i, { ...row, name: e.currentTarget.value });
                   }}
                 />
+                <IssueNote issue={issue(`${at}.name`)} />
               </label>
               <label>
                 キー
@@ -48,22 +57,27 @@ export function ProjectsTable({ rows, onChange }: ProjectsTableProps) {
                   class="project-key"
                   value={row.key}
                   aria-label={`案件 ${number} のキー`}
+                  {...describedBy(issue(`${at}.key`))}
                   onInput={(e) => {
                     setRow(i, { ...row, key: e.currentTarget.value });
                   }}
                 />
+                <IssueNote issue={issue(`${at}.key`)} />
               </label>
-              <fieldset>
+              <fieldset {...describedBy(issue(`${at}.sources`))}>
                 <legend>取得元</legend>
+                <IssueNote issue={issue(`${at}.sources`)} />
                 <ol>
                   {row.sources.map((source, j) => {
                     const where = `案件 ${number} の取得元 ${String(j + 1)}`;
+                    const sourceAt = `${at}.sources[${String(j)}]`;
                     return (
                       <li key={j} class="source-row">
                         <input
                           class="source-url"
                           value={source.url}
                           aria-label={`${where} の URL`}
+                          {...describedBy(issue(sourceAt))}
                           onInput={(e) => {
                             setSource(i, j, { ...source, url: e.currentTarget.value });
                           }}
@@ -88,10 +102,13 @@ export function ProjectsTable({ rows, onChange }: ProjectsTableProps) {
                           class="source-csv"
                           value={source.csv}
                           aria-label={`${where} の CSV の場所(Backlog)`}
+                          {...describedBy(issue(`${sourceAt}.csv`))}
                           onInput={(e) => {
                             setSource(i, j, { ...source, csv: e.currentTarget.value });
                           }}
                         />
+                        <IssueNote issue={issue(sourceAt)} />
+                        <IssueNote issue={issue(`${sourceAt}.csv`)} />
                         <button
                           type="button"
                           aria-label={`${where} を消す`}

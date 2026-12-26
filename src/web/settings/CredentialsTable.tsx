@@ -2,6 +2,9 @@
 // トークンの値を入れる欄はない。「ある」「ない」はサーバーが保存済みの設定から調べたものだけを出す。
 import type { EnvPresenceResponse } from "../../core/messages";
 import type { CredentialRow } from "../../core/settings-messages";
+import { IssueNote } from "./IssueNote";
+import { describedBy } from "./issues";
+import type { IssueLookup } from "./issues";
 
 export interface CredentialsTableProps {
   rows: CredentialRow[];
@@ -10,6 +13,7 @@ export interface CredentialsTableProps {
   /** 最後に読んだ「ある」「ない」。読めていなければ null */
   presence: EnvPresenceResponse | null;
   onChange: (rows: CredentialRow[]) => void;
+  issue?: IssueLookup;
 }
 
 const SERVICES: { value: string; label: string }[] = [
@@ -25,7 +29,13 @@ function presenceText(presence: EnvPresenceResponse | null, name: string): strin
   return entry.present ? "ある" : "ない";
 }
 
-export function CredentialsTable({ rows, savedKeys, presence, onChange }: CredentialsTableProps) {
+export function CredentialsTable({
+  rows,
+  savedKeys,
+  presence,
+  onChange,
+  issue = () => undefined,
+}: CredentialsTableProps) {
   const setRow = (index: number, row: CredentialRow) => {
     onChange(rows.map((r, i) => (i === index ? row : r)));
   };
@@ -46,12 +56,15 @@ export function CredentialsTable({ rows, savedKeys, presence, onChange }: Creden
       <ol class="credential-rows">
         {rows.map((row, i) => {
           const number = String(i + 1);
+          const at = `credentials[${String(i)}]`;
           return (
             <li key={i} class="credential-row">
+              <IssueNote issue={issue(at)} />
               <input
                 class="credential-prefix"
                 value={row.urlPrefix}
                 aria-label={`割り当て ${number} の URL の頭`}
+                {...describedBy(issue(`${at}.urlPrefix`))}
                 onInput={(e) => {
                   setRow(i, { ...row, urlPrefix: e.currentTarget.value });
                 }}
@@ -60,6 +73,7 @@ export function CredentialsTable({ rows, savedKeys, presence, onChange }: Creden
                 class="credential-service"
                 value={row.service}
                 aria-label={`割り当て ${number} のサービス`}
+                {...describedBy(issue(`${at}.service`))}
                 onChange={(e) => {
                   setRow(i, { ...row, service: e.currentTarget.value });
                 }}
@@ -74,10 +88,14 @@ export function CredentialsTable({ rows, savedKeys, presence, onChange }: Creden
                 class="credential-env"
                 value={row.tokenEnv}
                 aria-label={`割り当て ${number} の環境変数の名前`}
+                {...describedBy(issue(`${at}.tokenEnv`))}
                 onInput={(e) => {
                   setRow(i, { ...row, tokenEnv: e.currentTarget.value });
                 }}
               />
+              <IssueNote issue={issue(`${at}.urlPrefix`)} />
+              <IssueNote issue={issue(`${at}.service`)} />
+              <IssueNote issue={issue(`${at}.tokenEnv`)} />
               <span class="credential-presence" aria-label={`割り当て ${number} の環境変数の値`}>
                 {row.tokenEnv === "" ? "" : presenceText(presence, row.tokenEnv)}
               </span>

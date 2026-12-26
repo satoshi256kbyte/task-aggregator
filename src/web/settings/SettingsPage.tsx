@@ -1,11 +1,13 @@
 // 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
 import { useEffect, useState } from "preact/hooks";
-import type { EnvPresenceResponse, SettingsResponse } from "../../core/messages";
+import type { EnvPresenceResponse, SettingsResponse, ValidationIssue } from "../../core/messages";
 import type { SettingsDraft } from "../../core/settings-messages";
 import { httpSettingsApi } from "./api";
 import type { SettingsApi } from "./api";
 import { CredentialsTable } from "./CredentialsTable";
 import { fromDraft, isDirty, toDraft } from "./draft";
+import { IssueNote } from "./IssueNote";
+import { lookupIssues } from "./issues";
 import { ProjectsTable } from "./ProjectsTable";
 
 type Tab = "projects" | "credentials" | "members";
@@ -34,6 +36,7 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   const [banner, setBanner] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [presence, setPresence] = useState<EnvPresenceResponse | null>(null);
+  const [errors, setErrors] = useState<ValidationIssue[]>([]);
 
   const apply = (settings: SettingsResponse) => {
     const next = toDraft(settings);
@@ -84,6 +87,7 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   const save = async () => {
     setSaving(true);
     setBanner("");
+    setErrors([]);
     const outcome = await api.save(loaded.revision, fromDraft(draft));
     setSaving(false);
     if (outcome.kind === "saved") {
@@ -91,13 +95,17 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
       setBanner("保存しました");
       onSaved?.(outcome.settings);
     } else if (outcome.kind === "invalid") {
-      setBanner("保存できませんでした。項目の間違いを直してください");
+      setErrors(outcome.errors);
+      setBanner("保存できませんでした。項目の横の理由を見て、直してください");
     } else if (outcome.kind === "conflict") {
       setBanner("設定が外で変わりました");
     } else {
       setBanner("保存できませんでした");
     }
   };
+
+  const issue = lookupIssues(errors);
+  const tabsWithIssues = TABS.filter((t) => errors.some((e) => e.path.startsWith(t.id)));
 
   return (
     <section aria-labelledby="settings-title" class="settings">
@@ -110,7 +118,11 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
         <span id="banner" role="status">
           {banner}
         </span>
+        <IssueNote issue={issue("")} />
       </div>
+      {tabsWithIssues.length > 0 && (
+        <p id="issue-tabs">間違いのある表: {tabsWithIssues.map((t) => t.label).join("、")}</p>
+      )}
       <div role="tablist" aria-label="設定の種類">
         {TABS.map((t) => (
           <button
@@ -133,6 +145,7 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
         {tab === "projects" && (
           <ProjectsTable
             rows={draft.projects}
+            issue={issue}
             onChange={(projects) => {
               setDraft({ ...draft, projects });
             }}
@@ -141,6 +154,7 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
         {tab === "credentials" && (
           <CredentialsTable
             rows={draft.credentials}
+            issue={issue}
             savedKeys={[
               ...new Set(loaded.saved.projects.map((p) => p.key).filter((k) => k !== "")),
             ]}
