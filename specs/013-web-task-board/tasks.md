@@ -100,10 +100,10 @@
 
 **Independent Test**: 偽のサーバーと CSV で更新を押し、統合、失敗、上限、コメント、PR と MR の状態、案件ごとのトークンを確かめる。
 
-- [ ] T018 [P] [US2] ユニットテスト `test/unit/server/routes-refresh.test.ts`。`POST /api/refresh` が 202 と `RefreshStatus` を返し、裏で範囲の取得元だけを更新する。
+- [x] T018 [P] [US2] ユニットテスト `test/unit/server/routes-refresh.test.ts`。`POST /api/refresh` が 202 と `RefreshStatus` を返し、裏で範囲の取得元だけを更新する。
   `GET /api/refresh` は外へ通信しない。更新中は 409(本文は空)。失敗した取得元は前のまま。トークンの環境変数がない取得元は取りに行かず、足りない名前だけを伝える。
   トークンの値が応答とログと DB にない。赤を確認する
-- [ ] T019 [US2] `POST /api/refresh` を書く(T018 を通す)。
+- [x] T019 [US2] `POST /api/refresh` を書く(T018 を通す)。
   `src/server/sync/refresh.ts` の `refreshSources` に、Web 用の `RefreshDeps`
   (トークンは `env.ts`、送る前の確かめは常に要らない、呼び先の上書き)を渡し、T036 の裏の処理で進め、結果を T005 で保存する。
   `GET /api/refresh` も書く

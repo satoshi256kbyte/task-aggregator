@@ -61,6 +61,17 @@ describe("main", () => {
     expect(lines.join("\n")).not.toContain("very-secret-port");
   });
 
+  it("呼び先の上書きの値が外れているときも、名前だけを出して、終了コード 1", () => {
+    const { result, listen, lines } = run({
+      TASK_DB_PATH: join(dir, "app.db"),
+      GITHUB_API_BASE_URL: "http://secret-host.example",
+    });
+    expect(result).toEqual({ ok: false, exitCode: 1 });
+    expect(listen).not.toHaveBeenCalled();
+    expect(lines.join("\n")).toContain("GITHUB_API_BASE_URL");
+    expect(lines.join("\n")).not.toContain("secret-host");
+  });
+
   it("書けない保存先のときは、理由の種類だけを出して、終了コード 1", () => {
     const { result, listen, lines } = run({ TASK_DB_PATH: join(dir, "no-such-dir", "app.db") });
     expect(result).toEqual({ ok: false, exitCode: 1 });

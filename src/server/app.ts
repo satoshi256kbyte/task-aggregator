@@ -10,7 +10,10 @@ import type { Logger } from "./log";
 import { lastFetchedAt } from "../db/cache-read";
 import { emptySyncMemory } from "./board";
 import { RefreshJob } from "./refresh-job";
-import { stateRoutes } from "./routes/board";
+import { stateRoutes, syncRoutes } from "./routes/board";
+import { RateLimitGate } from "./sync/refresh";
+import { readApiOverrides } from "../config/env";
+import type { ApiOverrides } from "../config/env";
 import type { BoardContext } from "./routes/board";
 import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
@@ -28,6 +31,8 @@ export interface AppOptions {
   auth?: AuthSlot;
   /** 更新の様子と、直近の更新の結果。なければ、ここで作る */
   board?: BoardContext;
+  /** API の呼び先の上書き。なければ `env` から読み、外れた値は使わない(起動の検査は main が行う) */
+  apiOverrides?: ApiOverrides;
 }
 
 export function createApp(options: AppOptions): Hono {
@@ -43,7 +48,17 @@ export function createApp(options: AppOptions): Hono {
         );
       },
     }),
+    gate: new RateLimitGate(),
   };
+  const overrides = options.apiOverrides ?? overridesOf(options.env);
+  const sync = syncRoutes(board, {
+    db: options.db,
+    env: options.env,
+    overrides,
+    memory: board.memory,
+    logger: options.logger,
+    gate: board.gate,
+  });
 
   app.use("*", async (c, next) => {
     await next();
@@ -60,6 +75,8 @@ export function createApp(options: AppOptions): Hono {
   app.route("/api/settings", settingsRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
   app.route("/api/state", stateRoutes(options.db, board));
+  app.route("/api/refresh", sync.refresh);
+  app.route("/api/refetch", sync.refetch);
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
   app.route("/", staticRoutes(options.webRoot));
 
@@ -69,4 +86,9 @@ export function createApp(options: AppOptions): Hono {
     return c.json<ErrorResponse>({ error: "internal-error" }, 500);
   });
   return app;
+}
+
+function overridesOf(env: Readonly<Record<string, string | undefined>>): ApiOverrides {
+  const read = readApiOverrides(env);
+  return read.ok ? read.value : {};
 }

@@ -21,7 +21,9 @@ export interface TestApp {
 export const BASE = "http://127.0.0.1:8080";
 
 export function makeApp(
-  options: Partial<Pick<AppOptions, "auth">> & { env?: Record<string, string | undefined> } = {},
+  options: Partial<Pick<AppOptions, "auth" | "board">> & {
+    env?: Record<string, string | undefined>;
+  } = {},
 ): TestApp {
   const dir = mkdtempSync(join(tmpdir(), "tmt-server-"));
   const webRoot = join(dir, "web");
@@ -43,6 +45,7 @@ export function makeApp(
     webRoot,
     logger,
     ...(options.auth === undefined ? {} : { auth: options.auth }),
+    ...(options.board === undefined ? {} : { board: options.board }),
   });
   return {
     app,

@@ -1,5 +1,5 @@
 // 設定と控えから、ナビゲーションと課題の画面の状態を作る(docs/画面構成.md)。DB を読むだけで、外へは通信しない。
-import type { Project, ResolvedSource } from "../config/settings";
+import type { CredentialRule, Project, ResolvedSource } from "../config/settings";
 import { parseSettings } from "../config/settings";
 import type {
   BoardState,
@@ -38,6 +38,8 @@ export function emptySyncMemory(): SyncMemory {
 
 export interface LoadedBoardSettings {
   projects: Project[];
+  /** 正規化したトークンの割り当て。重なった行は使わない */
+  credentials: CredentialRule[];
   members: { name: string; accounts: string[] }[];
 }
 
@@ -47,11 +49,11 @@ export interface LoadedBoardSettings {
  */
 export function loadBoardSettings(db: Db): LoadedBoardSettings {
   const { settings } = readSettings(db);
-  const { projects } = parseSettings(settings.projects, settings.credentials, {
+  const { projects, credentials } = parseSettings(settings.projects, settings.credentials, {
     origin: "user",
     home: "/",
   });
-  return { projects, members: settings.members };
+  return { projects, credentials, members: settings.members };
 }
 
 export function buildNav(db: Db, memory: SyncMemory): NavResponse {
