@@ -17,12 +17,12 @@ export type ViewScope =
   | { kind: "source"; sourceKey: string };
 
 /** Webview へ送るタスク。url、元の担当の表記、参照(refs、commentRefs)は含めない。review は札のために含める(FR-009、research R-05) */
-export type TaskView = Omit<Task, "url" | "assignee" | "refs" | "commentRefs"> & {
+export type TaskView = Omit<Task, "url" | "assignees" | "refs" | "commentRefs"> & {
   sourceKey: string;
   sourceLabel: string;
-  /** 名寄せ後の担当者名。担当なしは null */
-  assigneeName: string | null;
-  /** 自動でまとめた組だけ。元の表記とサービス */
+  /** 名寄せ後の担当者名。元の並びの順で、同じ名前は1つ。担当なしは空 */
+  assigneeNames: string[];
+  /** 自動でまとめた組だけ。元の表記とサービス。担当者が複数なら「、」でつなぐ */
   assigneeTip: string | null;
 };
 

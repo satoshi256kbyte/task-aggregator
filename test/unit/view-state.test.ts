@@ -18,7 +18,7 @@ function task(id: string, service: Service, over: Partial<Task> = {}): Task {
     title: `題名 ${id}`,
     status: "未対応",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url: "https://example.com/x",
@@ -336,14 +336,14 @@ describe("buildState の担当者の名寄せ", () => {
       "backlog:b.example/PROJ_A": {
         fetchedAt: "2026-12-03T00:00:00Z",
         complete: true,
-        tasks: [task("b1", "backlog", { assignee: "Taro Yamada" }), task("b2", "backlog")],
+        tasks: [task("b1", "backlog", { assignees: ["Taro Yamada"] }), task("b2", "backlog")],
         commentsSince: null,
         refetch: null,
       },
       "gitlab:gitlab.com/g/p": {
         fetchedAt: "2026-12-02T00:00:00Z",
         complete: true,
-        tasks: [task("l1", "gitlab", { assignee: "tyamada01" })],
+        tasks: [task("l1", "gitlab", { assignees: ["tyamada01"] })],
         commentsSince: null,
         refetch: null,
       },
@@ -361,14 +361,14 @@ describe("buildState の担当者の名寄せ", () => {
       new Map(),
       members,
     );
-    const names = state.tasks.map((t) => t.assigneeName ?? "");
+    const names = state.tasks.map((t) => t.assigneeNames.join("、"));
     expect(names.sort()).toEqual(["", "山田 太郎", "山田 太郎"]);
-    expect(state.tasks.every((t) => !("assignee" in t))).toBe(true);
+    expect(state.tasks.every((t) => !("assignees" in t))).toBe(true);
   });
 
   it("対応表がなければ元の表記のまま", () => {
     const state = buildState("案件", { kind: "project" }, sources, named, false);
-    expect(state.tasks.map((t) => t.assigneeName ?? "").sort()).toEqual([
+    expect(state.tasks.map((t) => t.assigneeNames.join("、")).sort()).toEqual([
       "",
       "Taro Yamada",
       "tyamada01",
@@ -387,7 +387,7 @@ describe("buildState の担当者の名寄せ", () => {
         "gitlab:gitlab.com/g/p": {
           fetchedAt: "2026-12-02T00:00:00Z",
           complete: true,
-          tasks: [task("l1", "gitlab", { assignee: "taro_yamada" })],
+          tasks: [task("l1", "gitlab", { assignees: ["taro_yamada"] })],
           commentsSince: null,
           refetch: null,
         },
@@ -399,10 +399,7 @@ describe("buildState の担当者の名寄せ", () => {
       "Taro Yamada(Backlog)、taro_yamada(GitLab)",
       "Taro Yamada(Backlog)、taro_yamada(GitLab)",
     ]);
-    expect(merged.tasks.map((t) => t.assigneeName).filter((n) => n !== null)).toEqual([
-      "Taro Yamada",
-      "Taro Yamada",
-    ]);
+    expect(merged.tasks.flatMap((t) => t.assigneeNames)).toEqual(["Taro Yamada", "Taro Yamada"]);
   });
 });
 

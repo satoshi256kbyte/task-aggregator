@@ -20,7 +20,7 @@ function task(id: string, service: Service, title: string, over: Partial<Task> =
     title,
     status: "未対応",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url: `https://example.com/${id}`,
@@ -62,7 +62,7 @@ export const LEGACY_CACHE = {
           title: "B 版 1 の課題",
           status: "未対応",
           closed: false,
-          assignee: null,
+          assignees: [],
           start: null,
           due: null,
           url: "https://example.com/b1",
@@ -84,7 +84,7 @@ export const FIXTURE_CACHE: CacheFile = {
       tasks: [
         task("backlog-1", "backlog", "Backlog 課題", {
           due: "2026-12-20",
-          assignee: "Taro Yamada",
+          assignees: ["Taro Yamada"],
         }),
       ],
       commentsSince: null,
@@ -96,7 +96,7 @@ export const FIXTURE_CACHE: CacheFile = {
       tasks: [
         task("github-front-1", "github", "GitHub front 課題", {
           due: "2026-12-10",
-          assignee: "taro-yamada",
+          assignees: ["taro-yamada"],
         }),
         task("github-front-2", "github", "GitHub front 完了", { closed: true, due: "2026-12-05" }),
       ],
@@ -106,7 +106,7 @@ export const FIXTURE_CACHE: CacheFile = {
     "github:127.0.0.1:18081/org/api": {
       fetchedAt: "2026-12-02T00:00:00Z",
       complete: true,
-      tasks: [task("github-api-1", "github", "GitHub api 課題", { assignee: "Hanako_S" })],
+      tasks: [task("github-api-1", "github", "GitHub api 課題", { assignees: ["Hanako_S"] })],
       commentsSince: null,
       refetch: null,
     },
@@ -114,7 +114,7 @@ export const FIXTURE_CACHE: CacheFile = {
       fetchedAt: "2026-12-02T00:00:00Z",
       complete: true,
       tasks: [
-        task("gitlab-1", "gitlab", "GitLab 課題", { due: "2026-12-15", assignee: "tyamada01" }),
+        task("gitlab-1", "gitlab", "GitLab 課題", { due: "2026-12-15", assignees: ["tyamada01"] }),
       ],
       commentsSince: null,
       refetch: null,
@@ -123,22 +123,22 @@ export const FIXTURE_CACHE: CacheFile = {
     "github:127.0.0.1:18081/org/d-repo": cached(OLD_FETCH, [
       task("github:127.0.0.1:18081/org/d-repo#1", "github", "D 古い題名"),
       task("github:127.0.0.1:18081/org/d-repo#2", "github", "D 変わらない", {
-        assignee: "Sato_Ichiro",
+        assignees: ["Sato_Ichiro"],
       }),
     ]),
     "gitlab:127.0.0.1:18082/group/d-project": cached(OLD_FETCH, [
       task("gitlab:127.0.0.1:18082/group/d-project#5", "gitlab", "D GitLab 課題", {
-        assignee: "sato ichiro",
+        assignees: ["sato ichiro"],
       }),
     ]),
     "backlog:127.0.0.1:18080/projects/PROJ_E": cached(OLD_FETCH, [
       task("backlog:127.0.0.1:18080/PROJ_E-1", "backlog", "E Backlog 前回の課題", {
-        assignee: "--",
+        assignees: ["--"],
       }),
     ]),
     "github:127.0.0.1:18081/org/e-repo": cached(OLD_FETCH, [
       task("github:127.0.0.1:18081/org/e-repo#1", "github", "E 古い題名", {
-        assignee: "$(rocket) Ghost",
+        assignees: ["$(rocket) Ghost"],
       }),
     ]),
     "github:127.0.0.1:18081/org/f-repo": cached(OLD_FETCH, [
@@ -209,13 +209,13 @@ export const FIXTURE_CACHE: CacheFile = {
     "github:127.0.0.1:18081/org/k-repo": cached(OLD_FETCH, [
       task("github:127.0.0.1:18081/org/k-repo#1", "github", "K 開く課題", {
         url: "https://127.0.0.1:18081/org/k-repo/issues/1",
-        assignee: "TARO.YAMADA",
+        assignees: ["TARO.YAMADA"],
       }),
       task("github:127.0.0.1:18081/org/k-repo#2", "github", "K 開く PR", {
         kind: "pull_request",
         status: "open",
         url: "https://127.0.0.1:18081/org/k-repo/pull/2",
-        assignee: "TARO.YAMADA",
+        assignees: ["TARO.YAMADA"],
       }),
     ]),
     // PR/MR の状態の E2E 用。案件T は更新のたびに状態が変わる PR を1つ持つ。S と U は更新で取る

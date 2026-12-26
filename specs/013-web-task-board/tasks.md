@@ -53,9 +53,9 @@
   (取得元の名前、前回の失敗の印、取得元のない案件の名前)と、範囲ごとの状態を作る。名寄せした担当者の名前が入る。
   `openUrl` は条件を満たすタスクだけ。参照と元の担当の表記は入らない。赤を確認する
 - [ ] T012 `src/server/board.ts` を書く(T011 を通す)。既存の `parseSettings`、`buildState`、`resolveOpenableUrl` を使う
-- [ ] T033 [P] 共通のタスクの `assignee` を `assignees` にするテストを、`test/unit/core/` と3つのアダプターのテストに足す(research R7、設計 PR #87)。
+- [x] T033 [P] 共通のタスクの `assignee` を `assignees` にするテストを、`test/unit/core/` と3つのアダプターのテストに足す(research R7、設計 PR #87)。
   Backlog は1人の配列、GitHub と GitLab は取れた全員(20人まで)。名寄せは担当者ごと。赤を確認する
-- [ ] T034 `src/core/`、`src/adapters/`、拡張機能の画面、MCP を `assignees` に直す(T033 を通す)。拡張機能の見た目は先頭の1人のまま。
+- [x] T034 `src/core/`、`src/adapters/`、拡張機能の画面と控えを `assignees` に直す(T033 を通す)。
   拡張機能のビルドとテストが通ること
 - [ ] T035 [P] ユニットテスト `test/unit/server/refresh-job.test.ts`。始めるとすぐに `running` が真になり、取得元が終わるたびに `done` が増える。
   終わったら(例外でも)`running` が偽。課題が変わったときだけ `generation` が増える。2回目は断る。未処理の Promise の拒否が残らない。

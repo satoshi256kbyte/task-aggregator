@@ -9,8 +9,8 @@
 | `source_cache` | `cache_key` | `fetched_at`、`complete`、`comments_since` |
 | `tasks` | `cache_key`、`id` | 共通のタスクの列、`review_approval`、`review_ci`、`review_conflict`、`seen_in_refetch` |
 | `task_tags` | `cache_key`、`task_id`、`tag` | この機能では書かない(検索の機能で書く) |
-| `task_assignees` | `cache_key`、`task_id`、`value` | `position` で並びを持つ。この機能で書く |
-| `task_milestones` | `cache_key`、`task_id`、`value` | `position` で並びを持つ。この機能では書かない(検索の機能で書く) |
+| `task_assignees` | `cache_key`、`task_id`、`assignee` | `position` で並びを持つ。この機能で書く |
+| `task_milestones` | `cache_key`、`task_id`、`milestone` | `position` で並びを持つ。この機能では書かない(検索の機能で書く) |
 | `task_refs` | `cache_key`、`task_id`、`ref`、`from_comment` | `from_comment` は 0 か 1 |
 | `refetch_progress` | `cache_key` | `started_at`、`next`、`stream` |
 

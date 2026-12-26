@@ -53,7 +53,7 @@ function task(id: string, service: Service): Task {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url: "https://example.com/x",

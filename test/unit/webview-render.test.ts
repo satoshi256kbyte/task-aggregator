@@ -35,7 +35,7 @@ function state(over: Partial<StateMessage> = {}): StateMessage {
     updatedAt: "2026-12-01T00:00:00Z",
     sourceKey: service === "backlog" ? "backlog:b/PROJ_A" : "github:github.com/org/a",
     sourceLabel: service === "backlog" ? "PROJ_A" : "org/a",
-    assigneeName: "山田",
+    assigneeNames: ["山田"],
     assigneeTip: null,
     review: null,
   });
@@ -171,7 +171,7 @@ describe("mountBoard", () => {
 
   it("日付と担当がなければ空で出す", () => {
     const base = state();
-    const bare = { ...at(base.tasks, 0), assigneeName: null, start: null, due: null };
+    const bare = { ...at(base.tasks, 0), assigneeNames: [], start: null, due: null };
     mountBoard(root).update({ ...base, tasks: [bare] });
     const cells = [...root.querySelectorAll("tbody tr td")].map((c) => c.textContent);
     expect(cells.slice(3)).toEqual(["", "", ""]);

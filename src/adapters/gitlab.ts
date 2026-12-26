@@ -12,7 +12,7 @@ import {
   type CallMeter,
   type HttpContext,
 } from "./http";
-import { addRefs, expectArray, invalidResponse, isRecord, restResume, text, textAt } from "./json";
+import { addRefs, expectArray, invalidResponse, isRecord, restResume, text, textsAt } from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
 const PER_PAGE = 100;
@@ -44,7 +44,7 @@ function toTask(raw: unknown, source: ResolvedSource, stream: Stream): Task | nu
       title,
       status,
       closed,
-      assignee: textAt(raw, "assignee", "username"),
+      assignees: textsAt(raw, "assignees", "username"),
       start: null,
       due: null,
       url,
@@ -61,7 +61,7 @@ function toTask(raw: unknown, source: ResolvedSource, stream: Stream): Task | nu
     title,
     status: state,
     closed: state === "closed",
-    assignee: textAt(raw, "assignee", "username"),
+    assignees: textsAt(raw, "assignees", "username"),
     start: null,
     due: text(raw["due_date"]),
     closedAt: text(raw["closed_at"]),

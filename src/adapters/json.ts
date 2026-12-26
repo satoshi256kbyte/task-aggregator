@@ -22,6 +22,13 @@ export function textAt(value: unknown, ...keys: string[]): string | null {
   return text(current);
 }
 
+/** 配列の項目ごとに、`field` の文字列を取り出す。配列でなければ空 */
+export function textsAt(value: unknown, arrayKey: string, field: string): (string | null)[] {
+  if (!isRecord(value)) return [];
+  const items = value[arrayKey];
+  return Array.isArray(items) ? items.map((item) => textAt(item, field)) : [];
+}
+
 export function invalidResponse(sourceLabel: string): SourceFailure {
   return new SourceFailure(createSourceError("invalidResponse", sourceLabel));
 }

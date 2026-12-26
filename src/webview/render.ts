@@ -123,7 +123,7 @@ function taskRow(task: TaskView, onOpen: (id: string) => void): HTMLElement {
   row.append(title);
   cell(row, task.sourceLabel);
   cell(row, statusLabel(task));
-  const assignee = el("td", undefined, task.assigneeName ?? "");
+  const assignee = el("td", undefined, task.assigneeNames.join("、"));
   if (task.assigneeTip !== null) assignee.title = task.assigneeTip;
   row.append(assignee);
   cell(row, task.start ?? "");

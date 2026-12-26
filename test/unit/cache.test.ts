@@ -19,7 +19,7 @@ const task: Task = {
   title: "題名",
   status: "open",
   closed: false,
-  assignee: null,
+  assignees: [],
   start: null,
   due: "2026-12-31",
   url: "https://github.com/o/r/issues/1",
@@ -157,6 +157,31 @@ describe("loadCache(FR-021)", () => {
       ["a", null],
       ["b", null],
       ["c", null],
+    ]);
+  });
+
+  it("013 より前の控えの assignee(1人か null)を、assignees として読む", async () => {
+    await mkdir(path.dirname(file), { recursive: true });
+    const legacy: Record<string, unknown> = { ...task };
+    delete legacy["assignees"];
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 5,
+        sources: {
+          a: entry([
+            { ...legacy, id: "github:github.com/o/r#1", assignee: "taro" } as unknown as Task,
+            { ...legacy, id: "github:github.com/o/r#2", assignee: null } as unknown as Task,
+            { ...legacy, id: "github:github.com/o/r#3", assignee: 5 } as unknown as Task,
+            { ...task, id: "github:github.com/o/r#4", assignees: ["a", 1] } as unknown as Task,
+          ]),
+        },
+      }),
+    );
+    const loaded = await loadCache(file);
+    expect(loaded.sources["a"]?.tasks.map((t) => [t.id, t.assignees])).toEqual([
+      ["github:github.com/o/r#1", ["taro"]],
+      ["github:github.com/o/r#2", []],
     ]);
   });
 

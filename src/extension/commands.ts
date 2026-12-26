@@ -13,7 +13,12 @@ import { saveCache } from "../storage/cache";
 import { confirmDestination, isConfirmed } from "./confirm";
 import { notificationsForRefetch, refetchSources } from "../server/sync/refetch";
 import type { RefetchTarget } from "../server/sync/refetch";
-import { notificationsFor, RateLimitGate, refreshSources, usageLines } from "../server/sync/refresh";
+import {
+  notificationsFor,
+  RateLimitGate,
+  refreshSources,
+  usageLines,
+} from "../server/sync/refresh";
 import type { RefreshDeps, RunLock } from "../server/sync/refresh";
 import type { RefreshStatus } from "./status-bar";
 

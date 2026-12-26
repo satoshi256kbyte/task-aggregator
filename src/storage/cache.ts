@@ -3,7 +3,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
-import { toDate } from "../core/normalize";
+import { cleanAssignees, toDate } from "../core/normalize";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
   CacheFile,
@@ -89,11 +89,23 @@ function pickReview(value: unknown): PullRequestState | null {
   return { approval, ci, conflict };
 }
 
+/** `assignees` の文字列の配列。013 より前の控えの `assignee`(1人か null)も読む。形が違えば null */
+function pickAssignees(value: Record<string, unknown>): string[] | null {
+  const list = value["assignees"];
+  if (Array.isArray(list)) {
+    return list.every((item) => typeof item === "string") ? cleanAssignees(list) : null;
+  }
+  const single = value["assignee"];
+  if (single === null || single === undefined) return [];
+  return typeof single === "string" ? cleanAssignees([single]) : null;
+}
+
 /** 知っている項目だけを取り出す。形が違えば null。トークンなどの知らない項目は持ち越さない */
 function pickTask(value: unknown): Task | null {
   if (!isRecord(value)) return null;
   if (!isTaskKind(value["kind"])) throw new CacheShapeError();
-  const { id, kind, service, title, status, closed, assignee, start, due, url, updatedAt } = value;
+  const { id, kind, service, title, status, closed, start, due, url, updatedAt } = value;
+  const assignees = pickAssignees(value);
   if (
     typeof id !== "string" ||
     !isTaskKind(kind) ||
@@ -101,7 +113,7 @@ function pickTask(value: unknown): Task | null {
     typeof title !== "string" ||
     typeof status !== "string" ||
     typeof closed !== "boolean" ||
-    !nullableString(assignee) ||
+    assignees === null ||
     !nullableString(start) ||
     !nullableString(due) ||
     typeof url !== "string" ||
@@ -120,7 +132,7 @@ function pickTask(value: unknown): Task | null {
     title,
     status,
     closed,
-    assignee,
+    assignees,
     start,
     due,
     closedAt: pickClosedAt(value["closedAt"], kind, closed),

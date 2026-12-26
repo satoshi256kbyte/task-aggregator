@@ -65,7 +65,7 @@ describe("Backlog の呼び方(docs/外部API.md)", () => {
       title: "課題 1",
       status: "未対応",
       closed: false,
-      assignee: "山田",
+      assignees: ["山田"],
       start: "2026-12-01",
       due: "2026-12-20",
       url: "https://example.backlog.com/view/PROJ_A-1",
@@ -74,7 +74,7 @@ describe("Backlog の呼び方(docs/外部API.md)", () => {
       commentRefs: [],
       review: null,
     });
-    expect(tasks[1]).toMatchObject({ closed: true, status: "完了", assignee: null });
+    expect(tasks[1]).toMatchObject({ closed: true, status: "完了", assignees: [] });
   });
 
   it("前回の時刻があれば、その日付を updatedSince に付ける", async () => {

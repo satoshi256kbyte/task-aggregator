@@ -43,7 +43,7 @@ function toTask(raw: unknown, host: string): Task | null {
     title,
     status,
     closed: statusId === CLOSED_STATUS_ID,
-    assignee: textAt(raw, "assignee", "name"),
+    assignees: [textAt(raw, "assignee", "name")],
     start: text(raw["startDate"]),
     due: text(raw["dueDate"]),
     // 課題の応答に完了日の項目がなく、履歴の呼び出しも増やさない(docs/外部API.md)

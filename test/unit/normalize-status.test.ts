@@ -47,7 +47,7 @@ describe("normalizeTask の closedAt(FR-006)", () => {
     title: "t",
     status: "closed",
     closed: true,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     closedAt: "2026-12-10T23:30:00Z",

@@ -31,7 +31,7 @@ export const taskArb: fc.Arbitrary<Task> = fc.record({
   title: fc.string({ maxLength: 20 }),
   status: fc.string({ maxLength: 10 }),
   closed: fc.boolean(),
-  assignee: fc.option(fc.string({ maxLength: 10 }), { nil: null }),
+  assignees: fc.uniqueArray(fc.string({ minLength: 1, maxLength: 10 }), { maxLength: 3 }),
   start: fc.option(dateArb, { nil: null }),
   due: fc.option(dateArb, { nil: null }),
   closedAt: fc.constant(null),

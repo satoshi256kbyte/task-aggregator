@@ -123,7 +123,7 @@ describe("GitHub Projects の呼び方(docs/外部API.md)", () => {
       title: "課題 1",
       status: "open",
       closed: false,
-      assignee: "taro",
+      assignees: ["taro"],
       start: "2026-12-01",
       due: "2026-12-20",
       url: "https://github.com/acme/app/issues/1",
@@ -135,7 +135,7 @@ describe("GitHub Projects の呼び方(docs/外部API.md)", () => {
     expect(tasks[1]).toMatchObject({
       closed: true,
       status: "closed",
-      assignee: null,
+      assignees: [],
       start: null,
       due: null,
     });
@@ -451,5 +451,31 @@ describe("GitHub Projects の完了日(FR-006)", () => {
     server.use(http.post(GRAPHQL, () => reply("organization", [pull], null)));
     const { tasks } = await fetchGithubProjects(org, TOKEN, { since: null });
     expect(tasks.map((t) => t.closedAt)).toEqual([null]);
+  });
+});
+
+describe("GitHub Projects の複数の担当者(設計 PR #87)", () => {
+  it("assignees を20人まで頼み、全員を取る", async () => {
+    let query = "";
+    server.use(
+      http.post(GRAPHQL, async ({ request }) => {
+        query = ((await request.json()) as Body).query;
+        return reply(
+          "organization",
+          [
+            node(1, {
+              content: {
+                ...node(1).content,
+                assignees: { nodes: [{ login: "b" }, { login: "a" }] },
+              },
+            }),
+          ],
+          null,
+        );
+      }),
+    );
+    const { tasks } = await fetchGithubProjects(org, TOKEN, { since: null });
+    expect(query).toContain("assignees(first: 20)");
+    expect(tasks.map((t: Task) => t.assignees)).toEqual([["b", "a"]]);
   });
 });

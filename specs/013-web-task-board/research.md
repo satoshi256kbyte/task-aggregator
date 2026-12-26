@@ -62,7 +62,8 @@
 - Decision: 共通のタスクの `assignee` を `assignees`(配列)にする。Backlog は担当者が1人なので、1つの配列にする。
   GitHub と GitLab は、取れた担当者をすべて入れる(上限は docs のとおり 20)。`task_assignees` に、並びの順(`position`)で書く。
 - Rationale: 設計 PR #87。名寄せは担当者ごとに行い、一覧の担当の列は、名寄せした名前を読点でつないで出す。
-- Consequence: 拡張機能の画面と MCP も `assignees` を読むように直す(型が変わるため)。拡張機能の見た目は、先頭の1人のまま。
+- Consequence: 拡張機能の画面も `assignees` を読むように直す(型が変わるため)。拡張機能の一覧も、名寄せした名前を読点でつないで出す。
+  拡張機能の控え(`cache.json`)は、前の形の `assignee` も読み、1人の配列にする。
 
 ## R8 日付の範囲
 

@@ -17,7 +17,7 @@ function issue(iid: number, over: Record<string, unknown> = {}) {
     iid,
     title: `課題 ${String(iid)}`,
     state: "opened",
-    assignee: { username: "hanako" },
+    assignees: [{ username: "hanako" }],
     due_date: "2026-12-20",
     web_url: `https://gitlab.com/group/sub/project/-/issues/${String(iid)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -47,10 +47,7 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
   it("課題を共通のタスクに変える", async () => {
     server.use(
       http.get(BASE, () =>
-        HttpResponse.json([
-          issue(1),
-          issue(2, { state: "closed", assignee: null, due_date: null }),
-        ]),
+        HttpResponse.json([issue(1), issue(2, { state: "closed", assignees: [], due_date: null })]),
       ),
     );
     const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
@@ -62,7 +59,7 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
       title: "課題 1",
       status: "opened",
       closed: false,
-      assignee: "hanako",
+      assignees: ["hanako"],
       start: null,
       due: "2026-12-20",
       url: "https://gitlab.com/group/sub/project/-/issues/1",
@@ -71,7 +68,7 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
       commentRefs: [],
       review: null,
     });
-    expect(tasks[1]).toMatchObject({ closed: true, assignee: null, due: null });
+    expect(tasks[1]).toMatchObject({ closed: true, assignees: [], due: null });
   });
 
   it("前回の時刻を updated_after に付ける", async () => {
@@ -185,7 +182,7 @@ function mr(iid: number, over: Record<string, unknown> = {}) {
     title: `MR ${String(iid)}`,
     state: "opened",
     draft: false,
-    assignee: { username: "hanako" },
+    assignees: [{ username: "hanako" }],
     due_date: "2026-12-20",
     web_url: `https://gitlab.com/group/sub/project/-/merge_requests/${String(iid)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -231,7 +228,7 @@ describe("GitLab のマージリクエスト(FR-002、FR-003、FR-005、FR-006�
       title: "MR 2",
       status: "opened",
       closed: false,
-      assignee: "hanako",
+      assignees: ["hanako"],
       start: null,
       due: null,
       url: "https://gitlab.com/group/sub/project/-/merge_requests/2",
@@ -471,5 +468,32 @@ describe("GitLab の完了日(FR-006)", () => {
     );
     const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
     expect(tasks.map((t) => t.closedAt)).toEqual([null]);
+  });
+});
+
+describe("GitLab の複数の担当者(設計 PR #87)", () => {
+  it("課題とマージリクエストの assignees の全員を取る", async () => {
+    server.use(
+      http.get(BASE, () =>
+        HttpResponse.json([issue(1, { assignees: [{ username: "b" }, { username: "a" }] })]),
+      ),
+      http.get(MR_URL, () =>
+        HttpResponse.json([
+          {
+            iid: 7,
+            title: "MR",
+            state: "opened",
+            assignees: [{ username: "c" }, { username: "d" }],
+            web_url: "https://gitlab.com/group/sub/project/-/merge_requests/7",
+            updated_at: "2026-12-10T05:00:00Z",
+          },
+        ]),
+      ),
+    );
+    const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
+    expect(tasks.map((t) => [t.kind, t.assignees])).toEqual([
+      ["issue", ["b", "a"]],
+      ["merge_request", ["c", "d"]],
+    ]);
   });
 });

@@ -11,7 +11,7 @@ import {
   type CallMeter,
   type HttpContext,
 } from "./http";
-import { addRefs, expectArray, isRecord, restResume, text, textAt } from "./json";
+import { addRefs, expectArray, isRecord, restResume, text, textAt, textsAt } from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
 const PER_PAGE = 100;
@@ -75,7 +75,7 @@ function toTask(raw: unknown, source: ResolvedSource): Task | null {
     title,
     status,
     closed,
-    assignee: textAt(raw, "assignee", "login"),
+    assignees: textsAt(raw, "assignees", "login"),
     start: null,
     due: textAt(raw, "milestone", "due_on"),
     closedAt: text(raw["closed_at"]),

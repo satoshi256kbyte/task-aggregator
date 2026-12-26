@@ -28,7 +28,7 @@ function task(id: string, url: string): Task {
     title: "課題",
     status: "open",
     closed: false,
-    assignee: null,
+    assignees: [],
     start: null,
     due: null,
     url,

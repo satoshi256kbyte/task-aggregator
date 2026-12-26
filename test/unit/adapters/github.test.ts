@@ -13,7 +13,7 @@ function issue(n: number, over: Record<string, unknown> = {}) {
     number: n,
     title: `課題 ${String(n)}`,
     state: "open",
-    assignee: { login: "taro" },
+    assignees: [{ login: "taro" }],
     milestone: { due_on: "2026-12-20T00:00:00Z" },
     html_url: `https://github.com/org/repo/issues/${String(n)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -48,7 +48,7 @@ describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
         HttpResponse.json([
           issue(1),
           issue(2, { pull_request: {}, title: "PR" }),
-          issue(3, { state: "closed", assignee: null, milestone: null }),
+          issue(3, { state: "closed", assignees: [], milestone: null }),
         ]),
       ),
     );
@@ -62,7 +62,7 @@ describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
       title: "課題 1",
       status: "open",
       closed: false,
-      assignee: "taro",
+      assignees: ["taro"],
       start: null,
       due: "2026-12-20",
       url: "https://github.com/org/repo/issues/1",
@@ -72,7 +72,7 @@ describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
       review: null,
     });
     expect(tasks[1]).toMatchObject({ kind: "pull_request", title: "PR" });
-    expect(tasks[2]).toMatchObject({ closed: true, assignee: null, due: null, status: "closed" });
+    expect(tasks[2]).toMatchObject({ closed: true, assignees: [], due: null, status: "closed" });
   });
 
   it.each([
@@ -360,5 +360,20 @@ describe("GitHub(リポジトリ)の完了日(FR-006)", () => {
       null,
     ]);
     expect(calls).toBe(1);
+  });
+});
+
+describe("GitHub(リポジトリ)の複数の担当者(設計 PR #87)", () => {
+  it("assignees の全員を、元の並びで取る。担当者がいなければ空", async () => {
+    server.use(
+      http.get(ISSUES, () =>
+        HttpResponse.json([
+          issue(1, { assignees: [{ login: "b" }, { login: "a" }] }),
+          issue(2, { assignees: null }),
+        ]),
+      ),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null });
+    expect(tasks.map((t) => t.assignees)).toEqual([["b", "a"], []]);
   });
 });

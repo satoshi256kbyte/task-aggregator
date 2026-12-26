@@ -19,7 +19,7 @@ const viewArb: fc.Arbitrary<TaskView> = fc.record({
   updatedAt: fc.constant("2026-12-01T00:00:00Z"),
   sourceKey: fc.constant("github:github.com/o/r"),
   sourceLabel: fc.constant("o/r"),
-  assigneeName: fc.constant(null),
+  assigneeNames: fc.constant([]),
   assigneeTip: fc.constant(null),
   review: fc.option(reviewArb, { nil: null }),
 });
