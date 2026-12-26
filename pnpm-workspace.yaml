@@ -13,6 +13,9 @@ overrides:
   "katex@<0.18.2": "^0.18.2"
   "glob@<14.0.6": "^14.0.6"
   "minimatch@<11.0.8": "^11.0.8"
+  # @preact/preset-vite が間接に使う css-select 5 は、脆弱性のある domutils 3 と css-what 6 を引く。
+  # 修正版(domutils 4.1.0、css-what 8.1.0)を使う css-select 7 に上げる。画面のビルドの時だけ使う
+  "css-select@<7.0.0": "^7.0.0"
 
 minimumReleaseAgeExclude:
   - "@typescript-eslint/eslint-plugin@8.77.0"
