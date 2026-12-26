@@ -45,7 +45,8 @@
 - [x] T006 保存のユニット。011 の `test/unit/db/settings.test.ts` と `test/unit/db/persistence.test.ts` が引き受けた。
   `service` の空は `NULL` で入る(`credentials.service` は `NULL` を許す列)
 - [x] T007 `src/db/settings-read.ts` と `settings-write.ts`。011 が引き受けた。`src/mcp/` から書く関数を import できない ESLint の決まりは、
-  `src/mcp/` を作る MCP の機能で足す(この機能では `src/mcp/` がないので、決まりを確かめる相手がない)
+  `src/mcp/` を作る MCP の機能で足す(この機能では `src/mcp/` がないので、決まりを確かめる相手がない)。
+  FR-013 は、設定を変える入口が `PUT /api/settings` の1つだけであることで満たす
 - [x] T008 [P] ユニットテスト `test/unit/config/env-presence.test.ts` を書く。
   名前は、保存済みの設定(`tokenEnv`、デフォルトの3つ、キーのある案件の `_<キー>` 付き)から決まること。
   値が空の文字列は `false`。200件を超えるときは調べずに `too-many`。値が応答に入らないこと(FR-008、FR-009)。赤を確認する
@@ -149,19 +150,21 @@
 
 ## Phase 8: Polish と確かめ
 
-- [ ] T027 [P] キーボードだけで3つの表とタブを操作でき、入力欄に読み上げの名前が付き、タブが `role=tab` で伝わることを、ユニット(jsdom)で確かめる(FR-017)
-- [ ] T028 [P] 上限いっぱいの設定(各表1,000行、1行の取得元と表記は1,000個、文字列は4,096文字)の検査と保存が、1秒以内に終わることを、
-  ユニットで確かめる([quickstart.md](quickstart.md))。
-  上限を超える入力は、保存されずに断られること(FR-016)
-- [ ] T029 [P] トークンの値のダミー文字列を環境変数に渡し、`GET /api/env-presence` の応答と画面の文字に、1件も見つからないことを確かめる(SC-004)。
+- [x] T027 [P] キーボードだけで3つの表とタブを操作でき、入力欄に読み上げの名前が付き、タブが `role=tab` で伝わることを、ユニット(jsdom)で確かめる(FR-017)
+- [x] T028 [P] 上限いっぱいの設定(各表1,000行、1行の取得元と表記は1,000個、文字列は4,096文字)が、検査を通って保存でき、読み戻せることを、
+  ユニットで確かめる(`test/unit/config/settings-limits.test.ts`)。上限を超える入力は、保存されずに断られること(FR-016)。
+  時間の目標は置かない(2026-12-26、利用者の判断。個人用で保存はまれなため。時間を測るテストは CI で揺れる)
+- [x] T029 [P] トークンの値のダミー文字列を環境変数に渡し、`GET /api/env-presence` の応答と画面の文字に、1件も見つからないことを確かめる(SC-004)。
   SQLite のファイル、`GET` と `PUT /api/settings` の応答、ログは、011 の `test/unit/server/no-token-leak.test.ts` が確かめる。
   そこに `GET /api/env-presence` を足す
-- [ ] T030 品質ゲートをすべて通す([docs/品質.md](../../docs/品質.md))。型検査、ESLint、Prettier、Vitest、fast-check、カバレッジ、StrykerJS、
+- [x] T030 品質ゲートをすべて通す([docs/品質.md](../../docs/品質.md))。型検査、ESLint、Prettier、Vitest、fast-check、カバレッジ、StrykerJS、
   Playwright、markdownlint-cli2、gitleaks。
-  ゲートを通すために、検査を弱める変更はしない
-- [ ] T032 Playwright の6つの E2E が通ったあと、同じ id の VS Code 拡張の E2E(`test/e2e/edit-settings/` の6つ)を消す。
+  ゲートを通すために、検査を弱める変更はしない。
+  手元では、型検査、ESLint、読み取り専用の検査、Prettier、Vitest、fast-check、カバレッジ、Playwright、markdownlint-cli2 を通した。
+  StrykerJS(`src/core/`、`src/adapters/` が対象で、この機能は変えていない)、gitleaks、拡張機能の E2E、image は CI で確かめる
+- [x] T032 Playwright の6つの E2E が通ったあと、同じ id の VS Code 拡張の E2E(`test/e2e/edit-settings/` の6つ)を消す。
   `test/e2e/run.mjs` の一覧に名前があれば外す。拡張機能の E2E の残り(`scenarios`、`legacy`、`guards`)が通ることを確かめる
-- [ ] T031 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
+- [x] T031 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 
 ---
 

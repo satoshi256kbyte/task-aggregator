@@ -205,6 +205,25 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
             onClick={() => {
               setTab(t.id);
             }}
+            onKeyDown={(e) => {
+              // 左右の矢印、Home、End で、タブを移る(WAI-ARIA のタブの決まり)
+              const index = TABS.findIndex((x) => x.id === t.id);
+              const to =
+                e.key === "ArrowRight"
+                  ? (index + 1) % TABS.length
+                  : e.key === "ArrowLeft"
+                    ? (index - 1 + TABS.length) % TABS.length
+                    : e.key === "Home"
+                      ? 0
+                      : e.key === "End"
+                        ? TABS.length - 1
+                        : -1;
+              const next = TABS[to];
+              if (next === undefined) return;
+              e.preventDefault();
+              setTab(next.id);
+              document.getElementById(`tab-${next.id}`)?.focus();
+            }}
           >
             {t.label}
           </button>
