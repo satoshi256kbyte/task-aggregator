@@ -93,10 +93,10 @@
 
 **Independent Test**: quickstart の「割り当てと「ある」」「「ない」」「値が出ない」。
 
-- [ ] T017 [P] [US2] E2E `test/e2e-web/edit-settings/assign-a-token-in-settings.spec.ts` を書く。
+- [x] T017 [P] [US2] E2E `test/e2e-web/edit-settings/assign-a-token-in-settings.spec.ts` を書く。
   `playwright.config.ts` の `webServer` に渡したダミーの環境変数の名前では「ある」、渡していない名前では「ない」。
   入れている途中の名前は「保存すると分かります」。トークンの値が、設定の保存先、画面、API の応答、ログのどこにも出ない(FR-003、FR-008、SC-004)。赤を確認する
-- [ ] T018 [US2] `src/web/settings/CredentialsTable.tsx` を実装する。URL の頭、サービス(空でもよい)、環境変数の名前、「ある」「ない」。
+- [x] T018 [US2] `src/web/settings/CredentialsTable.tsx` を実装する。URL の頭、サービス(空でもよい)、環境変数の名前、「ある」「ない」。
   `GET /api/env-presence` を保存のあとと読み込みのあとに呼ぶ。キーのある案件の `_<キー>` 付きの名前は、行の下に並べる。
   新しい名前を足したときは、コンテナの起動し直しが要ることを1行出す(FR-009)。値を入れる欄は置かない(T017 を通す)
 

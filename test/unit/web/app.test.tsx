@@ -68,6 +68,7 @@ describe("設定の画面への経路", () => {
     const api = {
       load: () => Promise.resolve(empty),
       save: () => Promise.resolve({ kind: "failed" as const }),
+      presence: () => Promise.resolve(null),
     };
     await act(() => {
       render(

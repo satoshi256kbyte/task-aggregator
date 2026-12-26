@@ -1,6 +1,7 @@
 // 設定の画面とサーバーのやり取り(docs/画面構成.md「HTTP API」)。下書きはサーバーに渡さない。保存の時だけ送る。
 import type {
   ConflictResponse,
+  EnvPresenceResponse,
   SettingsDocument,
   SettingsResponse,
   ValidationIssue,
@@ -15,6 +16,8 @@ export type SaveOutcome =
 export interface SettingsApi {
   load: () => Promise<SettingsResponse>;
   save: (revision: number, settings: SettingsDocument) => Promise<SaveOutcome>;
+  /** 保存済みの設定にある環境変数の名前ごとの「ある」「ない」。読めなければ null */
+  presence: () => Promise<EnvPresenceResponse | null>;
 }
 
 export const httpSettingsApi: SettingsApi = {
@@ -45,5 +48,13 @@ export const httpSettingsApi: SettingsApi = {
       };
     }
     return { kind: "failed" };
+  },
+  async presence() {
+    try {
+      const res = await fetch("/api/env-presence");
+      return res.ok ? ((await res.json()) as EnvPresenceResponse) : null;
+    } catch {
+      return null;
+    }
   },
 };

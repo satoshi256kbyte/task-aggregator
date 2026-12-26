@@ -21,6 +21,7 @@ function fakeApi(
   const saves: { revision: number; settings: SettingsDocument }[] = [];
   const api: SettingsApi = {
     load: () => Promise.resolve(initial),
+    presence: () => Promise.resolve(null),
     save: (revision, settings) => {
       saves.push({ revision, settings });
       return Promise.resolve(

@@ -4,6 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_PRESENT_TOKEN_NAME, E2E_PRESENT_TOKEN_VALUE } from "./test/e2e-web/env";
 
 const port = 18080;
 const dataDir = mkdtempSync(join(tmpdir(), "tmt-e2e-web-"));
@@ -40,6 +41,7 @@ export default defineConfig({
       PORT: String(port),
       BIND_HOST: "127.0.0.1",
       TASK_DB_PATH: join(dataDir, "app.db"),
+      [E2E_PRESENT_TOKEN_NAME]: E2E_PRESENT_TOKEN_VALUE,
     },
     reuseExistingServer: false,
     timeout: 30_000,

@@ -1,9 +1,10 @@
 // 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
 import { useEffect, useState } from "preact/hooks";
-import type { SettingsResponse } from "../../core/messages";
+import type { EnvPresenceResponse, SettingsResponse } from "../../core/messages";
 import type { SettingsDraft } from "../../core/settings-messages";
 import { httpSettingsApi } from "./api";
 import type { SettingsApi } from "./api";
+import { CredentialsTable } from "./CredentialsTable";
 import { fromDraft, isDirty, toDraft } from "./draft";
 import { ProjectsTable } from "./ProjectsTable";
 
@@ -32,11 +33,14 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   const [tab, setTab] = useState<Tab>("projects");
   const [banner, setBanner] = useState<string>("");
   const [saving, setSaving] = useState(false);
+  const [presence, setPresence] = useState<EnvPresenceResponse | null>(null);
 
   const apply = (settings: SettingsResponse) => {
     const next = toDraft(settings);
     setLoaded({ state: "ready", revision: settings.revision, saved: next });
     setDraft(next);
+    // 「ある」「ない」は、読み込んだあとと保存したあとに、保存済みの設定の名前で調べ直す
+    void api.presence().then(setPresence);
   };
 
   useEffect(() => {
@@ -134,7 +138,19 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
             }}
           />
         )}
-        {tab !== "projects" && <p>この表は、まだ用意していません。</p>}
+        {tab === "credentials" && (
+          <CredentialsTable
+            rows={draft.credentials}
+            savedKeys={[
+              ...new Set(loaded.saved.projects.map((p) => p.key).filter((k) => k !== "")),
+            ]}
+            presence={presence}
+            onChange={(credentials) => {
+              setDraft({ ...draft, credentials });
+            }}
+          />
+        )}
+        {tab === "members" && <p>この表は、まだ用意していません。</p>}
       </div>
     </section>
   );
