@@ -38,6 +38,7 @@ export function makeApp(
     write: (line) => lines.push(line),
   });
   const app = createApp({
+    env: options.env ?? {},
     db,
     webRoot,
     logger,

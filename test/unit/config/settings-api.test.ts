@@ -113,12 +113,12 @@ describe("checkSettings", () => {
     );
   });
 
-  it("行が上限を超えたら too-many", () => {
+  it("行が上限を超えたら shape(既存の IssueKind の名前)", () => {
     const many = Array.from({ length: 1001 }, (_, i) => ({
       name: `m${String(i)}`,
       accounts: ["a"],
     }));
-    expect(errors({ ...valid, members: many })).toEqual([{ path: "", code: "too-many" }]);
+    expect(errors({ ...valid, members: many })).toEqual([{ path: "", code: "shape" }]);
   });
 
   it("結果に、入力した文字列を入れない", () => {

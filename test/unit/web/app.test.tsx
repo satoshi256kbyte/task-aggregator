@@ -42,7 +42,7 @@ describe("画面の枠", () => {
         projects: [{ name: evil, sources: ["https://github.com/o/r"] }],
       }),
     );
-    const items = [...root.querySelectorAll("nav li")].map((li) => li.textContent);
+    const items = [...root.querySelectorAll("nav .project-list li")].map((li) => li.textContent);
     expect(items).toEqual([evil]);
     expect(root.querySelector("img")).toBeNull();
   });
@@ -58,5 +58,29 @@ describe("画面の枠", () => {
     expect(root.querySelector("nav [role='alert']")?.textContent).toContain(
       "設定を読めませんでした",
     );
+  });
+});
+
+describe("設定の画面への経路", () => {
+  it("ナビゲーションに設定へのリンクがあり、/settings では設定の画面が出る", async () => {
+    host = document.createElement("div");
+    document.body.append(host);
+    const api = {
+      load: () => Promise.resolve(empty),
+      save: () => Promise.resolve({ kind: "failed" as const }),
+      presence: () => Promise.resolve(null),
+    };
+    await act(() => {
+      render(
+        <App path="/settings" fetchSettings={() => Promise.resolve(empty)} settingsApi={api} />,
+        host as HTMLElement,
+      );
+    });
+    await act(() => Promise.resolve());
+    const root = host;
+    expect(root.querySelector("nav a[href='/settings']")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(root.querySelector("main h2")?.textContent).toBe("設定");
   });
 });

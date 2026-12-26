@@ -2,14 +2,17 @@
 import { useEffect, useState } from "preact/hooks";
 import type { SettingsResponse } from "../core/messages";
 import { NotFound } from "./NotFound";
+import type { SettingsApi } from "./settings/api";
+import { SettingsPage } from "./settings/SettingsPage";
 
 type Loaded =
   { state: "loading" } | { state: "error" } | { state: "ready"; projectNames: string[] };
 
 export interface AppProps {
-  /** 開いている経路。`/` だけが画面の枠で、それ以外は「見つかりません」 */
+  /** 開いている経路。`/` は課題の画面、`/settings` は設定の画面、それ以外は「見つかりません」 */
   path: string;
   fetchSettings?: () => Promise<SettingsResponse>;
+  settingsApi?: SettingsApi;
 }
 
 async function defaultFetchSettings(): Promise<SettingsResponse> {
@@ -18,7 +21,7 @@ async function defaultFetchSettings(): Promise<SettingsResponse> {
   return (await res.json()) as SettingsResponse;
 }
 
-export function App({ path, fetchSettings = defaultFetchSettings }: AppProps) {
+export function App({ path, fetchSettings = defaultFetchSettings, settingsApi }: AppProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
 
   useEffect(() => {
@@ -41,6 +44,18 @@ export function App({ path, fetchSettings = defaultFetchSettings }: AppProps) {
     <div class="layout">
       <nav aria-label="案件の一覧">
         <h1>Task Aggregator</h1>
+        <ul class="nav-links">
+          <li>
+            <a href="/" aria-current={path === "/" ? "page" : undefined}>
+              課題
+            </a>
+          </li>
+          <li>
+            <a href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
+              設定
+            </a>
+          </li>
+        </ul>
         <h2>案件</h2>
         {loaded.state === "loading" && <p>読み込んでいます。</p>}
         {loaded.state === "error" && <p role="alert">設定を読めませんでした。</p>}
@@ -48,7 +63,7 @@ export function App({ path, fetchSettings = defaultFetchSettings }: AppProps) {
           <p>案件がまだありません。</p>
         )}
         {loaded.state === "ready" && loaded.projectNames.length > 0 && (
-          <ul>
+          <ul class="project-list">
             {loaded.projectNames.map((name, index) => (
               <li key={index}>{name}</li>
             ))}
@@ -56,7 +71,14 @@ export function App({ path, fetchSettings = defaultFetchSettings }: AppProps) {
         )}
       </nav>
       <main>
-        {path === "/" ? (
+        {path === "/settings" ? (
+          <SettingsPage
+            {...(settingsApi === undefined ? {} : { api: settingsApi })}
+            onSaved={(settings) => {
+              setLoaded({ state: "ready", projectNames: settings.projects.map((p) => p.name) });
+            }}
+          />
+        ) : path === "/" ? (
           <section aria-labelledby="board-title">
             <h2 id="board-title">課題</h2>
             <p>案件を選ぶと、課題がここに出ます。</p>

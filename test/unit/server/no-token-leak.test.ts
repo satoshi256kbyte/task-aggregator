@@ -32,6 +32,7 @@ describe("トークンの値の行き先", () => {
       ),
     );
     await take(await t.app.request(`${BASE}/api/settings`));
+    await take(await t.app.request(`${BASE}/api/env-presence`));
     await take(await t.app.request(`${BASE}/api/settings`, json({ revision: 5, projects: 1 })));
     t.db.pragma("wal_checkpoint(TRUNCATE)");
 

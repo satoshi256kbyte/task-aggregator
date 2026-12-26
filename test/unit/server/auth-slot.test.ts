@@ -21,8 +21,9 @@ describe("認証スロット", () => {
       t.app.request(`${BASE}/api/settings`),
       t.app.request(`${BASE}/api/settings`, json(body)),
       t.app.request(`${BASE}/api/unknown`),
+      t.app.request(`${BASE}/api/env-presence`),
     ]);
-    expect(results.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 401]);
+    expect(results.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 401, 401]);
     expect((await t.app.request(`${BASE}/healthz`)).status).toBe(200);
   });
 
