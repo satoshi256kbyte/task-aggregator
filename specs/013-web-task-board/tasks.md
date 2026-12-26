@@ -168,8 +168,8 @@
 - [x] T029 [P] コンテナを作り直しても控えが残ることを、CI の `image` ジョブで確かめる(設定に加えて、控えの行が残ること)
 - [x] T030 Playwright の E2E のうち、拡張機能から移した16が通ったあと、同じ id の拡張機能の E2E(`test/e2e/` の16ファイル)を消し、`test/e2e/run.mjs` の一覧
   (`legacy`、`csv` の回など)から外す。拡張機能の E2E の残りが通ること
-- [ ] T031 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
-- [ ] T032 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
+- [x] T031 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
+- [x] T032 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 
 ---
 
@@ -234,3 +234,20 @@
 - Critical はない。constitution との食い違いはない。原則 III は、裏で進めても `POST` を押したときだけ始まるので合う。
 - FR-001〜FR-018 は、すべて作業に結び付いている。28シナリオに E2E が1つずつある。
 - Design Feedback の7行は、設計 PR #82、#83、#84、#87、#88、#89、#90 が引き受ける(どれも pr-open)。
+
+## Analyze(2026-12-27、実装のあと。T032)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Medium | `docs/品質.md` は、偽の GitHub と GitLab を「compose のサービスとして立てる」と書くが、Web の E2E は、テストごとに Node のプロセスの中で立てている(011 から E2E はコンテナでなく `node dist/server.mjs` で動かす) | docs は書き換えない。設計の PR で `docs/品質.md` を実際の立て方に合わせるかを、人に聞く |
+| Low | contracts の `POST /api/refresh` に、形の違う本文の 422 がなかった | contracts に書いた(コードとテストのとおり) |
+| Low | plan の構成に、`sync-runner.ts`、`open-url.ts`、`refetch-position.ts`、`Problems.tsx` がなかった | plan に足した |
+| Low | T045 の失敗の作り方を、権限を与えない文脈から、`writeText` が断るスクリプトに変えた | tasks に理由とともに書いた |
+| Low | 画面の `fetch` の決まり(`eslint.readonly.config.js`)に、`/api/<経路>?` で始まるテンプレート文字列を足した | 呼べるのは同じサーバーの `/api` だけのまま。決まりの目的は変わらない |
+
+- Critical と High はない。constitution との食い違いはない。
+- FR-001〜FR-018 は、すべて作業とテストに結び付いている。28シナリオに Web の E2E が1つずつあり、011 と 012 を合わせて41本が通る。
+- このブランチは main から切ってあり、設計 PR #82、#83、#84、#87、#88、#89、#90 の docs はまだ入っていない。
+  コードは、それらの PR の docs のとおりに作った。PR がマージされたら、このブランチを main に追いつかせ、
+  `/speckit.analyze` をもう一度動かす(AGENTS.md)。
+- 拡張機能の E2E(VS Code を起動するもの)は、手元では動かしていない。CI の `e2e` ジョブで確かめる。

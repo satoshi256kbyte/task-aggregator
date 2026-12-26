@@ -110,10 +110,13 @@ src/
 │   ├── sync/              # 拡張機能から移す。refresh.ts、refetch.ts(VS Code に依存しない)
 │   ├── board.ts           # 設定と控えから状態を作る
 │   ├── refresh-job.ts     # 更新と全部取り直しを裏で進め、更新の様子を持つ
+│   ├── sync-runner.ts     # 更新と全部取り直しの1回分を組み、取得元ごとに保存する
 │   └── routes/board.ts    # GET /api/state、GET /api/refresh、POST /api/refresh、POST /api/refetch
 ├── core/
 │   ├── date-range.ts      # 日付の範囲の既定、ずらし、当てはまり
-│   └── task-links.ts      # [題名](URL) の組み立て
+│   ├── task-links.ts      # [題名](URL) の組み立て
+│   ├── open-url.ts        # 元の課題を開いてよい URL の検査(拡張機能から移す)
+│   └── refetch-position.ts # 全部取り直しの続きの位置の形
 ├── extension/             # sync を import するように直すだけ
 └── web/
     ├── App.tsx            # ナビゲーションを、案件、サービス、取得元の木にする
@@ -122,6 +125,7 @@ src/
         ├── TaskList.tsx   # 選択欄とリンクのコピー
         ├── DateRange.tsx
         ├── RefreshStatus.tsx  # 処理中の印と、描き直すかの確認
+        ├── Problems.tsx   # 取得元ごとの失敗と、取りきれていないことの行
         └── api.ts
 
 test/

@@ -9,6 +9,8 @@
   - 外へ通信しない。タスクに、条件を満たすときだけ `openUrl` を付ける。参照(`refs`、`commentRefs`)と元の担当の表記は返さない。
 - `POST /api/refresh`: 本文 `{ "project": <名前>, "service"?: <サービス>, "source"?: <キー> }`。見せている範囲の取得元の更新を裏で始め、
   202 と `RefreshStatus` を返す。知らない案件や取得元は 404。更新中なら 409(本文は空)。
+  JSON でない本文、`project` が文字列でない本文、`service` と `source` の両方がある本文は、
+  422(`{ "errors": [{ "path": <場所>, "code": "shape" }] }`)。
 - `POST /api/refetch`: 本文 `{}`。全部の案件の取得元の取り直しを裏で始め、202 と `RefreshStatus` を返す。更新中なら 409(本文は空)。
 - `GET /api/refresh`: 200 と `RefreshStatus`。控えを読まず、外へ通信しない。
 - 失敗は、終わったあとの `RefreshStatus` の `failed`(取得元のキーと理由の種類)と、`state` の取得元ごとの `error`(種類と HTTP の状態の番号だけ)で伝える。
