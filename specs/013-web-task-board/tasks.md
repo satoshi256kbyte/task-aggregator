@@ -148,9 +148,9 @@
 
 **Independent Test**: 1件と複数をコピーし、クリップボードの文字と、見えない課題とリンクのない課題が入らないことを確かめる。
 
-- [ ] T041 [P] [US5] ユニットテスト `test/unit/core/task-links.test.ts` とプロパティテスト `test/property/task-links.property.test.ts`。
+- [x] T041 [P] [US5] ユニットテスト `test/unit/core/task-links.test.ts` とプロパティテスト `test/property/task-links.property.test.ts`。
   どんな題名でも、逃がしたあとの文字が Markdown のリンクとして元の題名に戻る。改行は空白。並びは渡した順。`openUrl` のないものは飛ばして数える。赤を確認する
-- [ ] T042 [US5] `src/core/task-links.ts` を書く(T041 を通す。research R9)
+- [x] T042 [US5] `src/core/task-links.ts` を書く(T041 を通す。research R9)
 - [ ] T043 [P] [US5] jsdom のテスト `test/unit/web/board/copy-links.test.tsx`。行のコピー、選択欄、見えているものをすべて選ぶ、
   見えなくなったものが選択から外れる、`openUrl` のない行にコピーが出ない、`navigator.clipboard` がないときと失敗したときの知らせ、
   `role="status"` の知らせと読み上げ用の名前。赤を確認する
