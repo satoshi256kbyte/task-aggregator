@@ -70,10 +70,10 @@ Write "None" in a row when nothing changes.*
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/画面構成.md | 「HTTP API」の `GET /api/env-presence` と `GET /api/settings` | 同じ「ある」「ない」が2か所にある。`GET /api/env-presence` を、名前を受け取らず、保存済みの設定から名前を決めて返す入口と書く。`GET /api/settings` からは「環境変数の「ある」「ない」を添える」を外す。名前を受け取る形では、「画面から届いた名前は調べない」と食い違う | - | proposed |
-| docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | - | proposed |
-| docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | - | proposed |
-| docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | - | proposed |
+| docs/画面構成.md | 「HTTP API」の `GET /api/env-presence` と `GET /api/settings` | 同じ「ある」「ない」が2か所にある。`GET /api/env-presence` を、名前を受け取らず、保存済みの設定から名前を決めて返す入口と書く。`GET /api/settings` からは「環境変数の「ある」「ない」を添える」を外す。名前を受け取る形では、「画面から届いた名前は調べない」と食い違う | #74 | pr-open |
+| docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | #74 | pr-open |
+| docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | #74 | pr-open |
+| docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | #74 | pr-open |
 | constitution | None | None | - | - |
 
 ## Project Structure
