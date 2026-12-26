@@ -164,7 +164,7 @@ describe("POST /api/refresh(contracts/http.md、設計 PR #90)", () => {
   it("トークンの環境変数がない取得元は取りに行かず、足りない名前だけを伝える", async () => {
     let called = false;
     server.use(
-      http.get(/gitlab\.com/, () => {
+      http.get("https://gitlab.com/*", () => {
         called = true;
         return HttpResponse.json([]);
       }),

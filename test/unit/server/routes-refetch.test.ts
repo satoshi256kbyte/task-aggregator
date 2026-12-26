@@ -47,7 +47,7 @@ beforeEach(() => {
     0,
   );
   server.use(
-    http.get(/\/issues\/comments/, () => HttpResponse.json([])),
+    http.get("https://api.github.com/repos/org/:repo/issues/comments", () => HttpResponse.json([])),
     http.post("https://api.github.com/graphql", () =>
       HttpResponse.json({
         data: {
