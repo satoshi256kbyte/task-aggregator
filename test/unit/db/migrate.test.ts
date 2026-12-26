@@ -22,10 +22,22 @@ const tables = (db: ReturnType<typeof openDatabase>): string[] =>
     .map((r) => r.name)
     .sort();
 
+/** 仕組みを確かめるときは、0001 だけを使う。あとのマイグレーションが増えても、確かめる中身を変えないため */
+const initial = () => loadMigrations().slice(0, 1);
+const latest = () => Math.max(...loadMigrations().map((m) => m.version));
+
 describe("migrate", () => {
+  it("同梱のマイグレーションは、0001 から番号の抜けなく並ぶ", () => {
+    const versions = loadMigrations().map((m) => m.version);
+    expect(versions).toEqual(versions.map((_, i) => i + 1));
+    const db = openDatabase(join(dir, "app.db"));
+    expect(migrate(db, loadMigrations())).toEqual({ ok: true, applied: versions });
+    db.close();
+  });
+
   it("空の DB に 0001 を当て、schema_migrations に記録する", () => {
     const db = openDatabase(join(dir, "app.db"));
-    const result = migrate(db, loadMigrations());
+    const result = migrate(db, initial());
     expect(result).toEqual({ ok: true, applied: [1] });
     expect(tables(db)).toEqual(
       [
@@ -49,7 +61,9 @@ describe("migrate", () => {
     const db = openDatabase(join(dir, "app.db"));
     migrate(db, loadMigrations());
     expect(migrate(db, loadMigrations())).toEqual({ ok: true, applied: [] });
-    expect(db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()).toEqual({
+      n: loadMigrations().length,
+    });
     db.close();
   });
 
@@ -70,7 +84,7 @@ describe("migrate", () => {
     migrate(db, loadMigrations().slice(0, 1));
     db.prepare("INSERT INTO projects (id, position, name) VALUES (1, 0, '残る案件')").run();
     const next = { version: 2, name: "extra", sql: "CREATE TABLE extra (id INTEGER PRIMARY KEY);" };
-    expect(migrate(db, [...loadMigrations(), next])).toEqual({ ok: true, applied: [2] });
+    expect(migrate(db, [...initial(), next])).toEqual({ ok: true, applied: [2] });
     expect(db.prepare("SELECT name FROM projects").all()).toEqual([{ name: "残る案件" }]);
     db.close();
   });
@@ -88,7 +102,7 @@ describe("migrate", () => {
       ok: false,
       reason: "newer-schema",
       dbVersion: 99,
-      appVersion: 1,
+      appVersion: latest(),
     });
     db.close();
     expect(readFileSync(path).equals(before)).toBe(true);
@@ -101,7 +115,7 @@ describe("migrate", () => {
       name: "bad",
       sql: "CREATE TABLE half (id INTEGER); INSERT INTO no_such_table VALUES (1);",
     };
-    expect(() => migrate(db, [...loadMigrations(), bad])).toThrow();
+    expect(() => migrate(db, [...initial(), bad])).toThrow();
     expect(tables(db)).not.toContain("half");
     expect(db.prepare("SELECT version FROM schema_migrations").all()).toEqual([{ version: 1 }]);
     db.close();

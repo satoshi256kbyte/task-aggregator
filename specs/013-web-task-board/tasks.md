@@ -31,14 +31,14 @@
 - [x] T002 `src/extension/refresh.ts` と `refetch.ts` を、中身を変えずに `src/server/sync/` へ移す(`git mv`)。
   `src/extension/commands.ts` と、既存のユニットテストの import を直す。`pnpm run typecheck`、`pnpm run test`、`pnpm run build` が通ること
 - [x] T003 [P] 読み取り専用の検査(`eslint.readonly.config.js`)と、カバレッジの対象(`vitest.config.ts`)に、`src/server/sync/` が入っていることを確かめる
-- [ ] T004 [P] ユニットテスト `test/unit/db/cache.test.ts`(一時フォルダーの実 SQLite)。`0002` で控えのテーブルができる。
+- [x] T004 [P] ユニットテスト `test/unit/db/cache.test.ts`(一時フォルダーの実 SQLite)。`0002` で控えのテーブルができる。
   `CacheFile` を保存して読み戻すと同じ(`review`、`refs`、`commentRefs`、`refetch` の続きと `seenIds` を含む)。
   取得元ごとに1つのトランザクションで、途中で失敗した取得元は前のまま、ほかの取得元は変わらない。
   使っていない取得元は消える(外部キーで、タスクと参照も消える)。担当者は `task_assignees` に並びのまま入り、読み戻すと同じ順。
   `task_tags` と `task_milestones` の表はあるが、この機能では書かない。トークンの値の列がない。赤を確認する
-- [ ] T005 `src/db/migrations/0002_cache.sql`、`src/db/cache-read.ts`、`src/db/cache-write.ts` を書く(T004 を通す。
+- [x] T005 `src/db/migrations/0002_cache.sql`、`src/db/cache-read.ts`、`src/db/cache-write.ts` を書く(T004 を通す。
   data-model.md、research R2)
-- [ ] T006 [P] プロパティテスト `test/property/cache-store.property.test.ts`。どんな `CacheFile` でも保存して読み戻すと同じ。
+- [x] T006 [P] プロパティテスト `test/property/cache-store.property.test.ts`。どんな `CacheFile` でも保存して読み戻すと同じ。
   同じ保存を2回しても同じ(docs/品質.md の「控えの保存」の2行)。T005 のあとに通す
 - [ ] T007 [P] ユニットテスト `test/unit/config/api-base.test.ts` と、アダプターの MSW のテストに、呼び先の上書きを足す。
   4つの環境変数の受け付ける形(`http://127.0.0.1`、`http://localhost`、`https://` だけ。末尾の `/` なし)。

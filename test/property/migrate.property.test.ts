@@ -8,12 +8,15 @@ import type { Migration } from "../../src/db/migrate";
 import { openDatabase } from "../../src/db/open";
 import type { Db } from "../../src/db/open";
 
+// 同梱のマイグレーションのあとに続く版で足す。同梱のものが増えても、番号が重ならないため
+const bundled = loadMigrations();
+const next = Math.max(...bundled.map((m) => m.version)) + 1;
 const extras: Migration[] = [
-  { version: 2, name: "a", sql: "CREATE TABLE a (id INTEGER PRIMARY KEY, v TEXT);" },
-  { version: 3, name: "b", sql: "ALTER TABLE a ADD COLUMN w TEXT;" },
-  { version: 4, name: "c", sql: "CREATE INDEX a_v ON a (v);" },
+  { version: next, name: "a", sql: "CREATE TABLE a (id INTEGER PRIMARY KEY, v TEXT);" },
+  { version: next + 1, name: "b", sql: "ALTER TABLE a ADD COLUMN w TEXT;" },
+  { version: next + 2, name: "c", sql: "CREATE INDEX a_v ON a (v);" },
 ];
-const all = [...loadMigrations(), ...extras];
+const all = [...bundled, ...extras];
 
 const schema = (db: Db): unknown =>
   db

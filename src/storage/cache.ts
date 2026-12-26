@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
 import { cleanAssignees, toDate } from "../core/normalize";
+import { isValidNext } from "../core/refetch-position";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
   CacheFile,
@@ -39,22 +40,8 @@ function isStringArray(value: unknown): value is string[] {
 const isTaskKind = (value: unknown): value is TaskKind =>
   value === "issue" || value === "pull_request" || value === "merge_request";
 
-/**
- * REST のページの番号。1 以上の整数を表す文字列だけ(FR-006)。
- * 1回に取るのは20ページまでだが、続きの位置は回を重ねると20を超えるので、上限は置かない(docs/データ構造.md)
- */
-const isPageNumber = (value: string): boolean => /^[1-9]\d*$/.test(value);
-
-/** GitHub Projects の取得元(GraphQL)。続きは endCursor で、空でない文字列 */
-const PROJECTS_KEY = /^(?:[A-Z0-9_]{1,32}@)?github:.+\/(?:orgs|users)\/[^/]+\/projects\/\d+$/;
-
 /** 控え全体を使わない外れ(FR-006、FR-011)。取得元や課題の1件だけを捨てる外れとは分ける */
 class CacheShapeError extends Error {}
-
-function isValidNext(sourceKey: string, next: string): boolean {
-  if (PROJECTS_KEY.test(sourceKey)) return next !== "";
-  return isPageNumber(next);
-}
 
 const nullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string";
