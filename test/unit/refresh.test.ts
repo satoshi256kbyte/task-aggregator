@@ -17,7 +17,7 @@ import {
   refreshSources,
   usageLines,
   type RefreshDeps,
-} from "../../src/extension/refresh";
+} from "../../src/server/sync/refresh";
 
 const TOKEN = "super-secret-token";
 const SECRET_URL = "https://example.backlog.com/api/v2/issues?apiKey=super-secret-token";

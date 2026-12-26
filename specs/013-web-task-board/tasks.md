@@ -20,7 +20,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 最新の main で、`pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm run test` が通ることを確かめる。実行時の依存は足さない
+- [x] T001 最新の main で、`pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm run test` が通ることを確かめる。実行時の依存は足さない
 
 ---
 
@@ -28,9 +28,9 @@
 
 **⚠ CRITICAL**: このフェーズが終わるまで、ストーリーの作業を始めない。
 
-- [ ] T002 `src/extension/refresh.ts` と `refetch.ts` を、中身を変えずに `src/server/sync/` へ移す(`git mv`)。
+- [x] T002 `src/extension/refresh.ts` と `refetch.ts` を、中身を変えずに `src/server/sync/` へ移す(`git mv`)。
   `src/extension/commands.ts` と、既存のユニットテストの import を直す。`pnpm run typecheck`、`pnpm run test`、`pnpm run build` が通ること
-- [ ] T003 [P] 読み取り専用の検査(`eslint.readonly.config.js`)と、カバレッジの対象(`vitest.config.ts`)に、`src/server/sync/` が入っていることを確かめる
+- [x] T003 [P] 読み取り専用の検査(`eslint.readonly.config.js`)と、カバレッジの対象(`vitest.config.ts`)に、`src/server/sync/` が入っていることを確かめる
 - [ ] T004 [P] ユニットテスト `test/unit/db/cache.test.ts`(一時フォルダーの実 SQLite)。`0002` で控えのテーブルができる。
   `CacheFile` を保存して読み戻すと同じ(`review`、`refs`、`commentRefs`、`refetch` の続きと `seenIds` を含む)。
   取得元ごとに1つのトランザクションで、途中で失敗した取得元は前のまま、ほかの取得元は変わらない。

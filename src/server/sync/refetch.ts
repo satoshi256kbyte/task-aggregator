@@ -1,6 +1,6 @@
 // 全部取り直しの流れ(docs/全体構成.md「全部取り直す」)。VS Code に依存しないので、ユニットテストで確かめる。
 // 更新と同じ流れで、前回の時刻を使わずに古い順に取る。取りきれなかった取得元は、続きの位置を控えに覚える。
-import { CallMeter } from "../adapters/http";
+import { CallMeter } from "../../adapters/http";
 import type { DestinationAnswers, RefreshDeps, SourceOutcome } from "./refresh";
 import {
   applyComments,
@@ -15,10 +15,10 @@ import {
   tokenFailure,
   withReviews,
 } from "./refresh";
-import type { ResolvedSource } from "../config/settings";
-import { createSourceError, describeSkippedRows, describeSourceError } from "../core/errors";
-import { mergeFull, NEVER_FETCHED } from "../core/merge";
-import type { CacheFile, RefetchProgress, SourceCache } from "../core/types";
+import type { ResolvedSource } from "../../config/settings";
+import { createSourceError, describeSkippedRows, describeSourceError } from "../../core/errors";
+import { mergeFull, NEVER_FETCHED } from "../../core/merge";
+import type { CacheFile, RefetchProgress, SourceCache } from "../../core/types";
 
 export type RefetchDeps = RefreshDeps;
 

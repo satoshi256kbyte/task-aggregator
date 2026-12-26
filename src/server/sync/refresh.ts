@@ -1,29 +1,29 @@
 // 更新の流れ(docs/全体構成.md「更新」)。VS Code に依存しないので、ユニットテストで確かめる。
 // 取得元を1つずつ順に呼び、結果を控えに反映する。失敗の文は種類から作り、URL と例外の文は持たない。
-import { CallMeter } from "../adapters/http";
+import { CallMeter } from "../../adapters/http";
 import type {
   CommentResult,
   CsvFetchResult,
   FetchOptions,
   FetchResult,
   ReviewResult,
-} from "../adapters/types";
-import type { TokenLookup } from "../config/env";
-import type { ResolvedSource } from "../config/settings";
+} from "../../adapters/types";
+import type { TokenLookup } from "../../config/env";
+import type { ResolvedSource } from "../../config/settings";
 import {
   declinedNote,
   destinationKey,
   destinationOf,
   isDisplayable,
   type Destination,
-} from "../core/destinations";
+} from "../../core/destinations";
 import {
   createSourceError,
   describeSkippedRows,
   describeSourceError,
   SourceFailure,
   type SourceError,
-} from "../core/errors";
+} from "../../core/errors";
 import {
   addCommentRefs,
   applyReviews,
@@ -31,10 +31,10 @@ import {
   forgetReviews,
   mergeDiff,
   NEVER_FETCHED,
-} from "../core/merge";
-import type { CommentStatus } from "../core/messages";
-import type { CacheFile, CallUsage, SourceCache, Task } from "../core/types";
-import { formatCsvUsageLine, formatUsageLine, maskSecrets } from "../core/usage-line";
+} from "../../core/merge";
+import type { CommentStatus } from "../../core/messages";
+import type { CacheFile, CallUsage, SourceCache, Task } from "../../core/types";
+import { formatCsvUsageLine, formatUsageLine, maskSecrets } from "../../core/usage-line";
 
 export interface RefreshDeps {
   fetchSource(source: ResolvedSource, token: string, options: FetchOptions): Promise<FetchResult>;
