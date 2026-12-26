@@ -79,7 +79,7 @@ Write "None" in a row when nothing changes.*
 | docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | #77 | merged |
 | docs/(製品の記述) | None | None | - | - |
 | docs/画面構成.md | HTTP API(設定の経路の応答) | 422 の `path` と `code` を既存の検査の形に、8 MiB を超える本文は空の 413 に。計画の後にマージされた設計 PR で、実装を合わせた | #76 | merged |
-| docs/セキュリティ.md | ネットワークの守り(断り方) | 403 と 415 の本文を空にする。#75 と #76 の食い違いを直す | (作成後に記入) | proposed |
+| docs/セキュリティ.md | ネットワークの守り(断り方) | 403 と 415 の本文を空にする。#75 と #76 の食い違いを直す | #80 | pr-open |
 | docs/ほか | プロダクト名 | イメージの名前を `task-aggregator` に。計画の後にマージされた設計 PR で、実装を合わせた | #78 | merged |
 | constitution | None | None | - | - |
 
