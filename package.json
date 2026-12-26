@@ -241,15 +241,22 @@
     "test:e2e": "tsc -p test/e2e/tsconfig.json && node test/e2e/run.mjs scenarios && node test/e2e/run.mjs legacy && node test/e2e/run.mjs guards && node test/e2e/run.mjs folders && node test/e2e/run.mjs untrusted && node test/e2e/run.mjs settings && node test/e2e/run.mjs csv",
     "build:extension": "esbuild src/extension/activate.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=dist/extension.js",
     "build:webview": "esbuild src/webview/main.ts --bundle --platform=browser --format=iife --target=es2023 --sourcemap --outfile=dist/webview.js && esbuild src/webview/settings.ts --bundle --platform=browser --format=iife --target=es2023 --sourcemap --outfile=dist/settings.js",
+    "build:server": "esbuild src/server/index.ts --bundle --platform=node --format=esm --target=node26 --external:better-sqlite3 --sourcemap --outfile=dist/server.mjs && rm -rf dist/migrations && cp -R src/db/migrations dist/migrations",
+    "build:web": "vite build",
+    "start": "node dist/server.mjs",
+    "test:e2e:web": "playwright test",
     "build": "pnpm run build:extension && pnpm run build:webview",
     "package": "pnpm run build && vsce package --no-dependencies --out task-multi-tracker.vsix"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@fast-check/vitest": "0.6.2",
+    "@playwright/test": "1.66.1",
+    "@preact/preset-vite": "2.10.6",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/typescript-checker": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/better-sqlite3": "9.6.0",
     "@types/mocha": "10.0.10",
     "@types/node": "26.6.12",
     "@types/vscode": "1.100.0",
@@ -265,10 +272,15 @@
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
     "vitest": "5.1.2",
     "vscode-extension-tester": "8.33.0"
   },
   "dependencies": {
-    "csv-parse": "7.0.3"
+    "@hono/node-server": "2.2.0",
+    "better-sqlite3": "13.2.0",
+    "csv-parse": "7.0.3",
+    "hono": "5.0.6",
+    "preact": "11.3.0"
   }
 }

@@ -26,3 +26,6 @@ minimumReleaseAgeExclude:
   - "@typescript-eslint/utils@8.77.0"
   - "@typescript-eslint/visitor-keys@8.77.0"
   - typescript-eslint@8.77.0
+  # hono 5.0.6 は、公開から1日たっていないため(2026-12-26 時点)。docs/技術スタック.md が 5.0.6 に固定している。
+  # 2026-12-28 以降は、この除外を消してよい。
+  - hono@5.0.6
