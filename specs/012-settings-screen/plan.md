@@ -37,7 +37,7 @@ StrykerJS は `src/core/` と `src/adapters/` が対象なので、この機能�
 
 **Constraints**: トークンの値を扱わない。保存と画面を開くことで外部へ取りに行かない。製品のコードにテスト用の分岐を入れない
 
-**Scale/Scope**: 要件 FR-001〜FR-016、シナリオ6つ(`edit-settings/*`)。011 の決まりは変えない
+**Scale/Scope**: 要件 FR-001〜FR-018、シナリオ6つ(`edit-settings/*`)。011 の決まりは変えない
 
 ## Constitution Check
 
@@ -64,7 +64,7 @@ StrykerJS は `src/core/` と `src/adapters/` が対象なので、この機能�
 *GATE: Every row must have a design PR before /speckit.tasks, and be merged before this feature's PR is merged.
 Write "None" in a row when nothing changes.*
 
-製品の記述(`docs/機能-設定の編集.md`)は、この機能では変えない。次の3行は、`docs/` の作り方の側で、決まりが足りないか重なっているところ。
+製品の記述(`docs/機能-設定の編集.md`)は、この機能では変えない。次の4行は、`docs/` の作り方の側で、決まりが足りないか重なっているところ。
 設計 PR は、main から切った `design/<中身>` のブランチで、この機能の PR と分けて出す。
 
 | Target | Section | Change | Design PR | Status |
@@ -72,6 +72,7 @@ Write "None" in a row when nothing changes.*
 | docs/画面構成.md | 「HTTP API」の `GET /api/env-presence` と `GET /api/settings` | 同じ「ある」「ない」が2か所にある。`GET /api/env-presence` を、名前を受け取らず、保存済みの設定から名前を決めて返す入口と書く。`GET /api/settings` からは「環境変数の「ある」「ない」を添える」を外す。名前を受け取る形では、「画面から届いた名前は調べない」と食い違う | - | proposed |
 | docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | - | proposed |
 | docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | - | proposed |
+| docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | - | proposed |
 | constitution | None | None | - | - |
 
 ## Project Structure
