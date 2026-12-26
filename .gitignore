@@ -7,3 +7,5 @@ reports/
 .vscode-test/
 test-resources/
 out/
+test-results/
+playwright-report/

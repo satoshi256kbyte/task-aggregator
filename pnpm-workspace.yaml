@@ -13,6 +13,9 @@ overrides:
   "katex@<0.18.2": "^0.18.2"
   "glob@<14.0.6": "^14.0.6"
   "minimatch@<11.0.8": "^11.0.8"
+  # @preact/preset-vite が間接に使う css-select 5 は、脆弱性のある domutils 3 と css-what 6 を引く。
+  # 修正版(domutils 4.1.0、css-what 8.1.0)を使う css-select 7 に上げる。画面のビルドの時だけ使う
+  "css-select@<7.0.0": "^7.0.0"
 
 minimumReleaseAgeExclude:
   - "@typescript-eslint/eslint-plugin@8.77.0"
@@ -26,3 +29,6 @@ minimumReleaseAgeExclude:
   - "@typescript-eslint/utils@8.77.0"
   - "@typescript-eslint/visitor-keys@8.77.0"
   - typescript-eslint@8.77.0
+  # hono 5.0.6 は、公開から1日たっていないため(2026-12-26 時点)。docs/技術スタック.md が 5.0.6 に固定している。
+  # 2026-12-28 以降は、この除外を消してよい。
+  - hono@5.0.6

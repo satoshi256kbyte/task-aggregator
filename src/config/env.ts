@@ -1,5 +1,7 @@
 // process.env を読む唯一の場所(constitution I、docs/セキュリティ.md)。
 // 他のモジュールは、ここから受け取ったトークンだけを使う。
+import { isIP } from "node:net";
+import { isAbsolute } from "node:path";
 import { defaultServiceForHostname, findCredentialRule } from "./settings";
 import type { CredentialRule, ResolvedSource } from "./settings";
 
@@ -58,4 +60,57 @@ export function hasValue(
 ): boolean {
   const value = env[name];
   return value !== undefined && value !== "";
+}
+
+export interface ServerEnv {
+  port: number;
+  bindHost: string;
+  dbPath: string;
+}
+
+export type ServerEnvResult =
+  | { ok: true; value: ServerEnv }
+  /** 不正だった環境変数の名前だけを持つ。値は持たない(トークンのように扱うため) */
+  | { ok: false; invalid: string[] };
+
+const HOSTNAME = /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/;
+
+/**
+ * コンテナの起動の設定を、環境変数から読む。空の文字列は、ないものとして既定を使う。
+ * 不正なものは、名前だけを返して値を返さない(docs/データ構造.md「環境変数」)。
+ */
+export function readServerEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ServerEnvResult {
+  const invalid: string[] = [];
+  const get = (name: string): string | undefined => {
+    const value = env[name];
+    return value === undefined || value === "" ? undefined : value;
+  };
+
+  let port = 8080;
+  const rawPort = get("PORT");
+  if (rawPort !== undefined) {
+    const parsed = /^[0-9]{1,5}$/.test(rawPort) ? Number(rawPort) : 0;
+    if (parsed >= 1 && parsed <= 65535) port = parsed;
+    else invalid.push("PORT");
+  }
+
+  let bindHost = "0.0.0.0";
+  const rawHost = get("BIND_HOST");
+  if (rawHost !== undefined) {
+    if (isIP(rawHost) !== 0 || HOSTNAME.test(rawHost)) bindHost = rawHost;
+    else invalid.push("BIND_HOST");
+  }
+
+  let dbPath = "/data/app.db";
+  const rawPath = get("TASK_DB_PATH");
+  if (rawPath !== undefined) {
+    if (isAbsolute(rawPath) && !rawPath.includes("\0")) dbPath = rawPath;
+    else invalid.push("TASK_DB_PATH");
+  }
+
+  return invalid.length > 0
+    ? { ok: false, invalid }
+    : { ok: true, value: { port, bindHost, dbPath } };
 }
