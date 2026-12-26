@@ -24,6 +24,8 @@ function view(
     sourceKey: `${service}:s`,
     sourceLabel: "s",
     assigneeNames: [],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     review: null,
   };

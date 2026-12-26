@@ -1,6 +1,6 @@
 // 課題の控えを SQLite から読み、進行の論理が使う `CacheFile` の形にする(docs/データ構造.md「控え(SQLite)」)。
 // 読むだけ。MCP からも使える。
-import { cleanAssignees, toDate } from "../core/normalize";
+import { cleanAssignees, cleanMilestones, cleanTags, toDate } from "../core/normalize";
 import { isValidNext } from "../core/refetch-position";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
@@ -107,6 +107,19 @@ function readSource(db: Db, source: SourceRow): SourceCache {
       .all(key) as { task_id: string; assignee: string }[],
   );
 
+  const tagRows = groupBy(
+    db
+      .prepare("SELECT task_id, tag FROM task_tags WHERE cache_key = ? ORDER BY rowid")
+      .all(key) as { task_id: string; tag: string }[],
+  );
+  const milestoneRows = groupBy(
+    db
+      .prepare(
+        "SELECT task_id, milestone FROM task_milestones WHERE cache_key = ? ORDER BY position, rowid",
+      )
+      .all(key) as { task_id: string; milestone: string }[],
+  );
+
   const seenIds: string[] = [];
   const tasks: Task[] = taskRows.map((row) => {
     if (!isTaskKind(row.kind) || !isService(row.service)) throw new SourceShapeError();
@@ -126,6 +139,8 @@ function readSource(db: Db, source: SourceRow): SourceCache {
       status: row.status,
       closed,
       assignees: cleanAssignees((assigneeRows.get(row.id) ?? []).map((r) => r.assignee)),
+      tags: cleanTags((tagRows.get(row.id) ?? []).map((r) => r.tag)),
+      milestones: cleanMilestones((milestoneRows.get(row.id) ?? []).map((r) => r.milestone)),
       start: row.start,
       due: row.due,
       closedAt: closedAtOf(row, row.kind, closed),

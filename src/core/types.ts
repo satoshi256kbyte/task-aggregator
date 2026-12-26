@@ -28,6 +28,10 @@ export interface Task {
   closed: boolean;
   /** 担当者の表記。GitHub と GitLab は複数、Backlog は1人。なければ空の配列 */
   assignees: string[];
+  /** タグ。GitHub と GitLab はラベル、Backlog はカテゴリー。なければ空の配列 */
+  tags: string[];
+  /** マイルストーンの名前。Backlog は複数、GitHub と GitLab は1つ。なければ空の配列 */
+  milestones: string[];
   /** YYYY-MM-DD か null */
   start: string | null;
   /** YYYY-MM-DD か null */

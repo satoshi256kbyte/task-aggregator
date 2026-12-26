@@ -26,9 +26,9 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 **⚠ CRITICAL**: このフェーズが終わるまで、ストーリーの作業を始めない。
 
-- [ ] T002 [P] `Task` に `tags` と `milestones` を足すテストを、`test/unit/core/`(そろえ方: 空を捨てる、重なりを1つ、50件と20件、1件100文字)と、
+- [x] T002 [P] `Task` に `tags` と `milestones` を足すテストを、`test/unit/core/`(そろえ方: 空を捨てる、重なりを1つ、50件と20件、1件100文字)と、
   3つのアダプターと Backlog の CSV のテストに足す(docs/外部API.md の項目。research R3)。赤を確認する
-- [ ] T003 `src/core/types.ts`、`normalize.ts`、`backlog-csv.ts`、`src/adapters/` を直す(T002 を通す)。GitHub Projects の query に
+- [x] T003 `src/core/types.ts`、`normalize.ts`、`backlog-csv.ts`、`src/adapters/` を直す(T002 を通す)。GitHub Projects の query に
   `labels(first: 50)` と `milestone { title }` を足す。拡張機能の `cache.json` は、ない項目を空の配列として読む。拡張機能のビルドとテストが通ること
 - [ ] T004 [P] ユニットテスト `test/unit/db/cache.test.ts` に、`tags` と `milestones` の保存と読み戻し(マイルストーンは並びのまま)を足す。
   `test/unit/db/migrate.test.ts` に、`0003` で控えが空になり設定は残ること、控えを作り直した版を `migrate` が返すことを足す。赤を確認する

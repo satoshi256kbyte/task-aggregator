@@ -29,6 +29,8 @@ function task(id: string, assignees: string[]): Task {
     status: "open",
     closed: false,
     assignees,
+    tags: [],
+    milestones: [],
     start: null,
     due: null,
     url: "https://github.com/o/r/issues/1",

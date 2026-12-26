@@ -29,6 +29,8 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
     sourceKey: "github:github.com/o/r",
     sourceLabel: "o/r",
     assigneeNames: [],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     openUrl: `https://github.com/o/r/issues/${id}`,
     ...over,

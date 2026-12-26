@@ -28,6 +28,12 @@ function writeSource(db: Db, key: string, source: SourceCache): void {
   const insertAssignee = db.prepare(
     "INSERT OR IGNORE INTO task_assignees (cache_key, task_id, position, assignee) VALUES (?, ?, ?, ?)",
   );
+  const insertTag = db.prepare(
+    "INSERT OR IGNORE INTO task_tags (cache_key, task_id, tag) VALUES (?, ?, ?)",
+  );
+  const insertMilestone = db.prepare(
+    "INSERT OR IGNORE INTO task_milestones (cache_key, task_id, position, milestone) VALUES (?, ?, ?, ?)",
+  );
   for (const task of source.tasks) {
     const review = task.review;
     insertTask.run(
@@ -52,6 +58,10 @@ function writeSource(db: Db, key: string, source: SourceCache): void {
     for (const ref of task.commentRefs) insertRef.run(key, task.id, ref, 1);
     task.assignees.forEach((assignee, position) => {
       insertAssignee.run(key, task.id, position, assignee);
+    });
+    for (const tag of task.tags) insertTag.run(key, task.id, tag);
+    task.milestones.forEach((milestone, position) => {
+      insertMilestone.run(key, task.id, position, milestone);
     });
   }
 

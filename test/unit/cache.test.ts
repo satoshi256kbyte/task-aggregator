@@ -20,6 +20,8 @@ const task: Task = {
   status: "open",
   closed: false,
   assignees: [],
+  tags: [],
+  milestones: [],
   start: null,
   due: "2026-12-31",
   url: "https://github.com/o/r/issues/1",
@@ -182,6 +184,35 @@ describe("loadCache(FR-021)", () => {
     expect(loaded.sources["a"]?.tasks.map((t) => [t.id, t.assignees])).toEqual([
       ["github:github.com/o/r#1", ["taro"]],
       ["github:github.com/o/r#2", []],
+    ]);
+  });
+
+  it("タグとマイルストーンのない前の控えは、空の配列として読み、形の違うものも空にする", async () => {
+    await mkdir(path.dirname(file), { recursive: true });
+    const legacy: Record<string, unknown> = { ...task };
+    delete legacy["tags"];
+    delete legacy["milestones"];
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 5,
+        sources: {
+          a: entry([
+            legacy as unknown as Task,
+            {
+              ...task,
+              id: "github:github.com/o/r#9",
+              tags: ["x", 1],
+              milestones: "m",
+            } as unknown as Task,
+          ]),
+        },
+      }),
+    );
+    const loaded = await loadCache(file);
+    expect(loaded.sources["a"]?.tasks.map((t) => [t.tags, t.milestones])).toEqual([
+      [[], []],
+      [[], []],
     ]);
   });
 

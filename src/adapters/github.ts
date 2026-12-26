@@ -12,7 +12,16 @@ import {
   type HttpContext,
 } from "./http";
 import { githubGraphqlEndpoint, githubRestBase } from "./endpoints";
-import { addRefs, expectArray, isRecord, restResume, text, textAt, textsAt } from "./json";
+import {
+  addRefs,
+  expectArray,
+  isRecord,
+  labelNames,
+  restResume,
+  text,
+  textAt,
+  textsAt,
+} from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
 const PER_PAGE = 100;
@@ -63,6 +72,8 @@ function toTask(raw: unknown, source: ResolvedSource): Task | null {
     status,
     closed,
     assignees: textsAt(raw, "assignees", "login"),
+    tags: labelNames(raw["labels"]),
+    milestones: [textAt(raw, "milestone", "title")],
     start: null,
     due: textAt(raw, "milestone", "due_on"),
     closedAt: text(raw["closed_at"]),

@@ -21,6 +21,7 @@ import {
   restResume,
   text,
   textAt,
+  textsAt,
 } from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
@@ -45,6 +46,8 @@ function toTask(raw: unknown, host: string): Task | null {
     status,
     closed: statusId === CLOSED_STATUS_ID,
     assignees: [textAt(raw, "assignee", "name")],
+    tags: textsAt(raw, "category", "name"),
+    milestones: textsAt(raw, "milestone", "name"),
     start: text(raw["startDate"]),
     due: text(raw["dueDate"]),
     // 課題の応答に完了日の項目がなく、履歴の呼び出しも増やさない(docs/外部API.md)

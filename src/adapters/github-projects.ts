@@ -6,7 +6,7 @@ import { withRefs } from "../core/refs";
 import type { PullRequestState, Task } from "../core/types";
 import { githubGraphqlEndpoint, githubHeaders } from "./github";
 import { collectPages, exhaustedOf, PAGE_LIMIT, requestJson, type HttpContext } from "./http";
-import { invalidResponse, isRecord, text, textAt } from "./json";
+import { invalidResponse, isRecord, text, textAt, labelNames } from "./json";
 import { GITHUB_REVIEW_FIELDS, toGithubReview } from "./review-github";
 import type { FetchOptions, FetchResult } from "./types";
 
@@ -32,12 +32,16 @@ function query(root: "organization" | "user"): string {
             ... on Issue {
               number title body state closedAt url updatedAt
               assignees(first: 20) { nodes { login } }
+              labels(first: 50) { nodes { name } }
+              milestone { title }
               repository { nameWithOwner }
             }
             ... on PullRequest {
               number title body state isDraft url updatedAt
               ${GITHUB_REVIEW_FIELDS}
               assignees(first: 20) { nodes { login } }
+              labels(first: 50) { nodes { name } }
+              milestone { title }
               repository { nameWithOwner }
             }
           }
@@ -78,6 +82,8 @@ function toTask(raw: unknown, host: string): Task | null {
     status,
     closed,
     assignees: Array.isArray(assignees) ? assignees.map((node) => textAt(node, "login")) : [],
+    tags: isRecord(content["labels"]) ? labelNames(content["labels"]["nodes"]) : [],
+    milestones: [textAt(content, "milestone", "title")],
     start: textAt(raw, "startV", "date"),
     due: textAt(raw, "dueV", "date"),
     closedAt: text(content["closedAt"]),

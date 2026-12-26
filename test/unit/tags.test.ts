@@ -26,6 +26,8 @@ function view(over: Partial<TaskView> = {}): TaskView {
     sourceKey: "github:github.com/o/r",
     sourceLabel: "o/r",
     assigneeNames: [],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     review: null,
     ...over,

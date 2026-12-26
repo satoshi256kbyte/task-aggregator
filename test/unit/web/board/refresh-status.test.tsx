@@ -45,6 +45,8 @@ function stateOf(title: string, refresh: RefreshStatus = idle): BoardState {
         sourceKey: "github:github.com/o/r",
         sourceLabel: "o/r",
         assigneeNames: [],
+        tags: [],
+        milestones: [],
         assigneeTip: null,
       },
     ],

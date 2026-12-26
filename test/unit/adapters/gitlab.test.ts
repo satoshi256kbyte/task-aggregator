@@ -18,6 +18,8 @@ function issue(iid: number, over: Record<string, unknown> = {}) {
     title: `課題 ${String(iid)}`,
     state: "opened",
     assignees: [{ username: "hanako" }],
+    tags: [],
+    milestones: [],
     due_date: "2026-12-20",
     web_url: `https://gitlab.com/group/sub/project/-/issues/${String(iid)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -60,6 +62,8 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
       status: "opened",
       closed: false,
       assignees: ["hanako"],
+      tags: [],
+      milestones: [],
       start: null,
       due: "2026-12-20",
       url: "https://gitlab.com/group/sub/project/-/issues/1",
@@ -183,6 +187,8 @@ function mr(iid: number, over: Record<string, unknown> = {}) {
     state: "opened",
     draft: false,
     assignees: [{ username: "hanako" }],
+    tags: [],
+    milestones: [],
     due_date: "2026-12-20",
     web_url: `https://gitlab.com/group/sub/project/-/merge_requests/${String(iid)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -229,6 +235,8 @@ describe("GitLab のマージリクエスト(FR-002、FR-003、FR-005、FR-006�
       status: "opened",
       closed: false,
       assignees: ["hanako"],
+      tags: [],
+      milestones: [],
       start: null,
       due: null,
       url: "https://gitlab.com/group/sub/project/-/merge_requests/2",
@@ -484,6 +492,8 @@ describe("GitLab の複数の担当者(設計 PR #87)", () => {
             title: "MR",
             state: "opened",
             assignees: [{ username: "c" }, { username: "d" }],
+            tags: [],
+            milestones: [],
             web_url: "https://gitlab.com/group/sub/project/-/merge_requests/7",
             updated_at: "2026-12-10T05:00:00Z",
           },
@@ -494,6 +504,34 @@ describe("GitLab の複数の担当者(設計 PR #87)", () => {
     expect(tasks.map((t) => [t.kind, t.assignees])).toEqual([
       ["issue", ["b", "a"]],
       ["merge_request", ["c", "d"]],
+    ]);
+  });
+});
+
+describe("GitLab のラベルとマイルストーン(docs/外部API.md)", () => {
+  it("課題とマージリクエストの labels と milestone.title を取る", async () => {
+    server.use(
+      http.get(BASE, () =>
+        HttpResponse.json([issue(1, { labels: ["a", "b"], milestone: { title: "M1" } })]),
+      ),
+      http.get(MR_URL, () =>
+        HttpResponse.json([
+          {
+            iid: 7,
+            title: "MR",
+            state: "opened",
+            labels: ["c"],
+            milestone: { title: "M2" },
+            web_url: "https://gitlab.com/group/sub/project/-/merge_requests/7",
+            updated_at: "2026-12-10T05:00:00Z",
+          },
+        ]),
+      ),
+    );
+    const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
+    expect(tasks.map((t) => [t.tags, t.milestones])).toEqual([
+      [["a", "b"], ["M1"]],
+      [["c"], ["M2"]],
     ]);
   });
 });

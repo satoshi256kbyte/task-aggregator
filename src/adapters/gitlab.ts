@@ -13,7 +13,17 @@ import {
   type HttpContext,
 } from "./http";
 import { gitlabBase, gitlabGraphqlEndpoint, hostOf } from "./endpoints";
-import { addRefs, expectArray, invalidResponse, isRecord, restResume, text, textsAt } from "./json";
+import {
+  addRefs,
+  expectArray,
+  invalidResponse,
+  isRecord,
+  labelNames,
+  restResume,
+  text,
+  textAt,
+  textsAt,
+} from "./json";
 import type { CommentResult, FetchOptions, FetchResult } from "./types";
 
 const PER_PAGE = 100;
@@ -46,6 +56,8 @@ function toTask(raw: unknown, source: ResolvedSource, stream: Stream): Task | nu
       status,
       closed,
       assignees: textsAt(raw, "assignees", "username"),
+      tags: labelNames(raw["labels"]),
+      milestones: [textAt(raw, "milestone", "title")],
       start: null,
       due: null,
       url,
@@ -63,6 +75,8 @@ function toTask(raw: unknown, source: ResolvedSource, stream: Stream): Task | nu
     status: state,
     closed: state === "closed",
     assignees: textsAt(raw, "assignees", "username"),
+    tags: labelNames(raw["labels"]),
+    milestones: [textAt(raw, "milestone", "title")],
     start: null,
     due: text(raw["due_date"]),
     closedAt: text(raw["closed_at"]),

@@ -19,6 +19,8 @@ function task(id: string, service: Service, over: Partial<Task> = {}): Task {
     status: "未対応",
     closed: false,
     assignees: [],
+    tags: [],
+    milestones: [],
     start: null,
     due: null,
     url: "https://example.com/x",

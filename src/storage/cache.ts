@@ -3,7 +3,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
-import { cleanAssignees, toDate } from "../core/normalize";
+import { cleanAssignees, cleanMilestones, cleanTags, toDate } from "../core/normalize";
 import { isValidNext } from "../core/refetch-position";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
@@ -120,6 +120,9 @@ function pickTask(value: unknown): Task | null {
     status,
     closed,
     assignees,
+    // 015 より前の拡張機能の控えには、タグとマイルストーンがない。ないものは空として読む
+    tags: isStringArray(value["tags"]) ? cleanTags(value["tags"]) : [],
+    milestones: isStringArray(value["milestones"]) ? cleanMilestones(value["milestones"]) : [],
     start,
     due,
     closedAt: pickClosedAt(value["closedAt"], kind, closed),

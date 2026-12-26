@@ -40,6 +40,8 @@ beforeEach(() => {
               status: "open",
               closed: false,
               assignees: [],
+              tags: [],
+              milestones: [],
               start: null,
               due: null,
               closedAt: null,

@@ -45,6 +45,8 @@ describe("buildState の links", () => {
     status: "open",
     closed: false,
     assignees: [],
+    tags: [],
+    milestones: [],
     start: null,
     due: null,
     url: "https://example.com/x",

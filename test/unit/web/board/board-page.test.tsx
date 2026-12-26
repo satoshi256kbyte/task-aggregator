@@ -28,6 +28,8 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
     sourceKey: "github:github.com/o/r",
     sourceLabel: "o/r",
     assigneeNames: ["山田 太郎", "zed"],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     ...over,
   };
