@@ -11,7 +11,9 @@
 作り方は [docs/](../../docs/README.md) が決めているので、この計画は差分だけを書く。
 
 - 検査は、既存の `src/config/settings-draft.ts` の `validateDraft` と、`src/config/settings.ts` の URL と `csv` の検査の部品を使い、新しい検査は作らない(FR-006、FR-007、FR-016)。
-  サーバーの入口 `src/config/validate-settings.ts` は、受け取った JSON(`unknown`)を `SettingsDraft` に直して `validateDraft` を呼ぶだけの薄い関数で、結果は「正しい設定」か「間違いの一覧(`SettingsIssue`)」
+  サーバーの入口は、011(PR #79)が作った `src/config/settings-api.ts`(`checkSettings`、`usableSettings`)。
+  受け取った JSON を `draftFromSettings` で下書きに直し、
+  既存の検査の結果を、場所と `IssueKind` で返す。この機能は、これを置き換えない
 - 保存は `src/db/` の書く関数1つが、`revision` の比較と3つの設定の書き込みを1つのトランザクションで行う(FR-005、FR-011)。MCP からは import できない(FR-013)
 - 環境変数の有無は `src/config/env-presence.ts` の関数が、保存済みの設定にある名前だけで決める(FR-008、FR-009)
 - 画面は `src/web/settings/` に置く。3つの表をタブで切り替え、下書きはブラウザの中にだけ持つ(FR-001、FR-012、FR-015)
@@ -75,7 +77,8 @@ Write "None" in a row when nothing changes.*
 | docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | #74 | merged |
 | docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | #74 | merged |
 | docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | #74 | merged |
-| docs/画面構成.md | 「HTTP API」の設定の経路の応答 | 422 の `path` を「JSON ポインター」と書いたが、既存の検査(`validateDraft`)の `path` は `projects[1].sources[0]` の形で、`code` は既存の `IssueKind`(`key-duplicate` など)。docs 全体構成の「検査の論理は使い回す」に従い、`path` の形と `code` の名前を既存に合わせて書き直す | #76 | pr-open |
+| docs/画面構成.md | 「HTTP API」の設定の経路の応答 | 422 の `path` を「JSON ポインター」と書いたが、既存の検査(`validateDraft`)の `path` は `projects[1].sources[0]` の形で、`code` は既存の `IssueKind`(`key-duplicate` など)。docs 全体構成の「検査の論理は使い回す」に従い、`path` の形と `code` の名前を既存に合わせて書き直す | #76 | merged |
+| docs/セキュリティ.md | ネットワークの守り(断り方) | 403 と 415 の本文を空にする(011 の実装で出た。この機能の `GET /api/env-presence` も同じ断り方に従う) | #80 | merged |
 | constitution | None | None | - | - |
 
 ## Project Structure
@@ -103,13 +106,16 @@ src/
 │   └── settings-messages.ts   # 既存。SettingsDraft、SettingsIssue、上限の定数を再利用する
 ├── config/
 │   ├── settings-draft.ts      # 既存。validateDraft などを再利用する
-│   ├── validate-settings.ts   # 新規。JSON を SettingsDraft に直して validateDraft を呼ぶ薄い入口(純粋)
+│   ├── settings-api.ts        # 011 で済み。API の形と既存の検査をつなぐ。上限の code だけ直す(T005a)
 │   └── env-presence.ts        # 新規。名前の集まりから「ある」「ない」を作る(純粋。環境変数の map を受け取る)
 ├── db/
-│   ├── settings-read.ts       # 新規。設定と revision を読む(MCP も使える)
-│   └── settings-write.ts      # 新規。revision を比べて3つを1トランザクションで書く(MCP は import 不可)
+│   ├── settings-read.ts       # 011 で済み
+│   └── settings-write.ts      # 011 で済み
 ├── server/
-│   └── routes/settings.ts     # 新規。GET/PUT /api/settings、GET /api/env-presence
+│   ├── app.ts                 # 011 で済み。/api/env-presence を結ぶ
+│   └── routes/
+│       ├── settings.ts        # 011 で済み。GET/PUT /api/settings
+│       └── env-presence.ts    # 新規。GET /api/env-presence
 └── web/
     └── settings/
         ├── SettingsPage.tsx   # タブ、保存、読み直しの選び
@@ -119,8 +125,8 @@ src/
         └── MembersTable.tsx
 
 test/
-├── unit/、property/           # validate-settings、env-presence、settings-read/write、routes、draft
-└── e2e/edit-settings/         # 6シナリオ。ファイル名とテスト名は id にそろえる
+├── unit/、property/           # env-presence、routes-env-presence、画面の部品(jsdom)
+└── e2e-web/edit-settings/     # 6シナリオ(Playwright)。ファイル名とテスト名は id にそろえる
 ```
 
 **Structure Decision**: 011 の構成のまま。新しい純粋な部品は検査と環境変数の有無の2つで、どちらも HTTP も DB も知らない。

@@ -6,6 +6,7 @@
 
 ## R-01 検査をどこに置くか
 
+- 追記(2026-12-26): この入口は、011(PR #79)が `src/config/settings-api.ts` として作った。名前は `validate-settings.ts` から変わった。
 - Decision: 既存の `src/config/settings-draft.ts` の `validateDraft` を使う。サーバーの入口 `validate-settings.ts` は、
   JSON を `SettingsDraft` に直して呼ぶだけにする。
   画面は検査せず、422 の理由を項目の横に出す。
