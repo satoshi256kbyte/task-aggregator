@@ -11,7 +11,8 @@
 
 **Gate**: 設計 PR #74 はマージ済み。plan.md の Design Feedback の全行は merged。
 この機能の実装は、011(container-web-foundation)の土台(SQLite の保存先、マイグレーション、画面の枠、Host/Origin ガード、
-認証スロット、Playwright の起動)がマージされてから始める。011 の土台がないと、T001 の確認が通らない。
+認証スロット、Playwright の起動)がマージされてから始める。
+011 が設定を保存する入口を先に用意しているときは、それを置き換えず、T011 で検査と版の確認を足す。011 の土台がないと、T001 の確認が通らない。
 実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -33,24 +34,29 @@
 - [ ] T002 `src/core/messages.ts` に `Settings`、`Project`、`SourceObject`、`Credential`、`Member`、`SettingsError`、
   `EnvPresence` の型を足す
   ([data-model.md](data-model.md#型srccoremessagests))。トークンの値の項目は作らない。`pnpm run typecheck` が終了コード0になること
-- [ ] T003 [P] ユニットテスト `test/unit/validate-settings.test.ts` を書く。[data-model.md](data-model.md#検査) の表の各行について、
-  正しい入力は通り、違う入力は決まった `path` と `code` を返すこと。間違いは見つかった分すべてを返すこと。
+- [ ] T003 [P] ユニットテスト `test/unit/validate-settings.test.ts` を書く。入口が JSON を `SettingsDraft` に直して `validateDraft` を呼ぶこと。
+  [data-model.md](data-model.md#検査) の表の各行について、正しい入力は通り、違う入力は決まった `path` と `code` を返すこと。間違いは見つかった分すべてを返すこと。
   返す `path` と `code` に入力の文字列が入らないこと(FR-006、FR-007、FR-016、SC-003)。赤を確認する
-- [ ] T004 [P] プロパティテスト `test/property/validate-settings.property.test.ts` を書く。どんな入力(`unknown`)でも例外を投げず「正しい設定」か「間違いの一覧」を返すこと。
+- [ ] T004 [P] プロパティテスト `test/property/validate-settings.property.test.ts` を書く。
+  どんな入力(`unknown`)でも例外を投げず「正しい設定」か「間違いの一覧」を返すこと。
   通った設定は、もう一度通しても同じこと。通った設定の案件の名前とキーに重なりがないこと。T005 のあとに通す
-- [ ] T005 `src/config/validate-settings.ts` に検査の純粋な関数を実装する(T003 を通す。HTTP も DB も知らない)。
-  URL の形、`csv` の決まりは、設定のファイルから読むときの検査と同じ関数を使い、2つ作らない
+- [ ] T005 `src/config/validate-settings.ts` に、JSON を `SettingsDraft` に直して既存の `validateDraft` を呼ぶ薄い関数を実装する(T003 を通す。
+  HTTP も DB も知らない)。
+  検査は新しく作らない。フォルダーの設定の足し合わせ(`userRules`、`location`)は、Web では使わない。上限の定数は `settings-messages.ts` のものを使う
 - [ ] T006 [P] ユニットテスト `test/unit/settings-db.test.ts` を書く。設定が一時ファイルの DB に保存され、読み戻せること。
   版が同じときだけ書いて 1 増えること。版が違うときは何も書かないこと。途中で失敗したら3つとも書かれないこと。
   `service` の空文字列が `NULL` で入ること(FR-005、FR-011、SC-002、SC-006)。赤を確認する
-- [ ] T007 `src/db/settings-read.ts` と `src/db/settings-write.ts` を実装する(T006 を通す)。読むときも T005 の検査を通し、通らない行は使わずに通知する(場所だけ。値は入れない)。
-  版の確認と書き込みは1つのトランザクション。控えのテーブルには触れない。ESLint の `no-restricted-imports` で、`src/mcp/` から `settings-write` を import できないことを確かめる(FR-013)
+- [ ] T007 `src/db/settings-read.ts` と `src/db/settings-write.ts` を実装する(T006 を通す)。読むときも T005 の検査を通し、
+  通らない行は使わずに通知する(場所だけ。値は入れない)。
+  版の確認と書き込みは1つのトランザクション。控えのテーブルには触れない。ESLint の `no-restricted-imports` で、
+  `src/mcp/` から `settings-write` を import できないことを確かめる(FR-013)
 - [ ] T008 [P] ユニットテスト `test/unit/env-presence.test.ts` を書く。名前は、保存済みの設定(`tokenEnv`、デフォルトの3つ、キーのある案件の `_<キー>` 付き)から決まること。
   値が空の文字列は `false`。200件を超えるときは調べずに `too-many`。値が応答に入らないこと(FR-008、FR-009)。赤を確認する
 - [ ] T009 `src/config/env-presence.ts` に、環境変数の map と名前の集まりを受け取る純粋な関数を実装する(T008 を通す)
 - [ ] T010 [P] ユニットテスト `test/unit/settings-routes.test.ts` を書く。[docs/画面構成.md](../../docs/画面構成.md#http-api) の応答の表の各行
-  (200、409、413、415、422)を、`GET /api/settings`、`PUT /api/settings`、`GET /api/env-presence` について確かめる。
-  409 は検査より先で、中身を検査しないこと。保存と画面を開くことで、外部サービスへの要求が0件であること(FR-010、SC-005)。赤を確認する
+  (200、409、422)を、`GET /api/settings`、`PUT /api/settings`、`GET /api/env-presence` について確かめる。
+  409 は検査より先で、中身を検査しないこと。413(本文が 8 MiB 超)と 415 は、docs の表にないので、
+  [contracts/settings-api.md](contracts/settings-api.md) のとおり確かめる。保存と画面を開くことで、外部サービスへの要求が0件であること(FR-010、SC-005)。赤を確認する
 - [ ] T011 `src/server/routes/settings.ts` に3つの経路を実装し、011 のミドルウェアの処理順(Host/Origin ガード、認証スロット)の下に置く(T010 を通す。FR-014)
 
 **Checkpoint**: 検査、保存、環境変数の有無、API ができた。画面のストーリーを始められる。
@@ -63,13 +69,17 @@
 
 **Independent Test**: quickstart の「案件を足す」「残る」「外に出ない」。
 
-- [ ] T012 [P] [US1] E2E `test/e2e/edit-settings/open-the-settings-screen.test.ts`(Playwright)を書く。ナビゲーションから設定を開くと、今の設定が並ぶ。
+- [ ] T012 [P] [US1] E2E `test/e2e/edit-settings/open-the-settings-screen.test.ts`(Playwright)を書く。ナビゲーションから設定を開くと、
+  今の設定が並ぶ。
   すでに開いていれば、新しく開かず、その画面が前に出る。開いただけで設定は変わらず、外部へ取りに行かない(FR-001、FR-010)。赤を確認する
-- [ ] T013 [P] [US1] E2E `test/e2e/edit-settings/add-a-project-in-settings.test.ts` を書く。名前、キー、取得元の URL を入れて保存すると、案件の一覧に並ぶ。
+- [ ] T013 [P] [US1] E2E `test/e2e/edit-settings/add-a-project-in-settings.test.ts` を書く。名前、キー、取得元の URL を入れて保存すると、
+  案件の一覧に並ぶ。
   コンテナを作り直して同じボリュームをつなぐと残る。保存しただけでは外部へ取りに行かない(FR-002、FR-005、FR-010、SC-001、SC-002)。赤を確認する
-- [ ] T014 [P] [US1] ユニットテスト `test/unit/settings-draft.test.ts`(jsdom)を書く。`src/web/settings/draft.ts` が、下書きと、最後に読んだ設定との違い(保存していない変更)を判定すること。
+- [ ] T014 [P] [US1] ユニットテスト `test/unit/settings-dirty.test.ts`(jsdom)を書く。`src/web/settings/dirty.ts` が、
+  既存の `SettingsDraft` と、最後に読んだ設定との違い(保存していない変更)を判定すること。
   案件の追加、直し、削除、上下の並べ替え。取得元の `startField`、`dueField`、`csv` を読み込んだ値のまま保つこと(FR-002)。赤を確認する
-- [ ] T015 [US1] `src/web/settings/draft.ts` を実装する(T014 を通す)
+- [ ] T015 [US1] `src/web/settings/dirty.ts` を実装する(T014 を通す)。下書きの型と変換は、
+  既存の `settings-draft.ts` の `draftFromSettings` と `draftToSettings` を使う
 - [ ] T016 [US1] `src/web/settings/SettingsPage.tsx` と `ProjectsTable.tsx` を実装する。3つの表のタブの枠、保存ボタン、保存していない変更の印。
   文字は `textContent` で、入力欄の値は `value` で入れる(FR-018)。`/settings` の経路に結ぶ(T012、T013 を通す)
 
@@ -83,7 +93,8 @@
 
 **Independent Test**: quickstart の「割り当てと「ある」」「「ない」」「値が出ない」。
 
-- [ ] T017 [P] [US2] E2E `test/e2e/edit-settings/assign-a-token-in-settings.test.ts` を書く。環境変数を渡して起動したコンテナでは「ある」、渡していないコンテナでは「ない」。
+- [ ] T017 [P] [US2] E2E `test/e2e/edit-settings/assign-a-token-in-settings.test.ts` を書く。環境変数を渡して起動したコンテナでは「ある」、
+  渡していないコンテナでは「ない」。
   入れている途中の名前は「保存すると分かります」。トークンの値が、設定の保存先、画面、API の応答、ログのどこにも出ない(FR-003、FR-008、SC-004)。赤を確認する
 - [ ] T018 [US2] `src/web/settings/CredentialsTable.tsx` を実装する。URL の頭、サービス(空でもよい)、環境変数の名前、「ある」「ない」。
   `GET /api/env-presence` を保存のあとと読み込みのあとに呼ぶ。キーのある案件の `_<キー>` 付きの名前は、行の下に並べる。
@@ -114,7 +125,8 @@
 - [ ] T022 [P] [US4] E2E `test/e2e/edit-settings/reload-settings-changed-outside.test.ts` を書く。2つのタブで開き、片方で保存する。
   もう片方は、ページが見える状態に戻ったときに、下書きがなければ読み直し、あれば「設定が外で変わりました」と出して選ばせる。
   保存を押すと 409 で、選べる(FR-011、FR-012、SC-006)。赤を確認する
-- [ ] T023 [P] [US4] ユニットテスト `test/unit/settings-revision.test.ts`(jsdom)を書く。`visibilitychange` で `GET /api/settings` を呼び、
+- [ ] T023 [P] [US4] ユニットテスト `test/unit/settings-revision.test.ts`(jsdom)を書く。
+  `visibilitychange` で `GET /api/settings` を呼び、
   `revision` が違うとき、下書きなしは読み直し、下書きありは選びを出すこと。定期の問い合わせをしないこと。赤を確認する
 - [ ] T024 [US4] `SettingsPage.tsx` に、版の比較と、読み直すか残すかの選びを実装する(T022、T023 を通す)。
   保存していない変更があるときだけ、ブラウザの離れる前の確認を出す(FR-015)
@@ -136,11 +148,13 @@
 ## Phase 8: Polish と確かめ
 
 - [ ] T027 [P] キーボードだけで3つの表とタブを操作でき、入力欄に読み上げの名前が付き、タブが `role=tab` で伝わることを、ユニット(jsdom)で確かめる(FR-017)
-- [ ] T028 [P] 上限いっぱいの設定(各表1,000行、1行の取得元と表記は1,000個、文字列は4,096文字)の検査と保存が、1秒以内に終わることを、ユニットで確かめる([quickstart.md](quickstart.md))。
+- [ ] T028 [P] 上限いっぱいの設定(各表1,000行、1行の取得元と表記は1,000個、文字列は4,096文字)の検査と保存が、1秒以内に終わることを、
+  ユニットで確かめる([quickstart.md](quickstart.md))。
   上限を超える入力は、保存されずに断られること(FR-016)
 - [ ] T029 [P] トークンの値のダミー文字列を環境変数に渡し、SQLite のファイル、`GET` と `PUT` の応答、サーバーのログを探して、1件も見つからないことを E2E で確かめる(SC-004)。
   T017 の確認と重ならないよう、保存先とログを全文で探す
-- [ ] T030 品質ゲートをすべて通す([docs/品質.md](../../docs/品質.md))。型検査、ESLint、Prettier、Vitest、fast-check、カバレッジ、StrykerJS、Playwright、markdownlint-cli2、gitleaks。
+- [ ] T030 品質ゲートをすべて通す([docs/品質.md](../../docs/品質.md))。型検査、ESLint、Prettier、Vitest、fast-check、カバレッジ、StrykerJS、
+  Playwright、markdownlint-cli2、gitleaks。
   ゲートを通すために、検査を弱める変更はしない
 - [ ] T031 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 

@@ -10,7 +10,8 @@
 設定の検査は、サーバーの純粋な関数1つに置き、`PUT` の入口で必ず通す。画面は検査をしない。サーバーの 422 の理由を、項目の横に出すだけにする。
 作り方は [docs/](../../docs/README.md) が決めているので、この計画は差分だけを書く。
 
-- 検査は `src/config/validate-settings.ts` の純粋な関数に置く(FR-006、FR-007、FR-016)。入力は受け取った JSON(`unknown`)、結果は「正しい設定」か「間違いの一覧」
+- 検査は、既存の `src/config/settings-draft.ts` の `validateDraft` と、`src/config/settings.ts` の URL と `csv` の検査の部品を使い、新しい検査は作らない(FR-006、FR-007、FR-016)。
+  サーバーの入口 `src/config/validate-settings.ts` は、受け取った JSON(`unknown`)を `SettingsDraft` に直して `validateDraft` を呼ぶだけの薄い関数で、結果は「正しい設定」か「間違いの一覧(`SettingsIssue`)」
 - 保存は `src/db/` の書く関数1つが、`revision` の比較と3つの設定の書き込みを1つのトランザクションで行う(FR-005、FR-011)。MCP からは import できない(FR-013)
 - 環境変数の有無は `src/config/env-presence.ts` の関数が、保存済みの設定にある名前だけで決める(FR-008、FR-009)
 - 画面は `src/web/settings/` に置く。3つの表をタブで切り替え、下書きはブラウザの中にだけ持つ(FR-001、FR-012、FR-015)
@@ -65,7 +66,7 @@ StrykerJS は `src/core/` と `src/adapters/` が対象なので、この機能�
 *GATE: Every row must have a design PR before /speckit.tasks, and be merged before this feature's PR is merged.
 Write "None" in a row when nothing changes.*
 
-製品の記述(`docs/機能-設定の編集.md`)は、この機能では変えない。次の4行は、`docs/` の作り方の側で、決まりが足りないか重なっているところ。
+製品の記述(`docs/機能-設定の編集.md`)は、この機能では変えない。次の5行は、`docs/` の作り方の側で、決まりが足りないか重なっているところ。
 設計 PR は、main から切った `design/<中身>` のブランチで、この機能の PR と分けて出す。
 
 | Target | Section | Change | Design PR | Status |
@@ -74,6 +75,7 @@ Write "None" in a row when nothing changes.*
 | docs/画面構成.md | 「HTTP API」 | 422(間違い)と409(版の違い)の応答の形が書かれていない。422 は「項目の場所と理由の種類」の一覧、409 は「今の版」を返すと書く([contracts/settings-api.md](contracts/settings-api.md)) | #74 | merged |
 | docs/データ構造.md | 「テーブル」と「credentials」 | `credentials` の `service` が空のときの保存の形(`NULL`)と、空文字列を `NULL` に直す決まりが書かれていない | #74 | merged |
 | docs/画面構成.md | 「設定の画面」の「外で設定が変わったとき」 | 保存していない変更がないときに、外での変更を気づく仕組みが書かれていない(書かれているのは保存時の 409 だけ)。ページが見える状態に戻ったときに `GET /api/settings` を呼び、`revision` が違えば読み直す、と書く | #74 | merged |
+| docs/画面構成.md | 「HTTP API」の設定の経路の応答 | 422 の `path` を「JSON ポインター」と書いたが、既存の検査(`validateDraft`)の `path` は `projects[1].sources[0]` の形で、`code` は既存の `IssueKind`(`key-duplicate` など)。docs 全体構成の「検査の論理は使い回す」に従い、`path` の形と `code` の名前を既存に合わせて書き直す | - | proposed |
 | constitution | None | None | - | - |
 
 ## Project Structure
@@ -97,9 +99,11 @@ specs/012-settings-screen/
 ```text
 src/
 ├── core/
-│   └── messages.ts            # Settings、SettingsError、EnvPresence の型(サーバーと画面で共有)
+│   ├── messages.ts            # Settings、EnvPresence の型(サーバーと画面で共有)
+│   └── settings-messages.ts   # 既存。SettingsDraft、SettingsIssue、上限の定数を再利用する
 ├── config/
-│   ├── validate-settings.ts   # 新規。受け取った値の検査(純粋)
+│   ├── settings-draft.ts      # 既存。validateDraft などを再利用する
+│   ├── validate-settings.ts   # 新規。JSON を SettingsDraft に直して validateDraft を呼ぶ薄い入口(純粋)
 │   └── env-presence.ts        # 新規。名前の集まりから「ある」「ない」を作る(純粋。環境変数の map を受け取る)
 ├── db/
 │   ├── settings-read.ts       # 新規。設定と revision を読む(MCP も使える)
@@ -109,7 +113,7 @@ src/
 └── web/
     └── settings/
         ├── SettingsPage.tsx   # タブ、保存、読み直しの選び
-        ├── draft.ts           # 下書きと、保存していない変更の判定
+        ├── dirty.ts           # 保存していない変更の判定(下書きの型と変換は、既存の settings-draft.ts を使う)
         ├── ProjectsTable.tsx
         ├── CredentialsTable.tsx
         └── MembersTable.tsx
