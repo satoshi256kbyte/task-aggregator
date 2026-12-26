@@ -3,7 +3,13 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
-import { daysFromToday, openBoard, putProjects, refreshAndRedraw, writeCsv } from "../board-support";
+import {
+  daysFromToday,
+  openBoard,
+  putProjects,
+  refreshAndRedraw,
+  writeCsv,
+} from "../board-support";
 
 const OUT = join(process.cwd(), "screenshots");
 
@@ -17,7 +23,12 @@ async function shoot(page: Page, name: string): Promise<void> {
 test("課題の画面と設定の画面を撮る", async ({ page, request }) => {
   const project = "サンプル案件";
   const csv = writeCsv([
-    { key: "DEMO-1", title: "ログイン画面の文言を直す", assignee: "山田 太郎", due: daysFromToday(3) },
+    {
+      key: "DEMO-1",
+      title: "ログイン画面の文言を直す",
+      assignee: "山田 太郎",
+      due: daysFromToday(3),
+    },
     { key: "DEMO-2", title: "一覧の並び替えを足す", assignee: "佐藤 花子", due: daysFromToday(10) },
     { key: "DEMO-3", title: "期限が過ぎた課題", due: daysFromToday(-5) },
     { key: "DEMO-4", title: "終わった課題", status: "完了", due: daysFromToday(-2) },

@@ -39,7 +39,7 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 - [x] T007 `src/core/messages.ts`、`src/core/view-state.ts`、`src/server/board.ts`、`src/server/main.ts` を直す(T006 を通す)
 - [x] T008 [P] ユニットテストとプロパティテストで、範囲を渡した棒の位置(範囲の外は端で切る、範囲の外だけの棒は出さない)を確かめる。
   `src/core/gantt.ts` に関数を足して通す(research R1)
-- [ ] T009 [P] ユニットテストとプロパティテストで、`src/core/search.ts` の候補(種類ごとに件数の多い順、同じなら辞書順に10件、大文字と小文字を区別しない、
+- [x] T009 [P] ユニットテストとプロパティテストで、`src/core/search.ts` の候補(種類ごとに件数の多い順、同じなら辞書順に10件、大文字と小文字を区別しない、
   重なりを除く)と当てはまり(違う種類はすべて、同じ種類はどれか)を確かめて作る(research R4)
 - [ ] T029 画面の CSS(`src/web/styles.css`)を足し、`main.tsx` から読む。色は CSS 変数にし、`prefers-color-scheme` で明るいテーマと暗いテーマを切り替える。
   サービスの色と札の色だけは固定にする(docs/画面構成.md「色」)。いまの Web の画面には CSS がなく、ガントの棒とイナズマ線を描く前に要る
