@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,5 +33,5 @@
 
 ## Notes
 
-- `[NEEDS CLARIFICATION]` が1件残る(この機能の範囲を一覧だけにするか)。`/speckit.clarify` で解消する。
+- `/speckit.clarify` で Q1〜Q4 を決めた。Q1 は利用者が選び、Q2〜Q4 は既定の推奨。Q2 は `docs/画面構成.md` を直す設計 PR が要る。
 - FR-014 は経路の名前を書くが、011、012 と同じく docs の経路を指すためで、作り方は docs に従う。
