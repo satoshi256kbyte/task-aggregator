@@ -164,7 +164,7 @@
 
 ## Phase 8: Polish と確かめ
 
-- [ ] T028 [P] 012 で残した E2E を足す。`edit-settings/edit-members-in-settings` に、対応表を直すと課題の画面の担当が同じ名前にまとまることを足す
+- [x] T028 [P] 012 で残した E2E を足す。`edit-settings/edit-members-in-settings` に、対応表を直すと課題の画面の担当が同じ名前にまとまることを足す
 - [x] T029 [P] コンテナを作り直しても控えが残ることを、CI の `image` ジョブで確かめる(設定に加えて、控えの行が残ること)
 - [ ] T030 Playwright の E2E のうち、拡張機能から移した16が通ったあと、同じ id の拡張機能の E2E(`test/e2e/` の16ファイル)を消し、`test/e2e/run.mjs` の一覧
   (`legacy`、`csv` の回など)から外す。拡張機能の E2E の残りが通ること
