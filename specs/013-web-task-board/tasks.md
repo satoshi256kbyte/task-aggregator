@@ -48,11 +48,11 @@
   上書きは引数で渡し、アダプターは `process.env` を読まない
 - [x] T009 [P] `src/extension/open-task.ts` の `resolveOpenableUrl` を `src/core/open-url.ts` へ移し、拡張機能はそこから使う。
   既存のテストを移す。中身は変えない
-- [ ] T010 [P] `src/core/messages.ts` に `NavProject`、`NavResponse`、`BoardState` を足す(data-model.md)
-- [ ] T011 [P] ユニットテスト `test/unit/server/board.test.ts`。設定(012 の DB)と控えから、ナビゲーションの案件の一覧
+- [x] T010 [P] `src/core/messages.ts` に `NavProject`、`NavResponse`、`BoardState` を足す(data-model.md)
+- [x] T011 [P] ユニットテスト `test/unit/server/board.test.ts`。設定(012 の DB)と控えから、ナビゲーションの案件の一覧
   (取得元の名前、前回の失敗の印、取得元のない案件の名前)と、範囲ごとの状態を作る。名寄せした担当者の名前が入る。
   `openUrl` は条件を満たすタスクだけ。参照と元の担当の表記は入らない。赤を確認する
-- [ ] T012 `src/server/board.ts` を書く(T011 を通す)。既存の `parseSettings`、`buildState`、`resolveOpenableUrl` を使う
+- [x] T012 `src/server/board.ts` を書く(T011 を通す)。既存の `parseSettings`、`buildState`、`resolveOpenableUrl` を使う
 - [x] T033 [P] 共通のタスクの `assignee` を `assignees` にするテストを、`test/unit/core/` と3つのアダプターのテストに足す(research R7、設計 PR #87)。
   Backlog は1人の配列、GitHub と GitLab は取れた全員(20人まで)。名寄せは担当者ごと。赤を確認する
 - [x] T034 `src/core/`、`src/adapters/`、拡張機能の画面と控えを `assignees` に直す(T033 を通す)。

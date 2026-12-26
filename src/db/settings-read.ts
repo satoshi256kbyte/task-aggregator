@@ -108,3 +108,18 @@ export function readSettings(db: Db): ReadSettingsResult {
   const { value, issues } = usableSettings(readDocument(db));
   return { settings: { revision, ...value }, issues };
 }
+
+/**
+ * 取得元が1つもない案件の名前。保存の検査では通らないが、DB を直接書き換えられたときに、
+ * どの案件の取得元が足りないかを画面で伝えるため(docs/機能-案件の課題の表示.md)
+ */
+export function projectsWithoutSources(db: Db): string[] {
+  const rows = db
+    .prepare(
+      `SELECT p.name FROM projects p
+       WHERE NOT EXISTS (SELECT 1 FROM project_sources s WHERE s.project_id = p.id)
+       ORDER BY p.position`,
+    )
+    .all() as { name: string }[];
+  return rows.map((row) => row.name);
+}

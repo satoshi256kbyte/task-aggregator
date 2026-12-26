@@ -157,3 +157,60 @@ export interface ErrorResponse {
 export interface EnvPresenceResponse {
   entries: { name: string; present: boolean }[];
 }
+
+// --- 課題の画面の HTTP API(docs/画面構成.md「HTTP API」、specs/013-web-task-board/data-model.md) ---
+
+/** ナビゲーションの取得元の行。名前はサーバーが作り、画面は作り直さない */
+export interface NavSource {
+  key: string;
+  label: string;
+  /** ツールチップに出す URL。クエリと末尾を外したもの */
+  url: string;
+  /** 前回の取得が失敗したか */
+  failed: boolean;
+}
+
+export interface NavService {
+  service: Service;
+  sources: NavSource[];
+}
+
+export interface NavProject {
+  name: string;
+  /** 案件の取得元にあるサービスだけ。Backlog、GitHub、GitLab の順 */
+  services: NavService[];
+}
+
+/** 範囲のクエリのない `GET /api/state` の応答 */
+export interface NavResponse {
+  projects: NavProject[];
+  /** 取得元が1つもない案件の名前 */
+  missingConnections: string[];
+}
+
+/** 更新の様子(docs/画面構成.md「更新の様子の中身」) */
+export interface RefreshStatus {
+  running: boolean;
+  /** 終わった取得元の数と、その回の取得元の数。更新中でないときは、前の回の数 */
+  done: number;
+  total: number;
+  /** 控えの課題が変わるたびに 1 増える数 */
+  generation: number;
+  /** 前の回が終わった時刻(ISO 8601)。一度も終わっていなければ null */
+  finishedAt: string | null;
+  /** 前の回で失敗した取得元のキーと、理由の種類 */
+  failed: { sourceKey: string; kind: SourceErrorKind }[];
+}
+
+/** 画面へ送るタスク。元の課題を開いてよいときだけ `openUrl` を持つ */
+export type BoardTask = TaskView & { openUrl?: string };
+
+/** 範囲のクエリのある `GET /api/state` の応答 */
+export interface BoardState {
+  projectName: string;
+  scope: ViewScope;
+  tasks: BoardTask[];
+  sources: SourceStatus[];
+  links: Link[];
+  refresh: RefreshStatus;
+}
