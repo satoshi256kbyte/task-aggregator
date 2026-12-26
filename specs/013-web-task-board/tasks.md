@@ -57,10 +57,10 @@
   Backlog は1人の配列、GitHub と GitLab は取れた全員(20人まで)。名寄せは担当者ごと。赤を確認する
 - [x] T034 `src/core/`、`src/adapters/`、拡張機能の画面と控えを `assignees` に直す(T033 を通す)。
   拡張機能のビルドとテストが通ること
-- [ ] T035 [P] ユニットテスト `test/unit/server/refresh-job.test.ts`。始めるとすぐに `running` が真になり、取得元が終わるたびに `done` が増える。
+- [x] T035 [P] ユニットテスト `test/unit/server/refresh-job.test.ts`。始めるとすぐに `running` が真になり、取得元が終わるたびに `done` が増える。
   終わったら(例外でも)`running` が偽。課題が変わったときだけ `generation` が増える。2回目は断る。未処理の Promise の拒否が残らない。
   時刻と取得は引数で渡す。赤を確認する
-- [ ] T036 `src/server/refresh-job.ts` を書く(T035 を通す。research R6)。`src/core/messages.ts` に `RefreshStatus` を足す
+- [x] T036 `src/server/refresh-job.ts` を書く(T035 を通す。research R6)。`src/core/messages.ts` に `RefreshStatus` を足す
 
 **Checkpoint**: 控えの SQLite、呼び先の上書き、状態の組み立て、担当者の配列、裏の更新の進め方ができた。
 
