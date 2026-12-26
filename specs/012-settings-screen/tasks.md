@@ -39,23 +39,23 @@
 - [x] T004 検査のプロパティ。011 の `test/property/settings-roundtrip.property.test.ts` が引き受けた
 - [x] T005 検査の入口。011 の `src/config/settings-api.ts` が、`draftFromSettings` と `validateDraft` を使う薄い入口として引き受けた。
   名前は plan の初版の `validate-settings.ts` から変わった
-- [ ] T005a [P] 行数などの上限を超えたときの `code` を、[contracts/settings-api.md](contracts/settings-api.md) のとおり `shape` にする。
+- [x] T005a [P] 行数などの上限を超えたときの `code` を、[contracts/settings-api.md](contracts/settings-api.md) のとおり `shape` にする。
   011 は `too-many` を返している(`IssueKind` にない名前)。`test/unit/config/settings-api.test.ts` の期待を先に直し、赤を確認してから
   `src/config/settings-api.ts` を直す(FR-016)
 - [x] T006 保存のユニット。011 の `test/unit/db/settings.test.ts` と `test/unit/db/persistence.test.ts` が引き受けた。
   `service` の空は `NULL` で入る(`credentials.service` は `NULL` を許す列)
 - [x] T007 `src/db/settings-read.ts` と `settings-write.ts`。011 が引き受けた。`src/mcp/` から書く関数を import できない ESLint の決まりは、
   `src/mcp/` を作る MCP の機能で足す(この機能では `src/mcp/` がないので、決まりを確かめる相手がない)
-- [ ] T008 [P] ユニットテスト `test/unit/config/env-presence.test.ts` を書く。
+- [x] T008 [P] ユニットテスト `test/unit/config/env-presence.test.ts` を書く。
   名前は、保存済みの設定(`tokenEnv`、デフォルトの3つ、キーのある案件の `_<キー>` 付き)から決まること。
   値が空の文字列は `false`。200件を超えるときは調べずに `too-many`。値が応答に入らないこと(FR-008、FR-009)。赤を確認する
-- [ ] T009 `src/config/env-presence.ts` に、環境変数の map と設定を受け取る純粋な関数を実装する(T008 を通す)。
+- [x] T009 `src/config/env-presence.ts` に、環境変数の map と設定を受け取る純粋な関数を実装する(T008 を通す)。
   `src/core/messages.ts` に `EnvPresenceResponse` を足す。名前の作り方は、既存の `src/core/token-names.ts` を使い、二重に書かない
-- [ ] T010 [P] ユニットテスト `test/unit/server/routes-env-presence.test.ts`(`app.request()`)を書く。
+- [x] T010 [P] ユニットテスト `test/unit/server/routes-env-presence.test.ts`(`app.request()`)を書く。
   `GET /api/env-presence` の 200 と 422([docs/画面構成.md](../../docs/画面構成.md#http-api) の表)、名前を受け取らないこと、
   Host と Origin と認証スロットを通ること、外部への要求が0件であること(FR-009、FR-010、FR-014)。
   `GET` と `PUT /api/settings` の 200、409、413、415、422 は、011 の `test/unit/server/routes-settings.test.ts` が引き受けた。赤を確認する
-- [ ] T011 `src/server/routes/env-presence.ts` を書き、`src/server/app.ts` で `/api/env-presence` に結ぶ(T010 を通す)。
+- [x] T011 `src/server/routes/env-presence.ts` を書き、`src/server/app.ts` で `/api/env-presence` に結ぶ(T010 を通す)。
   環境変数は、`src/config/env.ts` から受け取る(`process.env` を直接読まない)
 
 **Checkpoint**: 検査、保存(011)、環境変数の有無、API ができた。画面のストーリーを始められる。

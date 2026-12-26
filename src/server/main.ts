@@ -72,7 +72,7 @@ export function main(deps: MainDeps): MainResult {
   }
 
   const webRoot = deps.webRoot ?? fileURLToPath(new URL("./web/", import.meta.url));
-  const app = createApp({ db, webRoot, logger });
+  const app = createApp({ db, webRoot, logger, env: deps.env });
   const listening = deps.listen(app, { port, hostname: bindHost });
   logger.info(`起動しました(${bindHost}:${String(port)})`);
 

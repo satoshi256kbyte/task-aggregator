@@ -39,7 +39,7 @@ export function checkSettings(input: unknown): CheckResult {
   if (missing.length > 0) return { ok: false, errors: missing };
 
   const loaded = draftFromSettings(raw);
-  if (loaded.oversize) return { ok: false, errors: [{ path: "", code: "too-many" }] };
+  if (loaded.oversize) return { ok: false, errors: [{ path: "", code: "shape" }] };
   if (loaded.loadIssues.length > 0) {
     return {
       ok: false,

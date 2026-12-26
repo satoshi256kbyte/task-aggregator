@@ -152,3 +152,8 @@ export interface ValidationErrorResponse {
 export interface ErrorResponse {
   error: "not-found" | "internal-error";
 }
+
+/** `GET /api/env-presence` の 200 の本文。値は入らない */
+export interface EnvPresenceResponse {
+  entries: { name: string; present: boolean }[];
+}

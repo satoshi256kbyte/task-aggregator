@@ -7,6 +7,7 @@ import { allowAll } from "./auth";
 import type { AuthSlot } from "./auth";
 import { hostOriginGuard, jsonOnlyGuard } from "./guard";
 import type { Logger } from "./log";
+import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
 import { staticRoutes } from "./routes/static";
@@ -16,6 +17,8 @@ export interface AppOptions {
   /** ビルドした画面(`index.html` と `assets/`)の場所 */
   webRoot: string;
   logger: Logger;
+  /** トークンの有無を調べる環境変数。`src/config/env.ts` の側で読んだもの */
+  env: Readonly<Record<string, string | undefined>>;
   /** 認証スロット。あとで認証を足すときに差し替える */
   auth?: AuthSlot;
 }
@@ -36,6 +39,7 @@ export function createApp(options: AppOptions): Hono {
   app.use("*", options.auth ?? allowAll);
 
   app.route("/api/settings", settingsRoutes(options.db));
+  app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
   app.route("/", staticRoutes(options.webRoot));
 
