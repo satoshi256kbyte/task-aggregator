@@ -67,8 +67,8 @@ Write "None" in a row when nothing changes.*
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
 | docs/画面構成.md | 課題の画面(上の帯) | 上の帯に全部取り直すのボタンを足す(spec の Q2) | #82 | pr-open |
-| docs/画面構成.md | HTTP API(`state` の中身) | ナビゲーションの案件の一覧(案件、サービス、取得元の名前、前回の失敗の印、取得元のない案件の名前)の出どころが書かれていない。`GET /api/state` を範囲なしで呼ぶと、案件の一覧だけを返す、と書く | (作成後に記入) | proposed |
-| docs/外部API.md | 呼び先の上書き | GitLab の GraphQL(PR と MR の状態)の呼び先の上書きがない。`GITLAB_API_BASE_URL` の末尾の `/api/v4` を `/api/graphql` に替えたものを使う、と書く | (作成後に記入) | proposed |
+| docs/画面構成.md | HTTP API(`state` の中身) | ナビゲーションの案件の一覧(案件、サービス、取得元の名前、前回の失敗の印、取得元のない案件の名前)の出どころが書かれていない。`GET /api/state` を範囲なしで呼ぶと、案件の一覧だけを返す、と書く | #83 | pr-open |
+| docs/外部API.md | 呼び先の上書き | GitLab の GraphQL(PR と MR の状態)の呼び先の上書きがない。`GITLAB_API_BASE_URL` の末尾の `/api/v4` を `/api/graphql` に替えたものを使う、と書く | #84 | pr-open |
 | docs/(製品の記述) | None | None | - | - |
 | constitution | None | None | - | - |
 
