@@ -137,8 +137,9 @@ export interface ConflictResponse {
 }
 
 export interface ValidationIssue {
-  /** 受け取った JSON の中の場所を表す JSON ポインター。入力した文字列は入れない */
+  /** 受け取った値の中の場所。`projects[1].sources[0]` の形(添字は0から)。入力した文字列は入れない */
   path: string;
+  /** 検査が返す間違いの種類の名前(`key-duplicate`、`url-shape` など。`IssueKind`) */
   code: string;
 }
 
@@ -147,7 +148,7 @@ export interface ValidationErrorResponse {
   errors: ValidationIssue[];
 }
 
-/** 403、404、415、500 の本文。要求の値は入れない */
+/** 404 と 500 の本文。要求の値は入れない。403、413、415 は本文を空にする */
 export interface ErrorResponse {
-  error: "forbidden" | "not-found" | "unsupported-media-type" | "internal-error";
+  error: "not-found" | "internal-error";
 }

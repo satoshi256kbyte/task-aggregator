@@ -1,7 +1,8 @@
 # Contract: HTTP の形
 
 この機能が出す経路だけを書く。経路全体と本文の形は [docs/画面構成.md](../../docs/画面構成.md#http-api) に従い、ここには書き写さない。
-断り方の決まり(403、415)は、設計 PR #75 で [docs/セキュリティ.md](../../docs/セキュリティ.md#ネットワークの守り) に入る。
+断り方の決まり(403、415)は [docs/セキュリティ.md](../../docs/セキュリティ.md#ネットワークの守り)、422 と 413 の形は
+[docs/画面構成.md](../../docs/画面構成.md#http-api) にある(設計 PR #75、#76 と、空の本文の設計 PR)。
 
 ## 処理の順
 
@@ -13,7 +14,7 @@
 | --- | --- | --- | --- | --- |
 | `/healthz` | GET | なし(ガードの前) | 200、本文なし | - |
 | `/api/settings` | GET | ガード、認証 | 200、`SettingsResponse` | 403(ガード) |
-| `/api/settings` | PUT | ガード、`application/json`、認証 | 200、`SettingsResponse` | 403、415、409(`revision` 違い)、422(検査) |
+| `/api/settings` | PUT | ガード、`application/json`、認証、本文の大きさ | 200、`SettingsResponse` | 403、415、413(8 MiB を超える)、409(`revision` 違い)、422(検査) |
 | `/api/*` の知らない経路 | 全部 | ガード、認証 | - | 404、`{ "error": "not-found" }` |
 | `/assets/*` | GET | ガード、認証 | 200、静的ファイル | 404 |
 | それ以外の `GET` | GET | ガード、認証 | 200、`index.html`(画面の枠が、見つからないことを出す) | - |
@@ -23,9 +24,11 @@
 
 | 原因 | 状態 | 本文 |
 | --- | --- | --- |
-| 許可リストにない `Host` | 403 | `{ "error": "forbidden" }` |
-| 許可リストにない `Origin` | 403 | `{ "error": "forbidden" }` |
-| `GET`、`HEAD`、`OPTIONS` 以外(`POST`、`PUT` など)で、`Content-Type` が `application/json` でない | 415 | `{ "error": "unsupported-media-type" }` |
+| 許可リストにない `Host` | 403 | 空 |
+| 許可リストにない `Origin` | 403 | 空 |
+| `GET`、`HEAD`、`OPTIONS` 以外(`POST`、`PUT` など)で、`Content-Type` が `application/json` でない | 415 | 空 |
+| `PUT /api/settings` の本文が 8 MiB を超える | 413 | 空(読み込む前に断る) |
+| 検査で落ちた | 422 | `{ "errors": [{ "path": "projects[0].key", "code": "key-duplicate" }] }`。`code` は既存の検査の種類の名前 |
 
 - 断る本文に、要求の値(`Host`、`Origin`、本文)を入れない。
 - 予期しない失敗は 500 と `{ "error": "internal-error" }`。スタックと文は返さず、ログにだけ出す(トークンの値は消す)。

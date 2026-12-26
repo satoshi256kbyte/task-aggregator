@@ -69,10 +69,10 @@ describe("ガード", () => {
   const get = (headers: Record<string, string>, url = "http://127.0.0.1:8080/x") =>
     app().request(url, { headers });
 
-  it("許可リストにない Host は 403。本文に要求の値を入れない", async () => {
+  it("許可リストにない Host は 403。本文は空", async () => {
     const res = await get({ host: "evil.example" });
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(await res.text()).toBe("");
   });
 
   it("Host のヘッダーがなければ、URL のホストを見る", async () => {
@@ -101,7 +101,7 @@ describe("ガード", () => {
     for (const method of ["POST", "PUT"]) {
       const res = await send(method, "text/plain");
       expect(res.status).toBe(415);
-      expect(await res.json()).toEqual({ error: "unsupported-media-type" });
+      expect(await res.text()).toBe("");
       expect((await send(method, "application/x-www-form-urlencoded")).status).toBe(415);
       expect((await send(method)).status).toBe(415);
       expect((await send(method, "application/json")).status).toBe(200);

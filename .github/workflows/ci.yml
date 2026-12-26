@@ -135,12 +135,12 @@ jobs:
       - name: Dockerfile の検査
         run: ./hadolint Dockerfile
       - name: イメージのビルド
-        run: docker build --tag task-multi-tracker:ci .
+        run: docker build --tag task-aggregator:ci .
       - name: 起動の確かめ(非 root、/healthz、設定が残ること、停止)
         run: |
           set -eu
           docker volume create tmt-ci-data
-          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-multi-tracker:ci
+          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
           wait_healthy() {
             for _ in $(seq 1 30); do
               status="$(docker inspect --format '{{.State.Health.Status}}' tmt-ci)"
@@ -158,7 +158,7 @@ jobs:
             --data '{"revision":0,"projects":[{"name":"確認","sources":["https://github.com/org/repo"]}],"credentials":[],"members":[]}' \
             --output /dev/null
           docker rm --force tmt-ci
-          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-multi-tracker:ci
+          docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data task-aggregator:ci
           wait_healthy
           curl --silent --fail http://127.0.0.1:8080/api/settings | grep --quiet '"name":"確認"'
           started="$(date +%s)"

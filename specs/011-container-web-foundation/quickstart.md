@@ -5,11 +5,11 @@
 ## 1. 手元でビルドして起動する
 
 ```bash
-docker build -t task-multi-tracker .
-docker run -d --name task-multi-tracker \
+docker build -t task-aggregator .
+docker run -d --name task-aggregator \
   -p 127.0.0.1:8080:8080 \
   -v task-data:/data \
-  task-multi-tracker
+  task-aggregator
 ```
 
 | 確かめること | 期待 |
@@ -31,8 +31,8 @@ curl -s http://127.0.0.1:8080/api/settings
 curl -s -X PUT http://127.0.0.1:8080/api/settings \
   -H 'Content-Type: application/json' \
   -d '{"revision":0,"projects":[{"name":"試験","sources":["https://github.com/org/repo"]}],"credentials":[],"members":[]}'
-docker rm -f task-multi-tracker
-docker run -d --name task-multi-tracker -p 127.0.0.1:8080:8080 -v task-data:/data task-multi-tracker
+docker rm -f task-aggregator
+docker run -d --name task-aggregator -p 127.0.0.1:8080:8080 -v task-data:/data task-aggregator
 curl -s http://127.0.0.1:8080/api/settings
 ```
 
@@ -56,8 +56,8 @@ curl -s http://127.0.0.1:8080/api/settings
 ## 5. 停止
 
 ```bash
-docker stop task-multi-tracker
-docker inspect -f '{{.State.ExitCode}}' task-multi-tracker
+docker stop task-aggregator
+docker inspect -f '{{.State.ExitCode}}' task-aggregator
 ```
 
 10 秒以内に終わり、終了コードは 0。

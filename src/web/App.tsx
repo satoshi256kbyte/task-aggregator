@@ -40,7 +40,7 @@ export function App({ path, fetchSettings = defaultFetchSettings }: AppProps) {
   return (
     <div class="layout">
       <nav aria-label="案件の一覧">
-        <h1>Task Multi Tracker</h1>
+        <h1>Task Aggregator</h1>
         <h2>案件</h2>
         {loaded.state === "loading" && <p>読み込んでいます。</p>}
         {loaded.state === "error" && <p role="alert">設定を読めませんでした。</p>}

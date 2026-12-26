@@ -56,9 +56,9 @@ describe("PUT /api/settings", () => {
     expect(res.status).toBe(422);
     const body = (await res.json()) as { errors: { path: string; code: string }[] };
     expect(body.errors).toEqual([
-      { path: "/projects/0/key", code: "invalid-key" },
-      { path: "/projects/0/sources/0", code: "invalid-url" },
-      { path: "/projects/1/name", code: "duplicate" },
+      { path: "projects[0].key", code: "key-format" },
+      { path: "projects[0].sources[0]", code: "url-shape" },
+      { path: "projects[1].name", code: "name-duplicate" },
     ]);
     expect(JSON.stringify(body)).not.toContain("SECRET");
     expect(await (await get()).json()).toEqual({
@@ -70,12 +70,12 @@ describe("PUT /api/settings", () => {
   });
 
   it.each([
-    ["JSON でない本文", "not json", "", "invalid-json"],
-    ["配列", "[]", "", "invalid-type"],
-    ["revision がない", JSON.stringify(doc), "/revision", "required"],
-    ["revision が文字列", JSON.stringify({ revision: "0", ...doc }), "/revision", "invalid-type"],
-    ["revision が小数", JSON.stringify({ revision: 0.5, ...doc }), "/revision", "invalid-type"],
-    ["revision が負", JSON.stringify({ revision: -1, ...doc }), "/revision", "invalid-type"],
+    ["JSON でない本文", "not json", "", "shape"],
+    ["配列", "[]", "", "shape"],
+    ["revision がない", JSON.stringify(doc), "revision", "shape"],
+    ["revision が文字列", JSON.stringify({ revision: "0", ...doc }), "revision", "shape"],
+    ["revision が小数", JSON.stringify({ revision: 0.5, ...doc }), "revision", "shape"],
+    ["revision が負", JSON.stringify({ revision: -1, ...doc }), "revision", "shape"],
   ])("%s は 422", async (_name, body, path, code) => {
     const res = await t.app.request(`${BASE}/api/settings`, {
       method: "PUT",
@@ -86,14 +86,24 @@ describe("PUT /api/settings", () => {
     expect(await res.json()).toEqual({ errors: [{ path, code }] });
   });
 
-  it("大きすぎる本文は、中身を読まずに 422", async () => {
+  it("8 MiB を超える本文は、空の 413 で断り、何も書かない", async () => {
     const res = await t.app.request(`${BASE}/api/settings`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: `{"revision":0,"x":"${"a".repeat(1_000_001)}"}`,
+      body: `{"revision":0,"x":"${"a".repeat(8 * 1024 * 1024)}"}`,
     });
-    expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ errors: [{ path: "", code: "too-large" }] });
+    expect(res.status).toBe(413);
+    expect(await res.text()).toBe("");
+    expect(await (await get()).json()).toMatchObject({ revision: 0 });
+  });
+
+  it("8 MiB までの本文は、読んで検査する", async () => {
+    const res = await t.app.request(`${BASE}/api/settings`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ revision: 0, ...doc, pad: "a".repeat(1024 * 1024) }),
+    });
+    expect(res.status).toBe(200);
   });
 
   it("Content-Type が違えば 415", async () => {
@@ -103,6 +113,7 @@ describe("PUT /api/settings", () => {
       body: JSON.stringify({ revision: 0, ...doc }),
     });
     expect(res.status).toBe(415);
+    expect(await res.text()).toBe("");
     expect(await (await get()).json()).toMatchObject({ revision: 0 });
   });
 });

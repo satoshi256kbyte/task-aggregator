@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BASE, json, makeApp } from "./support";
 import type { TestApp } from "./support";
 
-const denyAll: MiddlewareHandler = (c) => Promise.resolve(c.json({ error: "forbidden" }, 403));
+const denyAll: MiddlewareHandler = (c) => Promise.resolve(c.body(null, 401));
 
 let t: TestApp | undefined;
 afterEach(() => {
@@ -22,7 +22,7 @@ describe("認証スロット", () => {
       t.app.request(`${BASE}/api/settings`, json(body)),
       t.app.request(`${BASE}/api/unknown`),
     ]);
-    expect(results.map((r) => r.status)).toEqual([403, 403, 403, 403, 403, 403]);
+    expect(results.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 401]);
     expect((await t.app.request(`${BASE}/healthz`)).status).toBe(200);
   });
 

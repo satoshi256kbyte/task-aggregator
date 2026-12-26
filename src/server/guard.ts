@@ -1,7 +1,6 @@
 // Host と Origin の許可リスト、変更系の Content-Type の検査(docs/セキュリティ.md「ネットワークの守り」)。
-// 断るときの本文に、要求の値は入れない。
+// 断るときの本文は空にする。
 import type { MiddlewareHandler } from "hono";
-import type { ErrorResponse } from "../core/messages";
 
 /** ホスト名だけを照合する。ポート番号は問わない(公開のポートが中の PORT と違っても使えるように) */
 const ALLOWED_HOSTNAMES: ReadonlySet<string> = new Set(["127.0.0.1", "localhost"]);
@@ -25,20 +24,17 @@ export function isAllowedOrigin(origin: string): boolean {
   return url.protocol === "http:" && ALLOWED_HOSTNAMES.has(url.hostname.toLowerCase());
 }
 
-function reject(status: 403 | 415, error: ErrorResponse["error"]): Response {
-  const body: ErrorResponse = { error };
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
-  });
+/** 本文は空。要求の値を応答に入れないため(docs/セキュリティ.md「断り方」) */
+function reject(status: 403 | 415): Response {
+  return new Response(null, { status, headers: { "cache-control": "no-store" } });
 }
 
 /** `Host` は、ヘッダーがなければ URL のホストを見る(Node のサーバーは、ヘッダーから URL を作る) */
 export const hostOriginGuard: MiddlewareHandler = async (c, next) => {
   const host = c.req.header("host") ?? new URL(c.req.url).host;
-  if (!isAllowedHost(host)) return reject(403, "forbidden");
+  if (!isAllowedHost(host)) return reject(403);
   const origin = c.req.header("origin");
-  if (origin !== undefined && !isAllowedOrigin(origin)) return reject(403, "forbidden");
+  if (origin !== undefined && !isAllowedOrigin(origin)) return reject(403);
   await next();
   return undefined;
 };
@@ -49,7 +45,7 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 export const jsonOnlyGuard: MiddlewareHandler = async (c, next) => {
   if (!SAFE_METHODS.has(c.req.method)) {
     const type = (c.req.header("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
-    if (type !== "application/json") return reject(415, "unsupported-media-type");
+    if (type !== "application/json") return reject(415);
   }
   await next();
   return undefined;

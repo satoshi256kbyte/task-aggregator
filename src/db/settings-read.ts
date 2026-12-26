@@ -1,5 +1,5 @@
 // 設定を読む関数だけ(書く関数は settings-write.ts)。MCP などの読み取り専用の層は、こちらだけを import できる。
-import { validateSettings } from "../config/settings-validate";
+import { usableSettings } from "../config/settings-api";
 import type {
   ApiMember,
   ApiProject,
@@ -99,51 +99,12 @@ function readDocument(db: Db): SettingsDocument {
   return { projects, credentials, members };
 }
 
-/** `/members/2/name` を `members[2].name` にする */
-function placeOf(path: string): string {
-  return path
-    .split("/")
-    .slice(1)
-    .map((segment, index) =>
-      /^[0-9]+$/.test(segment) ? `[${segment}]` : `${index === 0 ? "" : "."}${segment}`,
-    )
-    .join("");
-}
-
 /**
  * 設定を読む。DB を直接書き換えられたときのために、保存の検査と同じ検査を通し、
  * 通らない行は使わずに、場所だけを通知する(重なったときは上を残す)。
  */
 export function readSettings(db: Db): ReadSettingsResult {
   const revision = readRevision(db);
-  const document = readDocument(db);
-  const result = validateSettings(document);
-  if (result.ok) return { settings: { revision, ...document }, issues: [] };
-
-  const drop: Record<"projects" | "credentials" | "members", Set<number>> = {
-    projects: new Set(),
-    credentials: new Set(),
-    members: new Set(),
-  };
-  const issues: string[] = [];
-  for (const issue of result.errors) {
-    issues.push(placeOf(issue.path));
-    const [kind, index] = issue.path.split("/").slice(1);
-    if (
-      (kind === "projects" || kind === "credentials" || kind === "members") &&
-      /^[0-9]+$/.test(index ?? "")
-    ) {
-      drop[kind].add(Number(index));
-    }
-  }
-  const keep = <T>(rows: T[], dropped: Set<number>): T[] => rows.filter((_, i) => !dropped.has(i));
-  return {
-    settings: {
-      revision,
-      projects: keep(document.projects, drop.projects),
-      credentials: keep(document.credentials, drop.credentials),
-      members: keep(document.members, drop.members),
-    },
-    issues,
-  };
+  const { value, issues } = usableSettings(readDocument(db));
+  return { settings: { revision, ...value }, issues };
 }

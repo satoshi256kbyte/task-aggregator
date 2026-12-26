@@ -13,7 +13,7 @@ VS Code 拡張の隣に、単独のコンテナで動く Web アプリの土台�
 
 - サーバーは `src/server/` に置く。アプリ本体(`app.ts`)は、起動と停止(`main.ts`)から分け、`app.request()` で通信なしにテストできるようにする(FR-001、FR-010、FR-011)
 - DB は `src/db/` に閉じ込める。読む関数と書く関数を別の export にする。マイグレーションは `src/db/migrations/NNNN_*.sql` の連番(FR-006、FR-008、FR-009)
-- 設定の保存の検査は `src/config/settings-validate.ts` の純粋な関数にする。既存の `parseSource` などの形の検査を使い回す(FR-007)
+- 設定の保存の検査は、設定の画面の既存の検査(`src/config/settings-draft.ts`)をそのまま使う。HTTP API の形とのつなぎは `src/config/settings-api.ts`(設計 PR #76)
 - 環境変数は `src/config/env.ts` だけが `process.env` を読む。`PORT`、`BIND_HOST`、`TASK_DB_PATH` の検査を足す(FR-012、FR-015)
 - 画面の枠は `src/web/`。ナビゲーションと、案件がない一覧の文だけを出す(FR-003)
 - イメージは、ビルドの段と実行の段に分ける。非 root、`HEALTHCHECK`、`/data` の所有者を設定する(FR-013、FR-016)
@@ -74,10 +74,13 @@ Write "None" in a row when nothing changes.*
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/セキュリティ.md | ネットワークの守り(Host の許可リスト) | ポート番号を問わず、ホスト名だけを照合する。公開のポートが中の `PORT` と違っても使えるようにするため | #75 | pr-open |
-| docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | pr-open |
-| docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | #77 | pr-open |
+| docs/セキュリティ.md | ネットワークの守り(Host の許可リスト) | ポート番号を問わず、ホスト名だけを照合する。公開のポートが中の `PORT` と違っても使えるようにするため | #75 | merged |
+| docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | merged |
+| docs/品質.md | E2E とシナリオの対応 | 製品のシナリオを持たない土台の E2E は、名前を `foundation/<内容>` とする。決まりに例外がないと、実装が決まりに合わなくなるため | #77 | merged |
 | docs/(製品の記述) | None | None | - | - |
+| docs/画面構成.md | HTTP API(設定の経路の応答) | 422 の `path` と `code` を既存の検査の形に、8 MiB を超える本文は空の 413 に。計画の後にマージされた設計 PR で、実装を合わせた | #76 | merged |
+| docs/セキュリティ.md | ネットワークの守り(断り方) | 403 と 415 の本文を空にする。#75 と #76 の食い違いを直す | (作成後に記入) | proposed |
+| docs/ほか | プロダクト名 | イメージの名前を `task-aggregator` に。計画の後にマージされた設計 PR で、実装を合わせた | #78 | merged |
 | constitution | None | None | - | - |
 
 ## Project Structure
@@ -124,7 +127,7 @@ src/
 │   └── settings-write.ts          # 設定を書く関数だけ(revision を比べる)
 ├── config/
 │   ├── env.ts                     # 既存。PORT、BIND_HOST、TASK_DB_PATH の読み取りを足す
-│   └── settings-validate.ts       # 新規。保存の検査(純粋な関数)
+│   └── settings-api.ts            # 新規。API の形と、既存の検査(settings-draft.ts)をつなぐ
 ├── core/
 │   └── messages.ts                # 既存。HTTP API の型(設定、エラーの形)を足す
 ├── web/                           # 新規

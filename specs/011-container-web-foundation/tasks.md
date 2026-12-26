@@ -10,7 +10,7 @@
 
 **Organization**: ユーザーストーリーごとに分ける。型と決まりの正本は [docs/](../../docs/README.md)。ここでは繰り返さない。
 
-**Gate**: 設計 PR #75 が、plan.md の Design Feedback の1・2行目を、設計 PR #77 が3行目を引き受ける(どちらも pr-open)。
+**Gate**: plan.md の Design Feedback の各行を、設計 PR #75、#76、#77、#78、空の本文の設計 PR(作成後に記入)が引き受ける。
 2つのマージが、この機能の PR のマージの前に要る。
 実装中に `docs/` と constitution は書き換えない。食い違いを見つけたら止めて人に聞く。
 製品のコードに、テストのための分岐は入れない。既存の拡張機能のコードと、その E2E は壊さない。
@@ -61,12 +61,11 @@
   `src/db/migrate.ts` を書く(T010 を通す。FR-006、FR-008、FR-009)
 - [x] T012 `src/db/migrations/0001_init.sql` を書く(data-model.md のテーブルのとおり。`settings_meta` に `revision` 0 の1行を入れる。
   トークンの値の列は作らない。名前、キー、`url_prefix` に `UNIQUE` を置かない)
-- [x] T013 [P] ユニットテスト `test/unit/config/settings-validate.test.ts`。[docs/データ構造.md](../../docs/データ構造.md#設定sqlite)
-  の検査(URL の形、名前とキーの重なり、
-  `key` の形、`credentials` の `urlPrefix` の重なり、`members` の `name` の重なり、各上限)で、落ちたもの全部を、`path` と `code` だけで返す。
-  入力した文字列は結果に入れない。通る設定は何も変えずに返す。赤を確認する
-- [x] T014 `src/config/settings-validate.ts` に、純粋な `validateSettings(input)` を書く(T013 を通す)。
-  既存の `src/config/settings.ts` の `parseSource` と `parseCredentialRule` などを使い回し、ここで二重に書かない。VS Code の API は import しない
+- [x] T013 [P] ユニットテスト `test/unit/config/settings-api.test.ts`。設定の画面の既存の検査(`settings-draft.ts`)を通し、
+  落ちたもの全部を、`projects[1].sources[0]` の形の場所と、既存の種類の名前(`key-duplicate`、`url-shape` など)で返す。
+  入力した文字列は結果に入れない。通る設定は、保存する形にそろえて返す(設計 PR #76)
+- [x] T014 `src/config/settings-api.ts` に `checkSettings(input)` と `usableSettings(document)` を書く(T013 を通す)。
+  新しい検査は作らず、`draftFromSettings` と `draftToSettings` を使う。VS Code の API は import しない
 - [x] T015 [P] ユニットテスト `test/unit/db/settings.test.ts`(一時フォルダーの実 SQLite)。空の DB を読むと `revision` 0 の空の設定。
   保存すると6つを入れ直して `revision` が 1 増える。
   `position` の順が保たれる。`revision` が違えば何も書かずに衝突を返す。途中で失敗したら何も書かない。DB を直接書き換えて名前が重なったとき、読む側は上を残し、場所だけを通知する。赤を確認する
@@ -142,7 +141,7 @@
   `PUT` は 200 で `revision` が 1 増える。`revision` 違いは 409 で `{ revision }` だけ(中身の検査もしない)。検査で落ちると 422 で落ちたもの全部。
   `Content-Type` が違えば 415。保存の前後で、落ちたときは何も変わらない。赤を確認する
 - [x] T029 [US2] `src/server/routes/settings.ts` を書く(T028 を通す)。
-  `src/config/settings-validate.ts` と `src/db/settings-*.ts` を使う。応答の形は docs/画面構成.md のとおり
+  `src/config/settings-api.ts` と `src/db/settings-*.ts` を使う。応答の形は docs/画面構成.md のとおり
 - [x] T030 [P] [US2] ユニットテスト `test/unit/db/persistence.test.ts`(一時フォルダーの実 SQLite)。保存したあと、DB を閉じて開き直しても、同じ設定が読み戻せる。
   空のフォルダーで初めて起動すると、`app.db` ができて空の設定になる(US2 の2)。T016 の実装で通る確認で、開き直しと空のフォルダーの起動だけを足す
 - [x] T031 [P] [US2] ユニットテスト `test/unit/server/no-token-leak.test.ts`。環境変数にトークンの値を入れ、保存、読み出し、エラーを起こしたあとで、

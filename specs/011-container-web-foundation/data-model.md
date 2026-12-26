@@ -73,8 +73,8 @@ erDiagram
 | `SettingsResponse` | `SettingsDocument` に `revision`(整数)を足したもの。`GET` の応答と、`PUT` の 200 の本文 |
 | `SettingsPutRequest` | `SettingsResponse` と同じ形。`revision` は、読んだときの値 |
 | `ConflictResponse` | `{ revision }`。409 の本文 |
-| `ValidationErrorResponse` | `{ errors: { path, code }[] }`。422 の本文。`path` は JSON ポインター、`code` は決まった名前。入力した文字列は入れない |
-| `ErrorResponse` | `{ error: "forbidden" \| "unsupported-media-type" \| "not-found" }`。403、415、404 の本文 |
+| `ValidationErrorResponse` | `{ errors: { path, code }[] }`。422 の本文。`path` は `projects[1].sources[0]` の形、`code` は既存の検査(`settings-draft.ts`)の種類の名前。入力した文字列は入れない |
+| `ErrorResponse` | `{ error: "not-found" \| "internal-error" }`。404 と 500 の本文。403、413、415 は本文が空 |
 
 ## 状態の移り変わり
 

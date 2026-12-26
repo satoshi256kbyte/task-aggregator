@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fc, test } from "@fast-check/vitest";
 import { afterAll, beforeAll, expect } from "vitest";
-import { validateSettings } from "../../src/config/settings-validate";
+import { checkSettings } from "../../src/config/settings-api";
 import type { ApiProject, ApiSourceObject, SettingsDocument } from "../../src/core/messages";
 import { loadMigrations, migrate } from "../../src/db/migrate";
 import { openDatabase } from "../../src/db/open";
@@ -85,7 +85,7 @@ const documentArb: fc.Arbitrary<SettingsDocument> = fc
 test.prop([documentArb], { numRuns: 100 })(
   "検査を通る設定は、保存して読み戻すと、同じ中身になる",
   (document) => {
-    expect(validateSettings(document).ok).toBe(true);
+    expect(checkSettings(document)).toEqual({ ok: true, value: document });
     const before = readSettings(db).settings.revision;
     const saved = saveSettings(db, document, before);
     expect(saved).toEqual({ ok: true, revision: before + 1 });

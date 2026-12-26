@@ -29,7 +29,7 @@ describe("許可リストにない Host と Origin は、どの入口でも 403"
   it.each(targets)("Host が違う %s %s", async (method, path) => {
     const res = await t.app.request(`http://evil.example${path}`, { method });
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(await res.text()).toBe("");
   });
 
   it.each(targets)("Origin が違う %s %s", async (method, path) => {
