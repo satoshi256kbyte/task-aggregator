@@ -15,7 +15,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,6 +33,6 @@
 
 ## Notes
 
-- `[NEEDS CLARIFICATION]` が1件残る(既存の拡張機能の設定と控えの取り込み)。`/speckit.clarify` で解消する。
-- この機能は、製品の機能の文書に専用のシナリオを持たない土台である。E2E の名前をシナリオの id にそろえる決まりは、この機能では、受け入れシナリオの名前で代える。
-  この扱いは `/speckit.clarify` で確かめる。
+- `/speckit.clarify` で、`[NEEDS CLARIFICATION]` を解いた(Q1〜Q4。`spec.md` の Clarifications)。
+- 4つとも既定の推奨を採った。利用者の確認待ち。
+- Q2 は、`docs/セキュリティ.md` を直す設計 PR が要る。
