@@ -73,7 +73,7 @@ Write "None" in a row when nothing changes.*
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
 | docs/セキュリティ.md | ネットワークの守り(Host の許可リスト) | ポート番号を問わず、ホスト名だけを照合する。公開のポートが中の `PORT` と違っても使えるようにするため | #75 | pr-open |
-| docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | proposed |
+| docs/セキュリティ.md | ネットワークの守り(断り方) | Host と Origin の検査で断るときは 403、`POST` と `PUT` の `Content-Type` が違うときは 415 を返す。形は `{ "error": "forbidden" }` と `{ "error": "unsupported-media-type" }` で、要求の値を入れない。docs に決まりがなく、E2E と実装の食い違いを防ぐため | #75 | pr-open |
 | docs/(製品の記述) | None | None | - | - |
 | constitution | None | None | - | - |
 
@@ -98,6 +98,7 @@ specs/011-container-web-foundation/
 Dockerfile                         # 新規。ビルドの段と実行の段
 .dockerignore                      # 新規
 vite.config.ts                     # 新規。画面のビルド
+vitest.config.ts                   # カバレッジの対象に src/db、src/server を足す
 src/
 ├── server/                        # 新規
 │   ├── main.ts                    # 起動と停止(環境変数、DB、listen、信号)
@@ -128,10 +129,12 @@ src/
 └── extension/、webview/、storage/ # 既存。この機能では変えない
 
 test/
-├── server/                        # app.request() によるルートと、ガードのテスト
-├── db/                            # 一時フォルダーの SQLite を使うテスト
-├── config/                        # 設定の検査と環境変数のテスト
-└── web/                           # jsdom による Preact の部品のテスト
+├── unit/
+│   ├── server/                    # app.request() によるルートと、ガードのテスト
+│   ├── db/                        # 一時フォルダーの SQLite を使うテスト
+│   ├── config/                    # 設定の検査と環境変数のテスト
+│   └── web/                       # jsdom による Preact の部品のテスト
+└── property/                      # Host と Origin、設定の保存、マイグレーションの性質
 
 .github/workflows/ci.yml           # image ジョブを足す
 package.json                       # 依存、build:server、build:web、start を足す
