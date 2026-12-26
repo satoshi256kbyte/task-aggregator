@@ -105,7 +105,9 @@ playwright.config.ts               # 新規。ビルドしたサーバーを起�
 vitest.config.ts                   # カバレッジの対象に src/db、src/server を足す
 src/
 ├── server/                        # 新規
-│   ├── main.ts                    # 起動と停止(環境変数、DB、listen、信号)
+│   ├── index.ts                   # 起動の入口(実際の listen と信号だけ。カバレッジの対象外)
+│   ├── main.ts                    # 起動の流れ(環境変数、DB、マイグレーション、listen)
+│   ├── shutdown.ts                # 停止の手順
 │   ├── app.ts                     # Hono アプリ。ミドルウェアの順とルートを組む
 │   ├── guard.ts                   # Host/Origin ガード、Content-Type の検査
 │   ├── auth.ts                    # 認証スロット(allowAll)

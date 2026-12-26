@@ -25,9 +25,10 @@
 | --- | --- | --- |
 | 許可リストにない `Host` | 403 | `{ "error": "forbidden" }` |
 | 許可リストにない `Origin` | 403 | `{ "error": "forbidden" }` |
-| `POST` と `PUT` の `Content-Type` が `application/json` でない | 415 | `{ "error": "unsupported-media-type" }` |
+| `GET`、`HEAD`、`OPTIONS` 以外(`POST`、`PUT` など)で、`Content-Type` が `application/json` でない | 415 | `{ "error": "unsupported-media-type" }` |
 
 - 断る本文に、要求の値(`Host`、`Origin`、本文)を入れない。
+- 予期しない失敗は 500 と `{ "error": "internal-error" }`。スタックと文は返さず、ログにだけ出す(トークンの値は消す)。
 - 断ったときは、設定を変えない。
 
 ## ヘッダー
