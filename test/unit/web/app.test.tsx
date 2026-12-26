@@ -16,6 +16,9 @@ const emptyNav: NavResponse = { projects: [], missingConnections: [] };
 const navApi = (nav: () => Promise<NavResponse>): BoardApi => ({
   nav,
   state: () => Promise.resolve({ kind: "not-found" }),
+  refresh: () => Promise.resolve({ kind: "failed" }),
+  refetch: () => Promise.resolve({ kind: "failed" }),
+  status: () => Promise.resolve(null),
 });
 
 async function mount(path: string, api: BoardApi, extra: Record<string, unknown> = {}) {

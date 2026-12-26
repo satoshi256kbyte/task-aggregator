@@ -62,6 +62,9 @@ async function mount(state: BoardState | "not-found", query: BoardQuery = { proj
     nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
     state: () =>
       Promise.resolve(state === "not-found" ? { kind: "not-found" } : { kind: "ok", state }),
+    refresh: () => Promise.resolve({ kind: "failed" }),
+    refetch: () => Promise.resolve({ kind: "failed" }),
+    status: () => Promise.resolve(null),
   };
   host = document.createElement("div");
   document.body.append(host);

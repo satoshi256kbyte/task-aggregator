@@ -107,7 +107,7 @@
   `src/server/sync/refresh.ts` の `refreshSources` に、Web 用の `RefreshDeps`
   (トークンは `env.ts`、送る前の確かめは常に要らない、呼び先の上書き)を渡し、T036 の裏の処理で進め、結果を T005 で保存する。
   `GET /api/refresh` も書く
-- [ ] T020 [US2] 上の帯の更新ボタン、取得元ごとの失敗と取りきれていないことの表示を `BoardPage.tsx` に、処理中の印と描き直すかの確認を
+- [x] T020 [US2] 上の帯の更新ボタン、取得元ごとの失敗と取りきれていないことの表示を `BoardPage.tsx` に、処理中の印と描き直すかの確認を
   `RefreshStatus.tsx` に書く。更新中のあいだだけ2秒ごとに問い合わせ、`generation` が増えたときだけ確かめる。描き直しで日付の範囲と選択を残す。
   jsdom のテスト(問い合わせの始まりと止まり、確かめるときと確かめないとき、あとで)を先に書き、赤を確認する
 - [ ] T021 [P] [US2] Playwright の `webServer` に、偽のサーバー(`test/fake-api/server.ts`)を起こす仕組みと、呼び先の上書きの環境変数を足す。

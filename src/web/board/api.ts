@@ -1,5 +1,5 @@
 // 課題の画面とサーバーのやり取り(docs/画面構成.md「HTTP API」)。同じサーバーの /api だけを呼ぶ。
-import type { BoardState, NavResponse } from "../../core/messages";
+import type { BoardState, NavResponse, RefreshStatus } from "../../core/messages";
 
 /** URL のクエリで持つ、見せている範囲(docs/画面構成.md「画面の経路」) */
 export interface BoardQuery {
@@ -11,9 +11,31 @@ export interface BoardQuery {
 export type StateOutcome =
   { kind: "ok"; state: BoardState } | { kind: "not-found" } | { kind: "failed" };
 
+/** 始めた(202)か、更新中で断られた(409)か、届かなかったか */
+export type StartOutcome =
+  { kind: "started"; status: RefreshStatus } | { kind: "busy" } | { kind: "failed" };
+
 export interface BoardApi {
   nav: () => Promise<NavResponse>;
   state: (query: BoardQuery) => Promise<StateOutcome>;
+  /** 見せている範囲の取得元の更新を、裏で始める */
+  refresh: (query: BoardQuery) => Promise<StartOutcome>;
+  /** 全部の案件の取り直しを、裏で始める */
+  refetch: () => Promise<StartOutcome>;
+  /** 更新の様子。読めなければ null */
+  status: () => Promise<RefreshStatus | null>;
+}
+
+async function startOutcome(request: () => Promise<Response>): Promise<StartOutcome> {
+  let res: Response;
+  try {
+    res = await request();
+  } catch {
+    return { kind: "failed" };
+  }
+  if (res.status === 202) return { kind: "started", status: (await res.json()) as RefreshStatus };
+  if (res.status === 409) return { kind: "busy" };
+  return { kind: "failed" };
 }
 
 export function queryString(query: BoardQuery): string {
@@ -53,5 +75,31 @@ export const httpBoardApi: BoardApi = {
     if (res.status === 404) return { kind: "not-found" };
     if (!res.ok) return { kind: "failed" };
     return { kind: "ok", state: (await res.json()) as BoardState };
+  },
+  refresh(query) {
+    return startOutcome(() =>
+      fetch("/api/refresh", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(query),
+      }),
+    );
+  },
+  refetch() {
+    return startOutcome(() =>
+      fetch("/api/refetch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+  },
+  async status() {
+    try {
+      const res = await fetch("/api/refresh");
+      return res.ok ? ((await res.json()) as RefreshStatus) : null;
+    } catch {
+      return null;
+    }
   },
 };
