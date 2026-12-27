@@ -52,6 +52,9 @@ test.describe("csp-header/board-views-have-no-violations", () => {
     await openBoard(page, project);
     await refreshAndRedraw(page);
     await expect(page.locator(".gantt")).toBeVisible();
+    // 棒の位置と幅は Preact が CSSOM で入れる。CSP の下でも効いていて、幅が 0 にならない
+    const bar = await page.locator(".gantt-bar").first().boundingBox();
+    expect(bar?.width ?? 0).toBeGreaterThan(0);
 
     await showList(page);
     await expect(page.locator("table.task-list")).toBeVisible();
@@ -63,5 +66,14 @@ test.describe("csp-header/board-views-have-no-violations", () => {
     await expect(page.locator(".burndown")).toBeVisible();
 
     expect(violations).toEqual([]);
+  });
+
+  test("文字の style 属性は、CSP に止められて違反として見つかる", async ({ page }) => {
+    const violations = await collectCspViolations(page);
+    await page.goto("/");
+    await page.evaluate(() => {
+      document.body.setAttribute("style", "outline: 1px solid red");
+    });
+    await expect.poll(() => violations.length).toBeGreaterThan(0);
   });
 });

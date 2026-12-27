@@ -11,7 +11,7 @@
 pnpm exec vitest run test/unit/server/routes-health-static.test.ts test/unit/web/board/gantt-view.test.tsx
 ```
 
-HTML 応答のヘッダー値と、ガント要素が `style` 属性を持たず `data-*` 属性で位置を表すことを確認する。
+HTML 応答のヘッダー値と、ガントの位置と幅の既存の期待値を確認する。
 
 ## Web E2E
 

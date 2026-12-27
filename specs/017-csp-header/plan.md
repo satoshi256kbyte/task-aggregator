@@ -4,7 +4,7 @@
 
 ## Summary
 
-Web の HTML 応答だけに CSP ヘッダーを付け、ガントの動的な位置指定からインラインの `style` 属性をなくす。
+Web の HTML 応答だけに CSP ヘッダーを付ける。ガントの動的な位置指定は、Preact が CSSOM で入れるので変えない。
 Vite のビルド成果物は確認済みで、index.html の設定変更は不要である。
 
 ## Technical Context
@@ -44,15 +44,13 @@ Vite のビルド成果物は確認済みで、index.html の設定変更は不�
 1. Hono の共通ミドルウェアがルート処理を実行する。
 2. 応答の Content-Type が `text/html` の場合だけ、定数 CSP をヘッダーに追加する。
 3. Vite の HTML は同一オリジンの外部 script/style を読み込む。
-4. ガントの位置と幅は `data-*` 属性で DOM へ渡し、外部 CSS が typed `attr()` からパーセント値を作る。
+4. ガントの位置と幅は、Preact のオブジェクトの `style` で入れる。Preact は CSSOM で入れるので、`style-src-attr 'none'` に止められない。
 5. Playwright は各表示経路のブラウザーイベントを確認する。
 
 ## Project Structure
 
 ```text
 src/server/app.ts                         # HTML 応答への CSP
-src/web/board/GanttView.tsx               # style 属性を data 属性へ置換
-src/web/styles.css                        # data 属性を読む外部 CSS
 
 test/unit/server/routes-health-static.test.ts  # ヘッダー値
  test/unit/web/board/gantt-view.test.tsx       # 動的属性

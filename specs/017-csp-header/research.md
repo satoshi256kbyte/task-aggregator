@@ -24,9 +24,13 @@
 
 ## R4: 動的な位置の表現
 
-- Decision: ガントの動的な位置と幅を `data-left`、`data-width`、`data-right` 属性に入れ、CSS の typed `attr()` でパーセント値として読む。JSX の `style` 属性は削除する。
-- Rationale: `style-src-attr 'none'` を維持しながら、ガントの見た目に必要な数値を保持できる。文字列を HTML として解釈せず、数値を範囲内に丸める既存の `percent` を引き続き使う。
-- Alternatives considered: CSP の `style-src-attr 'unsafe-inline'` はインライン禁止に反する。CSS クラスの全組み合わせは位置が連続値のため現実的でない。CSSOM も実質的に同じスタイル属性または追加の複雑な同期処理になるため採らない。
+- Decision: ガントの動的な位置と幅は、いまのまま Preact のオブジェクトの `style` で入れる。
+- Rationale: Preact は、オブジェクトの `style` を `element.style` のプロパティ(CSSOM)で入れる。
+  CSP 3 の `style-src-attr` が止めるのは、HTML の中の `style="..."` と `setAttribute("style", ...)` で、CSSOM の代入は止めない。
+  E2E で、CSP の下でもガントの棒の幅が 0 にならず、違反が出ないこと、文字の `style` 属性は違反になることを確かめた。
+- Alternatives considered: CSP の `style-src-attr 'unsafe-inline'` はインライン禁止に反する。
+  `data-*` 属性と CSS の typed `attr()` は、Chromium 133 より前と、ほかのブラウザーで動かず、棒の位置がなくなるので採らない。
+  CSS クラスの全組み合わせは、位置が連続値なので現実的でない。
 
 ## R5: E2E の違反検知
 

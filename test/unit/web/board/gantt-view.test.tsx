@@ -89,12 +89,11 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect(root.querySelector(".gantt-range")?.textContent).toBe("2026-12-01 〜 2026-12-10");
     const first = bar(root, "題名 1");
     expect(first?.className).toBe("gantt-bar github");
-    expect(first?.getAttribute("data-left")).toBe("20");
-    expect(first?.getAttribute("data-width")).toBe("20");
-    expect(first?.getAttribute("style")).toBeNull();
+    expect(first?.style.left).toBe("20%");
+    expect(first?.style.width).toBe("20%");
     const clipped = bar(root, "題名 2");
-    expect(clipped?.getAttribute("data-left")).toBe("0");
-    expect(clipped?.getAttribute("data-width")).toBe("20");
+    expect(clipped?.style.left).toBe("0%");
+    expect(clipped?.style.width).toBe("20%");
   });
 
   it("始まる日がない課題は、期限だけの印にする。日付のない課題は、棒なしの行にする", async () => {
@@ -172,8 +171,7 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
 
   it("今日の縦線を、今日の日の中ほどに引く", async () => {
     const root = await mount([task("1", { due: "2026-12-08" })]);
-    expect(root.querySelector<HTMLElement>(".gantt-today")?.getAttribute("data-left")).toBe("55");
-    expect(root.querySelector<HTMLElement>(".gantt-today")?.getAttribute("style")).toBeNull();
+    expect(root.querySelector<HTMLElement>(".gantt-today")?.style.left).toBe("55%");
   });
 
   it("イナズマ線は、遅れている未完了の課題で期限の日へ曲がり、「遅れ n 日」を出す。完了と期限が先のものは今日の上を通る", async () => {
@@ -191,10 +189,6 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect([...root.querySelectorAll(".lightning-late")].map((l) => l.textContent)).toEqual([
       "遅れ 3 日",
     ]);
-    expect(root.querySelector<HTMLElement>(".lightning-late")?.getAttribute("data-left")).toBe(
-      "30",
-    );
-    expect(root.querySelector<HTMLElement>(".lightning-late")?.getAttribute("style")).toBeNull();
   });
 
   it("枝の行は線の点を持たず、縦の位置は枝の行も数える", async () => {

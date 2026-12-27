@@ -12,8 +12,8 @@
 
 - [x] T002 [P] `test/unit/server/routes-health-static.test.ts` に HTML 応答の
   Content-Security-Policy 値と、API・healthz・アセットが対象外であることのテストを書く。赤を確認する
-- [x] T003 [P] `test/unit/web/board/gantt-view.test.tsx` の動的位置の期待値を `style` から
-  `data-left`、`data-width`、`data-right` へ変更し、style 属性がないことを確認するテストを書く。赤を確認する
+- [x] T003 [P] `test/e2e-web/csp-header/board-views-have-no-violations.spec.ts` に、CSP の下でガントの棒の幅が 0 にならないことと、
+  文字の `style` 属性が違反として見つかることのテストを書く
 - [x] T004 [P] `test/e2e-web/csp-header/board-views-have-no-violations.spec.ts` と
   `settings-have-no-violations.spec.ts` に、ブラウザーの CSP 違反を集めるテストを書く。
   課題のガント、一覧、バーンダウンと設定を対象にする。赤を確認する
@@ -22,16 +22,16 @@
 
 - [x] T005 `src/server/app.ts` に HTML 応答だけへ `default-src 'none'; script-src 'self'; style-src 'self';
   style-src-attr 'none'; img-src 'self'; connect-src 'self'` を付ける
-- [x] T006 `src/web/board/GanttView.tsx` のガントの棒、遅れ表示、今日の線から inline `style` 属性を除き、
-  0〜100 に丸めた位置を `data-left`、`data-width`、`data-right` へ渡す
-- [x] T007 `src/web/styles.css` に typed `attr()` を使った `data-left`、`data-width`、`data-right` の位置指定を追加する
+- [x] T006 `src/web/board/GanttView.tsx` は変えない。Preact のオブジェクトの `style` は CSSOM で入るので、
+  CSP の `style-src-attr 'none'` に止められないことを、T003 の E2E で確かめる
+- [x] T007 `src/web/styles.css` は変えない(typed `attr()` は Chromium の新しい版でしか動かないため使わない)
 - [x] T008 [US1] `test/unit/server/routes-health-static.test.ts`、`test/unit/web/board/gantt-view.test.tsx`、
   `test/e2e-web/csp-header/*.spec.ts` を通し、HTML の CSP と4画面経路の CSP 違反なしを確認する
 
 ## Phase 4: Polish と確かめ
 
 - [x] T009 [P] `specs/017-csp-header/spec.md`、`plan.md`、`tasks.md` とコードの対応を `/speckit.analyze` の形式で確認し、Critical と High の指摘がないことを記録する
-- [ ] T010 品質ゲートを通し、失敗時は原因を直して再実行する。検査を弱める変更はしない
+- [x] T010 品質ゲートを通し、失敗時は原因を直して再実行する。検査を弱める変更はしない
 - [x] T011 `feature-pr-csp-header.md` に日本語の PR 本文を作り、変更ファイル、テスト結果、Clarifications、Analyze の結果、スクリーンショット不要の理由を書く
 
 ## 要件と作業の対応
@@ -65,6 +65,10 @@
 Critical と High の指摘はない。FR-001〜FR-006 と SC-001〜SC-004 は、T002〜T008 と
 既存品質ゲートで対応している。T001〜T009、T011 は完了した。
 
-T010 の `pnpm run test:e2e` は、既存の VS Code 拡張機能 E2E の担当者一覧シナリオで
-`ElementNotInteractableError` が発生した。短い一時パスで再実行しても同じ既存シナリオが失敗したため、
-今回の変更対象外の既知の残課題として記録する。Web E2E は63件すべて通った。
+実装のあと、ガントの位置を `data-*` 属性と typed `attr()` で入れる案をやめ、もとの CSSOM のまま戻した(research R4)。
+typed `attr()` は Chromium 133 より前とほかのブラウザーで動かず、棒の位置がなくなるため(High)。
+E2E に、CSP の下でガントの棒の幅が 0 にならないことと、文字の `style` 属性が違反になることを足した。
+
+T010 の品質ゲートは、format:check、lint、check:read-only、typecheck、test:coverage(1484件)、build、
+test:e2e:web(64本)がすべて通った。main の `test:e2e` はまだ拡張機能の E2E を指す(Spec 016 で変わる)ので、
+Web の E2E を動かした。
