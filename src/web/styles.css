@@ -14,6 +14,7 @@
   --lightning: #b26a00;
   --error: #b3261e;
   --warning: #8a5a00;
+  --calendar-rest: #e9edf2;
   --link: #0b62c4;
 }
 
@@ -30,6 +31,7 @@
     --lightning: #ffd54f;
     --error: #f28b82;
     --warning: #f9c74f;
+    --calendar-rest: #343a40;
     --link: #4da3ff;
   }
 }
@@ -201,6 +203,63 @@ tr.closed td {
 }
 .gitlab {
   border-color: #ff9800;
+}
+.gantt {
+  overflow-x: auto;
+}
+.gantt-calendar-header {
+  display: grid;
+  min-width: 56rem;
+  grid-template-columns: 32ch 12ch minmax(0, 1fr);
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+.gantt-calendar-track {
+  display: grid;
+  grid-template-rows: 22px 26px;
+  min-width: 0;
+}
+.gantt-calendar-months,
+.gantt-calendar-days {
+  display: grid;
+  min-width: 0;
+}
+.gantt-calendar-month,
+.gantt-calendar-day {
+  min-width: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  text-align: center;
+  white-space: nowrap;
+}
+.gantt-calendar-month {
+  padding: 2px 4px;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+/* 既定の43日では1列が 15px ほどになるので、2桁の日が切れない大きさにする */
+.gantt-calendar-day {
+  position: relative;
+  padding: 3px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.gantt-calendar-weekend,
+.gantt-calendar-holiday {
+  background: var(--calendar-rest);
+}
+/* 行の中の今日は、今日の縦線が示すので、見出しだけを囲む */
+.gantt-calendar-days .gantt-calendar-today {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.gantt-calendar-today-mark {
+  display: block;
+  color: var(--accent);
+  font-size: 0.7em;
+  line-height: 0.7em;
 }
 .gantt-row,
 .gantt-branch {
@@ -494,6 +553,13 @@ tr.closed td {
   height: 14px;
   background: var(--track);
 }
+.gantt-track .gantt-calendar-day {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  pointer-events: none;
+}
 .gantt-bar,
 .gantt-due-only {
   position: absolute;
@@ -519,6 +585,7 @@ tr.closed td {
 }
 .gantt-body {
   position: relative;
+  min-width: 56rem;
 }
 /* 行の左の2列(32ch と 12ch)と間の 16px を空け、棒の列だけに重ねる */
 .gantt-overlay {
