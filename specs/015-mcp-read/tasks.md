@@ -56,7 +56,7 @@
   `application/json` でない `POST` を断ること、`GET` と `DELETE` を断ること、`initialize` と `tools/list` が通ることを確かめる。赤を確認する
 - [x] T010 [US1] `src/mcp/http.ts` を書き、`src/server/app.ts` で、Host/Origin ガードと認証スロットのあとに `/mcp` を置き、
   `buildNav` と `buildBoard` で作った `McpReader` を渡す(T009 を通す)
-- [ ] T011 [P] [US1] E2E `test/e2e-web/read-with-mcp/read-project-tasks.spec.ts` と `filter-tasks-by-keywords.spec.ts`。
+- [x] T011 [P] [US1] E2E `test/e2e-web/read-with-mcp/read-project-tasks.spec.ts` と `filter-tasks-by-keywords.spec.ts`。
   画面の「更新」で控えを作り、SDK の `StreamableHTTPClientTransport` で `/mcp` を読む。画面と同じ課題が同じ並びで返り、
   取った時刻とエラーも返り、MCP を呼んでいる間に偽のサーバーへの要求が0件であること
 
@@ -66,7 +66,7 @@
 
 ## Phase 4: User Story 2 - AI からは設定を変えられない(Priority: P1)
 
-- [ ] T012 [US2] E2E `test/e2e-web/read-with-mcp/refuse-changing-settings.spec.ts`。ツールの一覧が4つの読み取りのツールだけで、
+- [x] T012 [US2] E2E `test/e2e-web/read-with-mcp/refuse-changing-settings.spec.ts`。ツールの一覧が4つの読み取りのツールだけで、
   一覧にないツールを呼ぶと断られ、MCP を呼ぶ前とあとで、設定(`GET /api/settings` の `revision` と中身)と控えが変わらないこと
 
 ---
