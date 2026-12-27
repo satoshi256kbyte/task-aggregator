@@ -40,6 +40,7 @@ test.describe("refetch-all-tasks/refetch-in-background", () => {
     delayMs = 2500;
     title = "新しい題名";
     await page.getByRole("button", { name: "全部の案件を取り直す", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "取り直す", exact: true }).click();
     await expect(page.locator(".refreshing")).toHaveText("更新中 0/1");
     await expect(page.getByRole("button", { name: "更新", exact: true })).toBeDisabled();
     await expect(

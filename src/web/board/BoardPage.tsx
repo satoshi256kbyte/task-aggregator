@@ -44,6 +44,10 @@ export interface BoardPageProps {
   pollMs?: number;
   /** 更新のあとで state を読み直した。ナビゲーションの失敗の印を新しくするため */
   onReloaded?: () => void;
+  /** App が共有する更新状態。ナビゲーションから始めた取り直しを画面へ伝える */
+  syncStatus?: Status | null;
+  /** この画面から始めた更新状態を App と共有する */
+  onSyncStatus?: (status: Status) => void;
   /** リンクを書き込む先。渡さなければブラウザーのクリップボード。null は使えないこと */
   clipboard?: Clipboard | null;
 }
@@ -117,7 +121,6 @@ interface BoardProps {
   pending: boolean;
   postponed: boolean;
   onRefresh: () => void;
-  onRefetch: () => void;
   onRedraw: () => void;
   onPostpone: () => void;
   clipboard: Clipboard | null;
@@ -130,7 +133,6 @@ function Board({
   pending,
   postponed,
   onRefresh,
-  onRefetch,
   onRedraw,
   onPostpone,
   clipboard,
@@ -220,10 +222,6 @@ function Board({
         <button type="button" class="refresh" disabled={status.running} onClick={onRefresh}>
           更新
         </button>
-        {/* 見せている範囲にかかわらず、全部の案件を取り直す。そのことを文で示す(設計 PR #82) */}
-        <button type="button" class="refetch" disabled={status.running} onClick={onRefetch}>
-          全部の案件を取り直す
-        </button>
         <RefreshStatus
           status={status}
           pending={pending}
@@ -310,6 +308,8 @@ export function BoardPage({
   pollMs = POLL_MS,
   onReloaded,
   clipboard = browserClipboard(),
+  syncStatus = null,
+  onSyncStatus,
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const [status, setStatus] = useState<Status | null>(null);
@@ -317,6 +317,7 @@ export function BoardPage({
   const [postponed, setPostponed] = useState(false);
   // いま描いている state の generation。終わったときに増えていれば、描き直すかを確かめる
   const shown = useRef(0);
+  const externalStatusHandled = useRef<Status | null>(null);
   // 範囲は key(クエリの文字)で比べる。query のオブジェクトは描くたびに作り直されるため
   const key = queryString(query);
 
@@ -355,6 +356,20 @@ export function BoardPage({
     });
   }, [load, onReloaded]);
 
+  useEffect(() => {
+    if (syncStatus === null) return;
+    setStatus(syncStatus);
+    if (syncStatus.running) return;
+    if (externalStatusHandled.current === syncStatus) return;
+    externalStatusHandled.current = syncStatus;
+    if (syncStatus.generation > shown.current) {
+      setPending(true);
+      setPostponed(false);
+    } else if (loaded.kind === "ready") {
+      redraw();
+    }
+  }, [loaded.kind, redraw, syncStatus]);
+
   // 更新中のあいだだけ問い合わせ、終わったら止める(ほかのタブで始めた更新も、これで分かる)
   const running = status?.running === true;
   useEffect(() => {
@@ -363,6 +378,7 @@ export function BoardPage({
       void api.status().then((next) => {
         if (next === null) return;
         setStatus(next);
+        onSyncStatus?.(next);
         if (next.running) return;
         if (next.generation > shown.current) {
           setPending(true);
@@ -376,13 +392,20 @@ export function BoardPage({
     return () => {
       clearInterval(timer);
     };
-  }, [running, api, pollMs, redraw]);
+  }, [running, api, pollMs, redraw, onSyncStatus]);
 
   const begin = (start: () => ReturnType<BoardApi["refresh"]>) => {
     void start().then((outcome) => {
-      if (outcome.kind === "started") setStatus(outcome.status);
+      if (outcome.kind === "started") {
+        setStatus(outcome.status);
+        onSyncStatus?.(outcome.status);
+      }
       // ほかのタブの更新中なら、その様子を問い合わせる
-      else if (outcome.kind === "busy" && status !== null) setStatus({ ...status, running: true });
+      else if (outcome.kind === "busy" && status !== null) {
+        const next = { ...status, running: true };
+        setStatus(next);
+        onSyncStatus?.(next);
+      }
     });
   };
 
@@ -404,9 +427,6 @@ export function BoardPage({
           postponed={postponed}
           onRefresh={() => {
             begin(() => api.refresh(query));
-          }}
-          onRefetch={() => {
-            begin(() => api.refetch());
           }}
           onRedraw={redraw}
           onPostpone={() => {

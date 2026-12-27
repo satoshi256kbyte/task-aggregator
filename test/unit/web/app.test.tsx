@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NavResponse, SettingsResponse } from "../../../src/core/messages";
 import { App } from "../../../src/web/App";
 import type { BoardApi } from "../../../src/web/board/api";
@@ -12,7 +12,12 @@ afterEach(() => {
   host?.remove();
 });
 
-const emptyNav: NavResponse = { projects: [], missingConnections: [], cacheRebuilt: false };
+const emptyNav: NavResponse = {
+  projects: [],
+  missingConnections: [],
+  cacheRebuilt: false,
+  refetch: { api: { backlog: 0, github: 0, gitlab: 0 }, csv: 0 },
+};
 const navApi = (nav: () => Promise<NavResponse>): BoardApi => ({
   nav,
   state: () => Promise.resolve({ kind: "not-found" }),
@@ -96,6 +101,7 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
     ],
     missingConnections: ["空の案件"],
     cacheRebuilt: false,
+    refetch: { api: { backlog: 0, github: 1, gitlab: 1 }, csv: 0 },
   };
 
   it("案件、サービス、取得元を並べ、それぞれ範囲のクエリへのリンクにする。名前は文字として入れる", async () => {
@@ -127,6 +133,31 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
     );
     expect(source?.getAttribute("title")).toBe("https://github.com/o/r");
     expect(root.querySelectorAll("nav [aria-label='前回の取得が失敗しました']")).toHaveLength(1);
+  });
+
+  it("全件取り直しは案件の木の外にあり、対象を確認してから始める", async () => {
+    const api = navApi(() =>
+      Promise.resolve({ ...nav, refetch: { api: { backlog: 1, github: 2, gitlab: 0 }, csv: 1 } }),
+    );
+    const refetch = vi.spyOn(api, "refetch");
+    const root = await mount("/", api);
+    const trigger = root.querySelector<HTMLButtonElement>("nav .refetch");
+    expect(trigger).not.toBeNull();
+    expect(trigger?.closest(".project-list")).toBeNull();
+    await act(() => {
+      trigger?.click();
+    });
+    const dialog = root.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.textContent).toContain("GitHub API: 2件");
+    expect(dialog?.textContent).toContain("Backlog CSV: 1件");
+    expect(dialog?.textContent).toContain("置いてあるファイルを読み直すだけ");
+    expect(root.querySelector("main .refetch")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("やめる");
+    await act(() => {
+      dialog?.querySelector<HTMLButtonElement>("button")?.click();
+    });
+    expect(refetch).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("取得元のない案件の名前を伝える", async () => {

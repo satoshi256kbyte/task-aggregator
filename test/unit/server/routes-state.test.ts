@@ -74,6 +74,10 @@ describe("GET /api/state(contracts/http.md)", () => {
     const body = (await res.json()) as NavResponse;
     expect(body.projects.map((p) => p.name)).toEqual(["案件A"]);
     expect(body).not.toHaveProperty("tasks");
+    expect(body.refetch).toEqual({
+      api: { backlog: 0, github: 1, gitlab: 0 },
+      csv: 0,
+    });
   });
 
   it("範囲のクエリがあれば、その案件の状態と更新の様子を返す", async () => {

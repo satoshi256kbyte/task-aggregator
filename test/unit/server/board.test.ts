@@ -127,6 +127,36 @@ describe("buildNav(docs/画面構成.md「ナビゲーション」)", () => {
     });
     expect(nav.projects[1]?.services[0]?.sources[0]?.key).toBe(`B@${FRONT}`);
     expect(nav.missingConnections).toEqual([]);
+    expect(nav.refetch).toEqual({
+      api: { backlog: 1, github: 2, gitlab: 1 },
+      csv: 0,
+    });
+  });
+
+  it("CSV は API と分けて数え、ファイルの場所を応答へ含めない", () => {
+    saveSettings(
+      db,
+      {
+        projects: [
+          {
+            name: "CSV案件",
+            sources: [
+              { url: "https://example.backlog.com/projects/CSV", csv: "/csv/issues.csv" },
+              "https://github.com/org/front",
+            ],
+          },
+        ],
+        credentials: [],
+        members: [],
+      },
+      0,
+    );
+    const nav = buildNav(db, emptySyncMemory());
+    expect(nav.refetch).toEqual({
+      api: { backlog: 0, github: 1, gitlab: 0 },
+      csv: 1,
+    });
+    expect(JSON.stringify(nav)).not.toContain("/csv/issues.csv");
   });
 
   it("前回の取得が失敗した取得元に印を付ける", () => {
