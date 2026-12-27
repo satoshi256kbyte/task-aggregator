@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
 } from "../board-support";
@@ -43,7 +43,7 @@ test.describe("open-original-task/open-a-task-in-its-service", () => {
       route.fulfill({ status: 200, contentType: "text/html", body: "<title>元の課題</title>" }),
     );
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/open"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     const table = page.locator("table.task-list");

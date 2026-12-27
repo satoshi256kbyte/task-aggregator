@@ -13,6 +13,8 @@ import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
 import { SERVICE_NAMES } from "./labels";
 import { rowKey, TaskList } from "./TaskList";
+import type { BoardView } from "./ViewSwitch";
+import { INITIAL_VIEW, ViewSwitch } from "./ViewSwitch";
 import { linkList, markdownLink } from "../../core/task-links";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
@@ -126,6 +128,7 @@ function Board({
   const initial = useMemo(() => defaultRange(today), [today]);
   const [range, setRange] = useState<Range>(initial);
   const [filter, setFilter] = useState<ViewFilter>(() => initialFilter(state.scope, state.sources));
+  const [view, setView] = useState<BoardView>(INITIAL_VIEW);
 
   const sources = visibleSources(state.sources, filter);
   const shown = state.tasks.filter((task) => inFilter(task, filter));
@@ -208,6 +211,7 @@ function Board({
           onRedraw={onRedraw}
           onPostpone={onPostpone}
         />
+        <ViewSwitch view={view} onChange={setView} />
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         <p class="last-refreshed">
@@ -219,6 +223,10 @@ function Board({
         <p class="empty">課題がまだありません。更新を押してください。</p>
       ) : tasks.length === 0 ? (
         <p class="empty">この範囲にかかる課題はありません。日付の範囲を動かしてください。</p>
+      ) : view === "gantt" ? (
+        <section class="gantt" aria-label="ガントチャート" />
+      ) : view === "burndown" ? (
+        <section class="burndown" aria-label="バーンダウンチャート" />
       ) : (
         <>
           <div class="list-actions">

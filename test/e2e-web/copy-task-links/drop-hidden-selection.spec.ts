@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { FakeApi } from "../../fake-api/server";
+import { showList } from "../board-support";
 import { prepareBoard, readClipboard } from "./support";
 
 let api: FakeApi;
@@ -25,6 +26,7 @@ test.describe("copy-task-links/drop-hidden-selection", () => {
     expect(await readClipboard(page)).not.toContain("Backlog の課題");
 
     await page.reload();
+    await showList(page);
     await expect(page.getByRole("checkbox", { name: "「[至急] 1件目」を選ぶ" })).not.toBeChecked();
   });
 });

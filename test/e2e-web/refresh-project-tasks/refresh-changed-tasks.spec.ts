@@ -6,7 +6,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -48,7 +48,7 @@ test.describe("refresh-project-tasks/refresh-changed-tasks", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/diff"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect((await titles(page)).sort()).toEqual(["古い題名", "変わらない"].sort());
     await refreshAndRedraw(page);

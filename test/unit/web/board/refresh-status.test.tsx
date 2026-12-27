@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardState, RefreshStatus } from "../../../../src/core/messages";
 import type { BoardApi, StartOutcome } from "../../../../src/web/board/api";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
+import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 beforeEach(() => {
@@ -111,6 +112,7 @@ async function mount(f: Fake) {
     );
   });
   await flush();
+  await showList(host);
   return host;
 }
 

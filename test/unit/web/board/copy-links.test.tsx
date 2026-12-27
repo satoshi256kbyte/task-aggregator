@@ -6,6 +6,7 @@ import type { BoardState, BoardTask } from "../../../../src/core/messages";
 import type { BoardApi } from "../../../../src/web/board/api";
 import type { Clipboard } from "../../../../src/web/board/BoardPage";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
+import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
@@ -89,6 +90,7 @@ async function mount(clipboard: Clipboard | null) {
     );
   });
   await act(() => Promise.resolve());
+  await showList(host);
   return host;
 }
 

@@ -3,13 +3,7 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
-import {
-  daysFromToday,
-  openBoard,
-  putProjects,
-  refreshAndRedraw,
-  writeCsv,
-} from "../board-support";
+import { daysFromToday, openList, putProjects, refreshAndRedraw, writeCsv } from "../board-support";
 
 const OUT = join(process.cwd(), "screenshots");
 
@@ -36,7 +30,7 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await putProjects(request, [
     { name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] },
   ]);
-  await openBoard(page, project);
+  await openList(page, project);
   await refreshAndRedraw(page);
   await shoot(page, "board");
 

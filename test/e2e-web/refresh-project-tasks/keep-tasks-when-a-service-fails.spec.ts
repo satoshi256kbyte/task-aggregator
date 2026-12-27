@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -41,7 +41,7 @@ test.describe("refresh-project-tasks/keep-tasks-when-a-service-fails", () => {
     await putProjects(request, [
       { name: project, sources: ["https://github.com/org/bad", "https://github.com/org/good"] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     fail = true;

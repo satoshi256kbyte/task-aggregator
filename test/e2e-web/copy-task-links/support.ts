@@ -6,7 +6,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   writeCsv,
@@ -49,7 +49,7 @@ export async function prepareBoard(
       ],
     },
   ]);
-  await openBoard(page, project);
+  await openList(page, project);
   await refreshAndRedraw(page);
   return { project, api };
 }

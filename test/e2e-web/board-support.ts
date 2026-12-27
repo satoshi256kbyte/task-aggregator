@@ -75,6 +75,17 @@ export async function openBoard(page: Page, project: string, extra = ""): Promis
   await page.getByRole("heading", { level: 2, name: project }).waitFor();
 }
 
+/** 見せ方を一覧へ切り替える。開いたときはガントなので、一覧の行を読む前に呼ぶ */
+export async function showList(page: Page): Promise<void> {
+  await page.getByRole("group", { name: "見せ方" }).getByRole("button", { name: "一覧" }).click();
+}
+
+/** 課題の画面を開き、一覧へ切り替える */
+export async function openList(page: Page, project: string, extra = ""): Promise<void> {
+  await openBoard(page, project, extra);
+  await showList(page);
+}
+
 /** 一覧のタスクの題名を、並びのまま返す */
 export async function titles(page: Page): Promise<string[]> {
   return page.locator("table.task-list tbody tr td:nth-child(3)").allTextContents();

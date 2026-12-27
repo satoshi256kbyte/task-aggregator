@@ -5,7 +5,8 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
+  showList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -32,7 +33,7 @@ test.describe("refresh-project-tasks/postpone-redraw", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/later"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     title = "新しい題名";
@@ -49,6 +50,7 @@ test.describe("refresh-project-tasks/postpone-redraw", () => {
 
     await page.reload();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
     expect(await titles(page)).toEqual(["新しい題名"]);
   });
 });

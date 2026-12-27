@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -34,7 +34,7 @@ test.describe("refetch-all-tasks/refetch-in-background", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/bg"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     delayMs = 2500;

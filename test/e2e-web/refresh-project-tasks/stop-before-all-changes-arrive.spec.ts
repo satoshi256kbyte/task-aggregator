@@ -6,7 +6,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -38,7 +38,7 @@ test.describe("refresh-project-tasks/stop-before-all-changes-arrive", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/many"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect(await titles(page)).toHaveLength(20);
     expect(api.count((r) => r.url.startsWith("/repos/org/many/issues?"))).toBe(20);

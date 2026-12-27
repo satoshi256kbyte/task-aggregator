@@ -6,7 +6,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -40,10 +40,10 @@ test.describe("refresh-project-tasks/refresh-with-a-project-token", () => {
       { name: keyed, key: "K", sources: ["https://github.com/org/shared"] },
       { name: plain, sources: ["https://github.com/org/shared"] },
     ]);
-    await openBoard(page, keyed);
+    await openList(page, keyed);
     await refreshAndRedraw(page);
     expect(await titles(page)).toEqual(["K で見える課題"]);
-    await openBoard(page, plain);
+    await openList(page, plain);
     await refreshAndRedraw(page);
     expect(await titles(page)).toEqual(["共通で見える課題"]);
 
@@ -51,7 +51,7 @@ test.describe("refresh-project-tasks/refresh-with-a-project-token", () => {
       .filter((r) => r.url.startsWith("/repos/org/shared/issues?"))
       .map((r) => r.headers["authorization"]);
     expect(auth).toEqual([`Bearer ${E2E_GITHUB_TOKEN_K}`, `Bearer ${E2E_GITHUB_TOKEN}`]);
-    await openBoard(page, keyed);
+    await openList(page, keyed);
     expect(await titles(page)).toEqual(["K で見える課題"]);
   });
 });

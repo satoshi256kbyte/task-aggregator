@@ -5,7 +5,8 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
+  showList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -36,7 +37,7 @@ test.describe("view-project-tasks/view-one-connection-of-a-project", () => {
     await putProjects(request, [
       { name: project, sources: ["https://github.com/org/front", "https://github.com/org/api"] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect((await titles(page)).sort()).toEqual(["api の課題", "front の課題"]);
 
@@ -46,11 +47,13 @@ test.describe("view-project-tasks/view-one-connection-of-a-project", () => {
       .getByRole("link", { name: "org/api", exact: true })
       .click();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
     expect(await titles(page)).toEqual(["api の課題"]);
     await expect(page.locator(".service-toggles")).toHaveCount(0);
 
     await page.getByRole("link", { name: "案件の全部を見る" }).click();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
     expect((await titles(page)).sort()).toEqual(["api の課題", "front の課題"]);
   });
 });

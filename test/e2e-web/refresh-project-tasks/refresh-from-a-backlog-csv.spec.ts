@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { FakeApi } from "../../fake-api/server";
 import { unique } from "../edit-settings/support";
-import { fakeServices, openBoard, putProjects, refreshAndRedraw, writeCsv } from "../board-support";
+import { fakeServices, openList, putProjects, refreshAndRedraw, writeCsv } from "../board-support";
 
 let api: FakeApi;
 test.afterEach(async () => {
@@ -19,7 +19,7 @@ test.describe("refresh-project-tasks/refresh-from-a-backlog-csv", () => {
     await putProjects(request, [
       { name: project, sources: [{ url: "https://example.backlog.com/projects/CSV", csv }] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     const rows = page.locator("table.task-list tbody tr");
     await expect(rows).toHaveCount(2);

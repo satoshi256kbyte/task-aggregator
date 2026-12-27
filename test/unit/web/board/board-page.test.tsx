@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { BoardState, BoardTask, SourceStatus } from "../../../../src/core/messages";
 import type { BoardApi, BoardQuery } from "../../../../src/web/board/api";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
+import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
@@ -59,7 +60,11 @@ function stateOf(over: Partial<BoardState> = {}): BoardState {
   };
 }
 
-async function mount(state: BoardState | "not-found", query: BoardQuery = { project: "案件A" }) {
+async function mount(
+  state: BoardState | "not-found",
+  query: BoardQuery = { project: "案件A" },
+  list = true,
+) {
   const api: BoardApi = {
     nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
     state: () =>
@@ -74,6 +79,7 @@ async function mount(state: BoardState | "not-found", query: BoardQuery = { proj
     render(<BoardPage query={query} today="2026-12-26" api={api} />, host as HTMLElement);
   });
   await act(() => Promise.resolve());
+  if (list) await showList(host);
   return host;
 }
 
@@ -140,6 +146,36 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
   it("知らない案件は、選び直すよう伝える", async () => {
     const root = await mount("not-found");
     expect(root.querySelector("[role='alert']")?.textContent).toContain("見つかりません");
+  });
+});
+
+describe("見せ方の切り替え(docs/画面構成.md「課題の画面」)", () => {
+  const pressed = (root: HTMLElement) =>
+    [...root.querySelectorAll(".view-modes button[aria-pressed='true']")].map((b) => b.textContent);
+
+  it("開き直すと、一覧を見ていてもガントに戻る。状態は保存しない", async () => {
+    const root = await mount(stateOf({ tasks: [task("1")] }));
+    expect(pressed(root)).toEqual(["一覧"]);
+    render(null, root);
+    root.remove();
+
+    const again = await mount(stateOf({ tasks: [task("1")] }), { project: "案件A" }, false);
+    expect(pressed(again)).toEqual(["ガント"]);
+    expect(again.querySelector("table.task-list")).toBeNull();
+    expect(again.querySelector("[aria-label='ガントチャート']")).not.toBeNull();
+  });
+
+  it("バーンダウンを選ぶと、一覧の代わりにバーンダウンの場所を出す", async () => {
+    const root = await mount(stateOf({ tasks: [task("1")] }));
+    const burndown = [...root.querySelectorAll<HTMLButtonElement>(".view-modes button")].find(
+      (b) => b.textContent === "バーンダウン",
+    );
+    await act(() => {
+      burndown?.click();
+    });
+    expect(pressed(root)).toEqual(["バーンダウン"]);
+    expect(root.querySelector("table.task-list")).toBeNull();
+    expect(root.querySelector("[aria-label='バーンダウンチャート']")).not.toBeNull();
   });
 });
 

@@ -5,7 +5,8 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
+  showList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -41,7 +42,7 @@ test.describe("view-project-tasks/view-one-service-of-a-project", () => {
         ],
       },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     const before = api.count();
@@ -51,6 +52,7 @@ test.describe("view-project-tasks/view-one-service-of-a-project", () => {
       .getByRole("link", { name: "GitHub", exact: true })
       .click();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
     expect(await titles(page)).toEqual(["G 課題"]);
     await page.getByRole("button", { name: "Backlog", exact: true }).click();
     expect((await titles(page)).sort()).toEqual(["B 課題", "G 課題"]);

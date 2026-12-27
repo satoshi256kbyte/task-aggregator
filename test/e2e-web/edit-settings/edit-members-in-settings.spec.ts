@@ -4,7 +4,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
 } from "../board-support";
@@ -69,7 +69,7 @@ test.describe("edit-settings/edit-members-in-settings", () => {
     });
     try {
       await putProjects(request, [{ name: project, sources: ["https://github.com/org/members"] }]);
-      await openBoard(page, project);
+      await openList(page, project);
       await refreshAndRedraw(page);
       const assignees = page.locator("table.task-list tbody tr td:nth-child(6)");
       expect((await assignees.allTextContents()).sort()).toEqual(["t-yamada", "taro"]);
@@ -86,7 +86,7 @@ test.describe("edit-settings/edit-members-in-settings", () => {
       await expect(page.locator("#banner")).toHaveText("保存しました");
 
       const before = api.count();
-      await openBoard(page, project);
+      await openList(page, project);
       expect(await assignees.allTextContents()).toEqual([name, name]);
       expect(api.count()).toBe(before);
     } finally {

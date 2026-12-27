@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   titles,
   waitUntilRefreshed,
@@ -41,7 +41,7 @@ test.describe("refetch-all-tasks/keep-tasks-when-a-refetch-fails", () => {
     await putProjects(request, [
       { name: project, sources: ["https://github.com/org/flaky", "https://github.com/org/fine"] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refetchAndRedraw(page);
 
     fail = true;

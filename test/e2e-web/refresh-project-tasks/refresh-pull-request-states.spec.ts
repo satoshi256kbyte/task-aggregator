@@ -6,7 +6,7 @@ import { unique } from "../edit-settings/support";
 import {
   fakeServices,
   githubIssue,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -51,7 +51,7 @@ test.describe("refresh-project-tasks/refresh-pull-request-states", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/pr"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect(await titles(page)).toEqual(["開いている PR"]);
     const read = async () =>

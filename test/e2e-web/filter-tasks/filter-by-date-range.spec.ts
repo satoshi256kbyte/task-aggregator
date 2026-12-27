@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { unique } from "../edit-settings/support";
 import {
   daysFromToday,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -25,7 +25,7 @@ test.describe("filter-tasks/filter-by-date-range", () => {
     await putProjects(request, [
       { name: project, sources: [{ url: "https://example.backlog.com/projects/D", csv }] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     const inputs = page.locator(".date-range input[type='date']");
