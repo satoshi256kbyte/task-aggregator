@@ -106,4 +106,4 @@ constitution の原則に反するところはない。製品の記述の変更�
 | セキュリティ | 合格 | 名前を文字として描き、`pulls=only`を`/api/state`へ送らず、CSPのインラインstyle制約を守った |
 | 品質ゲート | 合格 | format:check、lint、check:read-only、typecheck、test:coverage、build、test:e2e、変更Markdownのmarkdownlintを実施した |
 
-Critical と High の指摘はない。初回の全E2Eでは既存の非決定的な2シナリオがタイミングで失敗したが、同じ2シナリオを単独で再実行して合格した。実装に関係する新規E2Eは8件すべて合格した。
+Critical と High の指摘はない。全E2Eの実行では、既存の更新待ちに関する3シナリオがタイミングで失敗したが、各シナリオを単独で再実行して合格した。実装に関係する新規E2Eは8件すべて合格した。
