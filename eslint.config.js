@@ -6,12 +6,9 @@ module.exports = tseslint.config(
   {
     ignores: [
       "dist/**",
-      "out/**",
       "coverage/**",
       "reports/**",
       ".stryker-tmp/**",
-      "test-resources/**",
-      ".vscode-test/**",
       "node_modules/**",
       ".kiro/**",
       ".agents/**",
@@ -59,10 +56,7 @@ module.exports = tseslint.config(
                 "../db/*",
                 "../server",
                 "../server/*",
-                "../extension/*",
                 "../web/*",
-                "../webview/*",
-                "../storage/*",
               ],
               message:
                 "src/mcp/ は読むだけ。src/core/、src/config/、SDK、zod だけを使い、控えと設定は McpReader から受け取る",

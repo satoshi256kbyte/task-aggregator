@@ -24,26 +24,33 @@ corepack pnpm install
 | ユニットとプロパティベースのテスト | `corepack pnpm run test` |
 | カバレッジつきのテスト | `corepack pnpm run test:coverage` |
 | ミューテーションテスト | `corepack pnpm run test:mutation` |
-| E2E テスト | `corepack pnpm run test:e2e` |
-| ビルド | `corepack pnpm run build` |
-| `.vsix` を試しに作る | `corepack pnpm run package`(できるファイルは `task-multi-tracker.vsix`) |
-| 試しに作った `.vsix` を入れる | `code --install-extension task-multi-tracker.vsix` |
+| ビルド(サーバーと画面) | `corepack pnpm run build` |
+| E2E テスト(Playwright。ビルドしてから) | `corepack pnpm run test:e2e` |
+| 画面のスクリーンショット | `corepack pnpm run screenshots` |
 
-手元で作った `.vsix` は配らない。配る `.vsix` は、リリースのタグを打ったときに GitHub Actions が作り、Release に残す。
+E2E は、ビルドしたサーバーを起動し、ブラウザと MCP のクライアントから、機能のシナリオを確かめます。
+GitHub と GitLab は 127.0.0.1 の偽のサーバーに向け、Backlog は作り物の CSV で読みます([docs/品質.md](docs/品質.md))。
+初めて動かすときは、Playwright のブラウザを入れます。
 
-## リリースの手順
+```bash
+corepack pnpm exec playwright install chromium
+```
 
-1. 配りたいコミットが main に入り、`ci` が成功していることを確かめます。
-2. `package.json` の `version` を上げる PR をマージします。
-3. main の最新のコミットに、`v<版>` のタグ(例: `v0.1.0`)を打ち、タグを GitHub に送ります。
-4. `release` ワークフローが、版と `ci` の成功を確かめ、Release に `task-multi-tracker-<版>.vsix` を添えます。
-5. 同じタグの Release は作り直しません。直すときは、版を上げて新しいタグを打ちます。
+配るのは Docker のイメージだけで、どのレジストリにも公開しません。作り方と起動のしかたは [docs/コンテナ.md](docs/コンテナ.md) にあります。
 
 ## 動かして試す
 
-1. 利用者向けの README にある環境変数を設定します。
-2. VS Code でこのリポジトリを開き、`F5` を押します。
-3. 開いた新しい VS Code で、拡張機能を試します。
+1. `corepack pnpm run build` でサーバーと画面をビルドします。
+2. サーバーを起動し、ブラウザで `http://127.0.0.1:8080/` を開きます。DB の既定の場所(`/data/app.db`)はコンテナの中の場所なので、
+   手元ではリポジトリの中の `.data/`(リポジトリに入れない)を、絶対パスで渡します。
+   環境変数は [docs/データ構造.md](docs/データ構造.md#環境変数) にあります。
+
+   ```bash
+   mkdir -p .data
+   TASK_DB_PATH="$PWD/.data/app.db" BIND_HOST=127.0.0.1 corepack pnpm run start
+   ```
+
+3. コンテナで試すときは、[docs/コンテナ.md](docs/コンテナ.md) の手順でイメージを作って起動します。
 
 ## 進め方
 

@@ -22,6 +22,7 @@ function fakeApi(
   const api: SettingsApi = {
     load: () => Promise.resolve(initial),
     presence: () => Promise.resolve(null),
+    assignees: () => Promise.resolve({ people: [] }),
     save: (revision, settings) => {
       saves.push({ revision, settings });
       return Promise.resolve(

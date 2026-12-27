@@ -31,7 +31,12 @@ function setup(
 ) {
   const load = vi.fn(() => Promise.resolve(loads.shift() ?? v2));
   const save = vi.fn(() => Promise.resolve(saveOutcome));
-  const api: SettingsApi = { load, save, presence: () => Promise.resolve(null) };
+  const api: SettingsApi = {
+    load,
+    save,
+    presence: () => Promise.resolve(null),
+    assignees: () => Promise.resolve({ people: [] }),
+  };
   return { api, load, save };
 }
 

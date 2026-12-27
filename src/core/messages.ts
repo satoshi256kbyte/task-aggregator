@@ -1,4 +1,5 @@
-// Webview とのメッセージの型。ここだけに書き、拡張機能と Webview の両方が使う(contracts/webview-messages.md)。
+// 画面とサーバーがやり取りする型。ここだけに書き、画面とサーバーの両方が使う。
+import type { Person } from "./assignee";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
 import type { Service, Task } from "./types";
@@ -63,29 +64,6 @@ export interface StateMessage {
   refreshing: boolean;
   /** 案件の一覧から開いた回数。開き直すたびに増え、画面はサービスの印などの見せ方を作り直す */
   openSeq?: number;
-}
-
-export type ExtensionToWebview = StateMessage;
-
-export type WebviewToExtension =
-  { type: "ready" } | { type: "refresh" } | { type: "openTask"; id: string };
-
-/** Webview から受け取った値は信用しない。知っている形だけ通し、知らないものは null(捨てる) */
-export function parseWebviewMessage(value: unknown): WebviewToExtension | null {
-  if (typeof value !== "object" || value === null) return null;
-  const record = value as Record<string, unknown>;
-  switch (record["type"]) {
-    case "ready":
-      return { type: "ready" };
-    case "refresh":
-      return { type: "refresh" };
-    case "openTask": {
-      const id = record["id"];
-      return typeof id === "string" ? { type: "openTask", id } : null;
-    }
-    default:
-      return null;
-  }
 }
 
 // --- ブラウザの画面とサーバーの間の HTTP API(docs/画面構成.md、docs/データ構造.md) ---
@@ -154,6 +132,11 @@ export interface ErrorResponse {
 }
 
 /** `GET /api/env-presence` の 200 の本文。値は入らない */
+/** `GET /api/assignees` の応答。対応表の人、自動の組、決まらない人の順(docs/画面構成.md「担当者の名寄せを見る」) */
+export interface AssigneesResponse {
+  people: Person[];
+}
+
 export interface EnvPresenceResponse {
   entries: { name: string; present: boolean }[];
 }

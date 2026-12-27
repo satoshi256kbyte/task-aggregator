@@ -1,4 +1,5 @@
 // 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
+import type { Person } from "../../core/assignee";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { EnvPresenceResponse, SettingsResponse, ValidationIssue } from "../../core/messages";
 import type { SettingsDraft } from "../../core/settings-messages";
@@ -8,6 +9,7 @@ import { CredentialsTable } from "./CredentialsTable";
 import { fromDraft, isDirty, toDraft } from "./draft";
 import { IssueNote } from "./IssueNote";
 import { lookupIssues } from "./issues";
+import { AssigneeList } from "./AssigneeList";
 import { MembersTable } from "./MembersTable";
 import { ProjectsTable } from "./ProjectsTable";
 
@@ -37,6 +39,7 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
   const [banner, setBanner] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [presence, setPresence] = useState<EnvPresenceResponse | null>(null);
+  const [people, setPeople] = useState<Person[] | null | undefined>(undefined);
   const [errors, setErrors] = useState<ValidationIssue[]>([]);
   /** 別の場所で変わった設定。保存していない変更があるときに、読み直すか残すかを選ばせる間だけ持つ */
   const [outside, setOutside] = useState<SettingsResponse | null>(null);
@@ -47,6 +50,10 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
     setDraft(next);
     // 「ある」「ない」は、読み込んだあとと保存したあとに、保存済みの設定の名前で調べ直す
     void api.presence().then(setPresence);
+    // 名寄せの一覧も、保存した対応表で作り直す
+    void api.assignees().then((answer) => {
+      setPeople(answer === null ? null : answer.people);
+    });
   };
 
   useEffect(() => {
@@ -253,13 +260,16 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
           />
         )}
         {tab === "members" && (
-          <MembersTable
-            rows={draft.members}
-            issue={issue}
-            onChange={(members) => {
-              setDraft({ ...draft, members });
-            }}
-          />
+          <>
+            <MembersTable
+              rows={draft.members}
+              issue={issue}
+              onChange={(members) => {
+                setDraft({ ...draft, members });
+              }}
+            />
+            <AssigneeList people={people} />
+          </>
         )}
       </div>
     </section>
