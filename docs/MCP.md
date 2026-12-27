@@ -26,7 +26,8 @@ stdio 専用のクライアントは、`mcp-remote` のような stdio と HTTP 
 | `get_source_status` | 案件 | 取得元ごとの `fetchedAt`、`complete`、エラー |
 
 - `limit` の既定と上限は200。続きは `cursor` で取る。並びは、画面の並び([画面構成.md](画面構成.md))と同じ。
-- タスクの形は [データ構造.md](データ構造.md#共通のタスクtask) の `Task`。名寄せした担当 `assigneeName` を添え、`refs` と `commentRefs` は含めない。
+- タスクの形は [データ構造.md](データ構造.md#共通のタスクtask) の `Task`。名寄せした担当者の名前 `assigneeNames`(元の並びの順で、同じ名前は1つ。
+  担当なしは空)を添える。担当者の元の表記 `assignees`、`refs`、`commentRefs` は含めない(画面へ送るタスクと同じ)。
   つながった課題とプルリクエストの組は、`list_tasks` の結果に添える。
 - 出力は構造化した JSON にする。外から来た文字列(題名、状態、担当)を、メッセージの文の中に混ぜない。
 - `fetchedAt` と、取得元ごとのエラーを、いつも返す。AI が、情報の新しさと欠けを判断できるようにする。
