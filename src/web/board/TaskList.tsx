@@ -1,6 +1,7 @@
 // 課題の一覧(docs/画面構成.md「課題の画面」の「一覧」)。文字は Preact が文字として入れる(HTML として解釈しない)。
 import type { BoardTask } from "../../core/messages";
-import { KIND_NAMES, SERVICE_NAMES } from "./labels";
+import { KIND_NAMES, SERVICE_NAMES, statusLabel } from "./labels";
+import { PullTags } from "./PullTags";
 
 /**
  * 一覧の行と選択のキーは、タスクの `id`(docs/画面構成.md)。同じ id は、サーバーが1件にまとめて送る。
@@ -19,9 +20,9 @@ export interface TaskListProps {
 
 function Title({ task }: { task: BoardTask }) {
   // URL は、サーバーが検査した openUrl だけを使う。画面で URL を作らない(docs/セキュリティ.md)
-  if (task.openUrl === undefined) return <span>{task.title}</span>;
+  if (task.openUrl === undefined) return <span class="task-title">{task.title}</span>;
   return (
-    <a href={task.openUrl} target="_blank" rel="noopener noreferrer">
+    <a class="task-title" href={task.openUrl} target="_blank" rel="noopener noreferrer">
       {task.title}
     </a>
   );
@@ -62,9 +63,10 @@ export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
               <td>{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</td>
               <td>
                 <Title task={task} />
+                <PullTags task={task} />
               </td>
               <td>{task.sourceLabel}</td>
-              <td>{task.status}</td>
+              <td>{statusLabel(task)}</td>
               <td title={task.assigneeTip ?? undefined}>{task.assigneeNames.join("、")}</td>
               <td>{task.start ?? ""}</td>
               <td>{task.due ?? ""}</td>

@@ -17,6 +17,11 @@ import { rowKey, TaskList } from "./TaskList";
 import type { BoardView } from "./ViewSwitch";
 import { INITIAL_VIEW, ViewSwitch } from "./ViewSwitch";
 import { linkList, markdownLink } from "../../core/task-links";
+import { sortTasksByTags } from "../../core/sort";
+import { countTags, matchesTags } from "../../core/tags";
+import type { Tag } from "../../core/tags";
+import type { SortMode } from "./PullTags";
+import { TagControls } from "./PullTags";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 
@@ -136,11 +141,16 @@ function Board({
   const sources = visibleSources(state.sources, filter);
   const shown = state.tasks.filter((task) => inFilter(task, filter));
   const tasks = shown.filter((task) => inRange(task, range));
+  // 札で絞る操作と並びは、一覧だけに効く。ページを開くたびに、絞り込みなし、期限の順に戻す
+  const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
+  const [sortMode, setSortMode] = useState<SortMode>("due");
+  const tagged = tasks.filter((task) => matchesTags(task, selectedTags));
+  const listTasks = sortMode === "tags" ? sortTasksByTags(tagged) : tagged;
   const fetchedAt = lastRefreshed(sources);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [copyNote, setCopyNote] = useState("");
-  const visibleKeys = tasks.map(rowKey);
+  const visibleKeys = listTasks.map(rowKey);
   const visibleKey = visibleKeys.join("\u0000");
   // 見えなくなった課題は、選択から外す。見えない課題のリンクを、知らないうちに渡さないため
   useEffect(() => {
@@ -171,7 +181,7 @@ function Board({
     if (task.openUrl === undefined) return;
     write(markdownLink(task.title, task.openUrl), "リンクをコピーしました");
   };
-  const chosen = tasks.filter((task) => selected.has(rowKey(task)));
+  const chosen = listTasks.filter((task) => selected.has(rowKey(task)));
   const copySelected = () => {
     const result = linkList(chosen);
     if (result.copied === 0) {
@@ -229,6 +239,23 @@ function Board({
         </button>
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
+        {/* ガントとバーンダウンを見ているときは、この2つの操作を出さない(docs/画面構成.md) */}
+        {view === "list" && (
+          <TagControls
+            counts={countTags(tasks)}
+            selected={selectedTags}
+            onToggle={(tag) => {
+              setSelectedTags((current) => {
+                const next = new Set(current);
+                if (next.has(tag)) next.delete(tag);
+                else next.add(tag);
+                return next;
+              });
+            }}
+            sort={sortMode}
+            onSort={setSortMode}
+          />
+        )}
         <p class="last-refreshed">
           {fetchedAt === null ? "未取得の取得元があります" : `最終更新: ${fetchedAt}`}
         </p>
@@ -266,7 +293,7 @@ function Board({
               {copyNote}
             </p>
           </div>
-          <TaskList tasks={tasks} selected={selected} onToggle={toggle} onCopy={copyOne} />
+          <TaskList tasks={listTasks} selected={selected} onToggle={toggle} onCopy={copyOne} />
         </>
       )}
     </section>

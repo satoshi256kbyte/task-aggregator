@@ -55,16 +55,21 @@ test.describe("switch-task-view/list-pull-requests-only", () => {
     await refreshAndRedraw(page);
 
     // 種類、タスク、状態の列
-    const cells = await page
-      .locator("table.task-list tbody tr")
-      .evaluateAll((rows) =>
-        rows.map((row) => [1, 2, 4].map((i) => row.querySelectorAll("td")[i]?.textContent ?? "")),
-      );
+    const cells = await page.locator("table.task-list tbody tr").evaluateAll((rows) =>
+      rows.map((row) => {
+        const cells = row.querySelectorAll("td");
+        return [
+          cells[1]?.textContent ?? "",
+          cells[2]?.querySelector(".task-title")?.textContent ?? "",
+          cells[4]?.textContent ?? "",
+        ];
+      }),
+    );
     expect(cells.sort()).toEqual(
       [
         ["GitHub 課題", "課題", "open"],
         ["GitHub プルリクエスト", "開いている PR", "open"],
-        ["GitHub プルリクエスト", "マージ済みの PR", "merged"],
+        ["GitHub プルリクエスト", "マージ済みの PR", "マージ済み"],
       ].sort(),
     );
 

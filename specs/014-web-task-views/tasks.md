@@ -65,11 +65,11 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 ## Phase 4: User Story 2 - PR と MR の状態を札で見て、絞り、並べる(Priority: P1)
 
-- [ ] T014 [P] [US2] jsdom のテスト。一覧の行の札(下書き、承認、CI、競合、不明、マージ済みと閉じたものには出さない、折り返す)、
+- [x] T014 [P] [US2] jsdom のテスト。一覧の行の札(下書き、承認、CI、競合、不明、マージ済みと閉じたものには出さない、折り返す)、
   枝の行の札(2つまでと「+n」、`title` と `aria-label` に全部)、札の種類のボタン(数、`aria-pressed`、0件も選べる)、札の順の並び。赤を確認する
-- [ ] T015 [US2] `src/web/board/PullTags.tsx` を書き、一覧とガントに置く。一覧に札で絞る操作と並びを足す(T014 を通す)。
+- [x] T015 [US2] `src/web/board/PullTags.tsx` を書き、一覧とガントに置く。一覧に札で絞る操作と並びを足す(T014 を通す)。
   札の色は `src/core/contrast.ts` の色を使う
-- [ ] T016 [P] [US2] E2E 2つ(`see-pull-request-states-at-a-glance`、`filter-and-sort-by-pull-request-states`)
+- [x] T016 [P] [US2] E2E 2つ(`see-pull-request-states-at-a-glance`、`filter-and-sort-by-pull-request-states`)
 
 ---
 

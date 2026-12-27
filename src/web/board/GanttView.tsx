@@ -10,6 +10,7 @@ import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { KIND_NAMES, SERVICE_NAMES } from "./labels";
+import { BranchTags } from "./PullTags";
 
 export interface GanttViewProps {
   /** 見せている課題、PR と MR。サービスの印と日付の範囲で絞り、並べ替えたもの */
@@ -116,6 +117,7 @@ function Branch({
         <span class="gantt-kind">{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</span>
         <Name task={task} />
         {entry.strength === "comment" && <span class="branch-comment-note">コメントで言及</span>}
+        <BranchTags task={task} />
       </span>
       <span class="gantt-source">{task.sourceLabel}</span>
       <span />
