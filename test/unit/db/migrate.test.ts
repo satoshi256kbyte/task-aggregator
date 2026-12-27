@@ -135,9 +135,9 @@ describe("0003 の控えの作り直し(docs/データ構造.md「マイグレ�
     db.close();
   });
 
-  it("新しい DB でも作り直したと返し、もう一度起動したときは返さない", () => {
+  it("新しい DB では、取り直す控えがないので、作り直したと返さない。もう一度起動したときも返さない", () => {
     const db = openDatabase(join(dir, "app.db"));
-    expect(rebuiltCache(migrate(db, loadMigrations()))).toBe(true);
+    expect(rebuiltCache(migrate(db, loadMigrations()))).toBe(false);
     expect(rebuiltCache(migrate(db, loadMigrations()))).toBe(false);
     db.close();
   });

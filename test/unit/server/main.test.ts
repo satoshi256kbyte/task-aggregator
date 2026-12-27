@@ -38,6 +38,10 @@ describe("main", () => {
 
   it("控えを作り直した起動だけ、ナビゲーションの cacheRebuilt が真になる", async () => {
     const path = join(dir, "app.db");
+    // 0002 までの DB(前のバージョンで使っていた DB)から起動する
+    const old = openDatabase(path);
+    migrate(old, loadMigrations().slice(0, 2));
+    old.close();
     const apps: Hono[] = [];
     const start = () => {
       const result = main({
