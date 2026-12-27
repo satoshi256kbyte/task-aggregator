@@ -63,7 +63,7 @@ Write "None" in a row when nothing changes.*
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/機能-MCPで読む.md、docs/MCP.md | ねらい、シナリオ、ツール | `list_tasks` を担当者、マイルストーン、タグで絞る(clarify Q1) | #98 | open |
+| docs/機能-MCPで読む.md、docs/MCP.md | ねらい、シナリオ、ツール | `list_tasks` を担当者、マイルストーン、タグで絞る(clarify Q1) | #98 | merged |
 | docs/MCP.md、docs/画面構成.md | ツール、`GET /api/state` | 担当を全員の名前 `assigneeNames` にそろえる | #99 | open |
 | docs/(作り方) | None | None。`src/mcp/` が `db` を直接読まないのは、docs の「使えるのは `db` の読む関数、`core`、`config` だけ」の中に収まる | - | - |
 | constitution | None | None | - | - |
