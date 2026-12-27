@@ -53,9 +53,9 @@ docs で決まっていて、問いにしなかったこと:
 
 | 変える先 | 節 | 中身 | 設計の PR | 状態 |
 | --- | --- | --- | --- | --- |
-| docs/機能-MCPで読む.md(製品の記述) | ねらい、シナリオ | 担当者、マイルストーン、タグで絞るシナリオ `read-with-mcp/filter-tasks-by-keywords` を足す(Q1) | design/mcp-keyword-filter | push 待ち |
-| docs/MCP.md | ツール | `list_tasks` の入力に、担当者、マイルストーン、タグを足す(Q1) | design/mcp-keyword-filter | push 待ち |
-| docs/MCP.md、docs/画面構成.md | ツール、`GET /api/state` | 担当を全員の名前 `assigneeNames` にそろえる | design/mcp-assignee-names | push 待ち |
+| docs/機能-MCPで読む.md(製品の記述) | ねらい、シナリオ | 担当者、マイルストーン、タグで絞るシナリオ `read-with-mcp/filter-tasks-by-keywords` を足す(Q1) | #98 | open |
+| docs/MCP.md | ツール | `list_tasks` の入力に、担当者、マイルストーン、タグを足す(Q1) | #98 | open |
+| docs/MCP.md、docs/画面構成.md | ツール、`GET /api/state` | 担当を全員の名前 `assigneeNames` にそろえる | #99 | open |
 
 ## User Scenarios & Testing *(mandatory)*
 
