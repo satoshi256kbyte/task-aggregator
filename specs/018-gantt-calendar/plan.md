@@ -51,7 +51,7 @@ Issue #109 に合わせ、現行イナズマ線と「遅れ n 日」の営業日
 | VI シンプルさ | 合格 | 新しいサービス、DB、API、設定を追加せず、既存ガントへ列と分類を足す |
 | 技術スタック | 合格 | TypeScript、Preact、Vitest、fast-check を使い、Node.js 26 に合わせる |
 
-設計後の再判定: 合格。設計 PR の承認・マージ前は実装へ進まない。
+設計後の再判定: 合格。設計 PR は人の承認を得たため、実装へ進む。
 
 ## Design Feedback
 
@@ -59,13 +59,13 @@ Issue #109 に合わせ、現行イナズマ線と「遅れ n 日」の営業日
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/機能-見せ方の切り替え.md | ガントの説明、シナリオ | 年月・日の見出し、土日・祝日の区別、今日の印を製品の振る舞いとして追加 | `design/gantt-calendar` のローカルコミット `fd6c6f6` | draft。人の承認待ち |
-| docs/画面構成.md | 課題の画面、ガント | 2段の日付列、休みの日の属性、同梱祝日表と未収録年の扱いを基本設計へ追加 | `design/gantt-calendar` のローカルコミット `fd6c6f6` | draft。人の承認待ち |
-| docs/技術スタック.md | 実行と開発、依存 | `@holiday-jp/holiday_jp@2.5.2` の採用理由、収録範囲、MIT License、対象外年の扱いを記録 | `design/gantt-calendar` のローカルコミット `fd6c6f6` | draft。人の承認待ち |
+| docs/機能-見せ方の切り替え.md | ガントの説明、シナリオ | 年月・日の見出し、土日・祝日の区別、今日の印を製品の振る舞いとして追加 | TBD (design/gantt-calendar, fd6c6f6) | approved。人が承認済み。設計 PR の push は人が行う |
+| docs/画面構成.md | 課題の画面、ガント | 2段の日付列、休みの日の属性、同梱祝日表と未収録年の扱いを基本設計へ追加 | TBD (design/gantt-calendar, fd6c6f6) | approved。人が承認済み。設計 PR の push は人が行う |
+| docs/技術スタック.md | 実行と開発、依存 | `@holiday-jp/holiday_jp@2.5.2` の採用理由、収録範囲、MIT License、対象外年の扱いを記録 | TBD (design/gantt-calendar, fd6c6f6) | approved。人が承認済み。設計 PR の push は人が行う |
 | docs/画面構成.md | イナズマ線 | 営業日計算へ変更する案 | - | Issue #109 の将来ゲージへ延期。変更しない |
 | constitution | 原則 | 変更なし | - | - |
 
-設計 PR が承認されるまで、製品の記述と基本設計書の変更を feature ブランチへ入れない。
+設計 PR の承認を確認済み。実装後は feature ブランチで品質ゲートを通し、設計 PR の push とマージは人が行う。
 
 ## Project Structure
 
@@ -118,5 +118,4 @@ pnpm-lock.yaml               # 固定した依存の解決結果
 
 ## 実装停止条件
 
-設計ブランチの docs 変更が人に承認され、設計 PR が main にマージされるまで実装へ進まない。
-マージ後は feature ブランチを main に追いつかせ、`/speckit.analyze` を再実行してから実装する。
+設計 PR は人の承認を得ているため、実装を進める。設計 PR の push とマージは人が行う。

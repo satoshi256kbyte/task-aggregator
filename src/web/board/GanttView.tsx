@@ -2,6 +2,8 @@
 import type { DateRange } from "../../core/date-range";
 import { ganttEntries } from "../../core/branches";
 import type { GanttEntry } from "../../core/branches";
+import { makeGanttCalendar } from "../../core/gantt-calendar";
+import type { GanttCalendar, GanttCalendarDay } from "../../core/gantt-calendar";
 import { ganttLayoutIn } from "../../core/gantt";
 import type { GanttRow } from "../../core/gantt";
 import { lightning } from "../../core/lightning";
@@ -40,6 +42,65 @@ function lateText(days: number): string {
   return days > MAX_LATE_DAYS ? `遅れ ${String(MAX_LATE_DAYS)} 日以上` : `遅れ ${String(days)} 日`;
 }
 
+function calendarDayClass(day: GanttCalendarDay): string {
+  return [
+    "gantt-calendar-day",
+    day.isWeekend ? "gantt-calendar-weekend" : "",
+    day.isHoliday ? "gantt-calendar-holiday" : "",
+    day.isToday ? "gantt-calendar-today" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function CalendarHeader({ calendar }: { calendar: GanttCalendar }) {
+  return (
+    <div class="gantt-calendar-header" aria-label="ガントの日付見出し">
+      <span aria-hidden="true" />
+      <span aria-hidden="true" />
+      <span class="gantt-calendar-track">
+        <span
+          class="gantt-calendar-months"
+          style={{ gridTemplateColumns: `repeat(${String(calendar.days.length)}, minmax(0, 1fr))` }}
+        >
+          {calendar.months.map((month) => (
+            <span
+              key={`${String(month.year)}-${String(month.month)}`}
+              class="gantt-calendar-month"
+              style={{
+                gridColumn: `${String(month.startIndex + 1)} / span ${String(month.dayCount)}`,
+              }}
+            >
+              {month.label}
+            </span>
+          ))}
+        </span>
+        <span
+          class="gantt-calendar-days"
+          style={{ gridTemplateColumns: `repeat(${String(calendar.days.length)}, minmax(0, 1fr))` }}
+        >
+          {calendar.days.map((day) => (
+            <span
+              key={day.date}
+              class={calendarDayClass(day)}
+              role="columnheader"
+              title={day.accessibleLabel}
+              aria-label={day.accessibleLabel}
+            >
+              {String(day.day)}
+              {day.isToday && (
+                <span class="gantt-calendar-today-mark" aria-hidden="true">
+                  ●
+                </span>
+              )}
+            </span>
+          ))}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function Name({ task }: { task: BoardTask }) {
   // URL は、サーバーが検査した openUrl だけを使う。画面で URL を作らない(docs/セキュリティ.md)
   return (
@@ -69,11 +130,13 @@ function Track({
   place,
   point,
   showLine,
+  calendar,
 }: {
   task: BoardTask;
   place: GanttRow | undefined;
   point: LightningPoint | undefined;
   showLine: boolean;
+  calendar: GanttCalendar | null;
 }) {
   const shown = place !== undefined && place.kind !== "none" ? place : null;
   const late = showLine && point?.kind === "late";
@@ -87,6 +150,17 @@ function Track({
         : { left: `${String(percent(end))}%` };
   return (
     <span class="gantt-track">
+      {calendar?.days.map((day, index) => (
+        <span
+          key={day.date}
+          class={calendarDayClass(day)}
+          style={{
+            left: `${String((index * 100) / calendar.days.length)}%`,
+            width: `${String(100 / calendar.days.length)}%`,
+          }}
+          aria-hidden="true"
+        />
+      ))}
       {shown !== null && (
         <span
           class={`${shown.kind === "bar" ? "gantt-bar" : "gantt-due-only"} ${task.service}`}
@@ -140,6 +214,10 @@ export function GanttView({
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const issues = entries.flatMap((e) => (e.kind === "issue" ? [e.task] : []));
   const layout = ganttLayoutIn(issues, range);
+  const calendar =
+    layout.from === null || layout.to === null
+      ? null
+      : makeGanttCalendar({ start: layout.from, end: layout.to }, today);
   const line = lightning(today, issues, layout);
 
   // イナズマ線の縦の位置は、枝の行も数えた行の番号で測る
@@ -159,7 +237,7 @@ export function GanttView({
       <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
         <Title task={task} />
         <span class="gantt-source">{task.sourceLabel}</span>
-        <Track task={task} place={place} point={point} showLine={showLine} />
+        <Track task={task} place={place} point={point} showLine={showLine} calendar={calendar} />
       </div>
     );
   });
@@ -184,6 +262,7 @@ export function GanttView({
       {layout.from !== null && layout.to !== null && (
         <div class="gantt-range">{`${layout.from} 〜 ${layout.to}`}</div>
       )}
+      {calendar !== null && <CalendarHeader calendar={calendar} />}
       <div class="gantt-body">
         {rows}
         <div class="gantt-overlay">
