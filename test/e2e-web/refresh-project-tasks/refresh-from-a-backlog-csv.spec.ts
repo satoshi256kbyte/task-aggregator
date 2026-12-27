@@ -25,7 +25,7 @@ test.describe("refresh-project-tasks/refresh-from-a-backlog-csv", () => {
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText("CSV の課題1");
     await expect(rows.nth(0)).toContainText("テスト太郎");
-    await expect(rows.nth(0)).toContainText("Backlog 課題");
+    await expect(rows.nth(0).locator(".icon-kind")).toHaveAttribute("aria-label", "Backlog の課題");
     await expect(rows.nth(1)).toContainText("CSV の課題2");
     expect(api.count()).toBe(0);
     // CSV のパスは、画面にも state にも出ない

@@ -56,6 +56,11 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await shoot(page, "board-gantt");
   await showList(page);
   await shoot(page, "board-list");
+  await page
+    .getByRole("group", { name: "見せ方" })
+    .getByRole("button", { name: "バーンダウン" })
+    .click();
+  await shoot(page, "board-burndown");
 
   await page.goto("/settings");
   await page.getByRole("button", { name: "保存", exact: true }).waitFor();

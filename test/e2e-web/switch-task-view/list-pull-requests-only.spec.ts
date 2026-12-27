@@ -59,7 +59,7 @@ test.describe("switch-task-view/list-pull-requests-only", () => {
       rows.map((row) => {
         const cells = row.querySelectorAll("td");
         return [
-          cells[1]?.textContent ?? "",
+          cells[1]?.querySelector(".icon-kind")?.getAttribute("aria-label") ?? "",
           cells[2]?.querySelector(".task-title")?.textContent ?? "",
           cells[4]?.textContent ?? "",
         ];
@@ -67,9 +67,9 @@ test.describe("switch-task-view/list-pull-requests-only", () => {
     );
     expect(cells.sort()).toEqual(
       [
-        ["GitHub 課題", "課題", "open"],
-        ["GitHub プルリクエスト", "開いている PR", "open"],
-        ["GitHub プルリクエスト", "マージ済みの PR", "マージ済み"],
+        ["GitHub の課題", "課題", "open"],
+        ["GitHub のプルリクエスト", "開いている PR", "open"],
+        ["GitHub のプルリクエスト", "マージ済みの PR", "マージ済み"],
       ].sort(),
     );
 

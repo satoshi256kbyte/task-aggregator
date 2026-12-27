@@ -1,6 +1,7 @@
 // 課題の一覧(docs/画面構成.md「課題の画面」の「一覧」)。文字は Preact が文字として入れる(HTML として解釈しない)。
 import type { BoardTask } from "../../core/messages";
-import { KIND_NAMES, SERVICE_NAMES, statusLabel } from "./labels";
+import { statusLabel } from "./labels";
+import { TaskIcons } from "./TaskIcons";
 import { PullTags } from "./PullTags";
 
 /**
@@ -60,7 +61,9 @@ export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
                   }}
                 />
               </td>
-              <td>{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</td>
+              <td class="task-icons">
+                <TaskIcons task={task} />
+              </td>
               <td>
                 <Title task={task} />
                 <PullTags task={task} />

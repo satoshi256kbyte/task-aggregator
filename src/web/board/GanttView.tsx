@@ -9,8 +9,8 @@ import type { LightningPoint } from "../../core/lightning";
 import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
-import { KIND_NAMES, SERVICE_NAMES } from "./labels";
 import { BranchTags } from "./PullTags";
+import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
   /** 見せている課題、PR と MR。サービスの印と日付の範囲で絞り、並べ替えたもの */
@@ -56,7 +56,7 @@ function Name({ task }: { task: BoardTask }) {
 function Title({ task }: { task: BoardTask }) {
   return (
     <span class="gantt-title">
-      <span class="gantt-kind">{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</span>
+      <TaskIcons task={task} />
       <Name task={task} />
     </span>
   );
@@ -114,7 +114,7 @@ function Branch({
   return (
     <div class="gantt-branch">
       <span class="gantt-title">
-        <span class="gantt-kind">{`${SERVICE_NAMES[task.service]} ${KIND_NAMES[task.kind]}`}</span>
+        <TaskIcons task={task} />
         <Name task={task} />
         {entry.strength === "comment" && <span class="branch-comment-note">コメントで言及</span>}
         <BranchTags task={task} />

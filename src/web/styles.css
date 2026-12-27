@@ -230,11 +230,56 @@ tr.closed td {
   min-width: 0;
 }
 /* 行の高さを決めておき、イナズマ線の縦の位置を行の数で測るため、題名は折り返さない。全文は title で出す */
-.gantt-kind {
+/* サービスと種類の印は 16px。画像は同梱のファイルで、ビルドで同一オリジンのファイルとして配る(docs/セキュリティ.md) */
+.icon-service,
+.icon-kind {
+  display: inline-block;
   flex: none;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.task-icons {
   white-space: nowrap;
-  color: var(--muted);
-  font-size: 0.85em;
+}
+.task-icons .icon-kind {
+  margin-left: 4px;
+}
+.icon-service {
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.icon-service.backlog {
+  width: auto;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--fg);
+}
+/* ロゴは形も色も変えない。GitHub は明るいテーマで黒、暗いテーマで白の版 */
+.icon-service.github {
+  background-image: url("../../media/icons/github-light.svg");
+}
+.icon-service.gitlab {
+  background-image: url("../../media/icons/gitlab.svg");
+}
+/* 種類の印は、画面の文字の色で塗る */
+.icon-kind {
+  background-color: var(--fg);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  mask-position: center;
+}
+.icon-kind.issues {
+  mask-image: url("../../media/icons/issues.svg");
+}
+.icon-kind.git-pull-request {
+  mask-image: url("../../media/icons/git-pull-request.svg");
+}
+@media (prefers-color-scheme: dark) {
+  .icon-service.github {
+    background-image: url("../../media/icons/github-dark.svg");
+  }
 }
 .gantt-name,
 .gantt-source {

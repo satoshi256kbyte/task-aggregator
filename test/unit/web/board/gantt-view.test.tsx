@@ -144,10 +144,11 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
       [task("1", { service: "backlog" }), pull("p1", { service: "gitlab", kind: "merge_request" })],
       [{ issueId: "1", branchId: "p1", strength: "body" }],
     );
-    expect([...root.querySelectorAll(".gantt-kind")].map((k) => k.textContent)).toEqual([
-      "Backlog 課題",
-      "GitLab マージリクエスト",
-    ]);
+    expect(
+      [...root.querySelectorAll(".gantt-title .icon-kind")].map((k) =>
+        k.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Backlog の課題", "GitLab のマージリクエスト"]);
   });
 
   it("題名は、openUrl があるときだけ、新しいタブで開くリンクにする", async () => {

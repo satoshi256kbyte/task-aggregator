@@ -5,5 +5,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: "src/web",
   plugins: [preact()],
-  build: { outDir: "../../dist/web", emptyOutDir: true },
+  // アイコンは data: に埋めず、同一オリジンのファイルとして配る(docs/セキュリティ.md「CSP」の img-src)
+  build: { outDir: "../../dist/web", emptyOutDir: true, assetsInlineLimit: 0 },
 });
