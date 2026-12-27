@@ -124,6 +124,12 @@ export function App({
         {loaded.state === "ready" && <Navigation nav={loaded.nav} />}
       </nav>
       <main>
+        {/* 控えを作り直した起動では、課題の画面の上の帯の上に知らせる(docs/画面構成.md) */}
+        {path === "/" && loaded.state === "ready" && loaded.nav.cacheRebuilt && (
+          <p class="cache-rebuilt" role="status">
+            保存した内容の形が変わりました。全部取り直してください
+          </p>
+        )}
         {path === "/settings" ? (
           <SettingsPage
             {...(settingsApi === undefined ? {} : { api: settingsApi })}

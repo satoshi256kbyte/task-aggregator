@@ -10,6 +10,10 @@ export interface RawTask {
   status: string;
   closed: boolean;
   assignees: readonly (string | null)[];
+  /** なければ空 */
+  tags?: readonly (string | null)[];
+  /** なければ空 */
+  milestones?: readonly (string | null)[];
   start: string | null | undefined;
   due: string | null | undefined;
   closedAt?: string | null | undefined;
@@ -17,21 +21,35 @@ export interface RawTask {
   updatedAt: string;
 }
 
-/** 担当者は20人まで、1人100文字まで(docs/データ構造.md) */
-const MAX_ASSIGNEES = 20;
-const MAX_ASSIGNEE_LENGTH = 100;
+/** 1件の長さの上限(docs/データ構造.md)。タグ、マイルストーン、担当者で同じ */
+const MAX_VALUE_LENGTH = 100;
 
-/** 空の表記を捨て、100文字を超える分を捨て、重なりを1つにして、20人までにする */
-export function cleanAssignees(values: readonly (string | null)[]): string[] {
+/** 空の値を捨て、100文字を超える分を捨て、重なりを1つにして、max 件までにする。元の並びは保つ */
+function cleanValues(values: readonly (string | null)[], max: number): string[] {
   const result: string[] = [];
   for (const value of values) {
     if (value === null || value === "") continue;
-    const clipped = Array.from(value).slice(0, MAX_ASSIGNEE_LENGTH).join("");
+    const clipped = Array.from(value).slice(0, MAX_VALUE_LENGTH).join("");
     if (result.includes(clipped)) continue;
     result.push(clipped);
-    if (result.length === MAX_ASSIGNEES) break;
+    if (result.length === max) break;
   }
   return result;
+}
+
+/** 担当者は20人まで */
+export function cleanAssignees(values: readonly (string | null)[]): string[] {
+  return cleanValues(values, 20);
+}
+
+/** タグは50件まで */
+export function cleanTags(values: readonly (string | null)[]): string[] {
+  return cleanValues(values, 50);
+}
+
+/** マイルストーンは20件まで */
+export function cleanMilestones(values: readonly (string | null)[]): string[] {
+  return cleanValues(values, 20);
 }
 
 const DATE_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -61,6 +79,9 @@ export function normalizeTask(raw: RawTask): Task | null {
     status: raw.status,
     closed: raw.closed,
     assignees: cleanAssignees(raw.assignees),
+    // タグとマイルストーンは、PR と MR も持つ(開始日と期限と違い、空にしない)
+    tags: cleanTags(raw.tags ?? []),
+    milestones: cleanMilestones(raw.milestones ?? []),
     // プルリクエストとマージリクエストの開始日と期限は、いつも空(FR-007)
     start: raw.kind === "issue" ? toDate(raw.start) : null,
     due: raw.kind === "issue" ? toDate(raw.due) : null,

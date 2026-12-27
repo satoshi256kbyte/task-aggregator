@@ -76,6 +76,37 @@ export function ganttLayout(tasks: readonly Pick<Task, "start" | "due">[]): Gant
   };
 }
 
+/**
+ * 日付の範囲(両端を含む)を 0〜100% として、棒の左端と幅(%)を返す(docs/画面構成.md「ガント」の横軸は日付の範囲の日)。
+ * 範囲からはみ出す部分は端で切る。範囲の外にしかない棒は none にする。範囲が使えなければ、全部 none
+ */
+export function ganttLayoutIn(
+  tasks: readonly Pick<Task, "start" | "due">[],
+  range: { start: string; end: string },
+): GanttLayout {
+  const from = validDay(range.start);
+  const to = validDay(range.end);
+  if (from === null || to === null || from > to) {
+    return { from: null, to: null, rows: tasks.map(() => ({ kind: "none" })) };
+  }
+  const total = to - from + 1;
+  return {
+    from: dayText(from),
+    to: dayText(to),
+    rows: tasks.map((task) => {
+      const span = spanOf(task);
+      if (span === null || span.last < from || span.first > to) return { kind: "none" };
+      const first = Math.max(span.first, from);
+      const last = Math.min(span.last, to);
+      return {
+        kind: span.kind,
+        left: ((first - from) / total) * 100,
+        width: ((last - first + 1) / total) * 100,
+      };
+    }),
+  };
+}
+
 /** ガントに棒を出すのは課題だけ。PR と MR は一覧にだけ出す(FR-010) */
 export function ganttTasks<T extends Pick<Task, "kind">>(tasks: readonly T[]): T[] {
   return tasks.filter((t) => t.kind === "issue");

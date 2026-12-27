@@ -53,6 +53,8 @@ function task(id: string, over: Partial<Task> = {}): Task {
     status: "open",
     closed: false,
     assignees: ["taro"],
+    tags: [],
+    milestones: [],
     start: null,
     due: "2026-12-20",
     closedAt: null,
@@ -95,6 +97,8 @@ function seed(): void {
             kind: "pull_request",
             due: null,
             assignees: ["t-yamada", "zed"],
+            tags: [],
+            milestones: [],
             url: "https://evil.example/x",
           }),
         ]),
@@ -196,5 +200,19 @@ describe("buildBoard(docs/画面構成.md「state の中身」)", () => {
     seed();
     const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
     expect(state?.links.length).toBeGreaterThan(0);
+  });
+});
+
+describe("buildNav の cacheRebuilt(設計 PR #92)", () => {
+  it("渡したとおりに返す。既定は偽", () => {
+    seed();
+    expect(buildNav(db, emptySyncMemory()).cacheRebuilt).toBe(false);
+    expect(buildNav(db, emptySyncMemory(), true).cacheRebuilt).toBe(true);
+  });
+
+  it("範囲のある state のタスクに、タグとマイルストーンが入る", () => {
+    seed();
+    const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
+    expect(state?.tasks[0]).toMatchObject({ tags: [], milestones: [] });
   });
 });

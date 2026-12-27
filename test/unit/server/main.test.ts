@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadMigrations, migrate } from "../../../src/db/migrate";
 import { openDatabase } from "../../../src/db/open";
+import type { Hono } from "hono";
 import { main } from "../../../src/server/main";
 
 let dir: string;
@@ -33,6 +34,39 @@ describe("main", () => {
     expect(readFileSync(join(dir, "app.db")).length).toBeGreaterThan(0);
     expect(lines.join("\n")).toContain("起動しました");
     if (result.ok) void result.shutdown();
+  });
+
+  it("控えを作り直した起動だけ、ナビゲーションの cacheRebuilt が真になる", async () => {
+    const path = join(dir, "app.db");
+    // 0002 までの DB(前のバージョンで使っていた DB)から起動する
+    const old = openDatabase(path);
+    migrate(old, loadMigrations().slice(0, 2));
+    old.close();
+    const apps: Hono[] = [];
+    const start = () => {
+      const result = main({
+        env: { TASK_DB_PATH: path },
+        write: () => undefined,
+        listen: (app) => {
+          apps.push(app);
+          return { close: () => Promise.resolve() };
+        },
+        webRoot: dir,
+      });
+      return result;
+    };
+    const first = start();
+    const nav1 = (await (await apps[0]?.request("http://127.0.0.1:8080/api/state"))?.json()) as {
+      cacheRebuilt: boolean;
+    };
+    expect(nav1.cacheRebuilt).toBe(true);
+    if (first.ok) await first.shutdown();
+    const second = start();
+    const nav2 = (await (await apps[1]?.request("http://127.0.0.1:8080/api/state"))?.json()) as {
+      cacheRebuilt: boolean;
+    };
+    expect(nav2.cacheRebuilt).toBe(false);
+    if (second.ok) await second.shutdown();
   });
 
   it("アプリより新しい版の DB では、listen せず、ファイルは1バイトも変わらず、終了コード 1", () => {

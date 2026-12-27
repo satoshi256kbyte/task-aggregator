@@ -33,19 +33,16 @@ const FOLDER_TESTS = new Set([
   "confirm-a-new-token-destination.test.js",
   "ignore-csv-of-an-untrusted-folder.test.js",
 ]);
-const scenarioFiles = [
-  "view-project-tasks",
-  "match-assignees",
-  "refresh-project-tasks",
-  "switch-task-view",
-].flatMap((dir) =>
-  readdirSync(path.join(root, "out/e2e/test/e2e", dir))
-    .filter((name) => name.endsWith(".test.js") && !FOLDER_TESTS.has(name))
-    .sort()
-    .map((name) => `out/e2e/test/e2e/${dir}/${name}`),
+const scenarioFiles = ["view-project-tasks", "match-assignees", "refresh-project-tasks"].flatMap(
+  (dir) =>
+    readdirSync(path.join(root, "out/e2e/test/e2e", dir))
+      .filter((name) => name.endsWith(".test.js") && !FOLDER_TESTS.has(name))
+      .sort()
+      .map((name) => `out/e2e/test/e2e/${dir}/${name}`),
 );
 const SUITES = {
   // 表示、更新、全部取り直し、元の課題を開くのシナリオは、Web の E2E(test/e2e-web/)へ移した(013)
+  // 見せ方の切り替えのシナリオも、Web の E2E へ移した(014)
   scenarios: scenarioFiles,
   guards: ["out/e2e/test/e2e/guards/*.test.js"],
   // 信頼しているフォルダー(settings.json は信頼の確認を切ってある)でワークスペースの設定を読む回

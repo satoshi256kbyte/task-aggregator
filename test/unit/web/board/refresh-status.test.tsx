@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardState, RefreshStatus } from "../../../../src/core/messages";
 import type { BoardApi, StartOutcome } from "../../../../src/web/board/api";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
+import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 beforeEach(() => {
@@ -45,6 +46,8 @@ function stateOf(title: string, refresh: RefreshStatus = idle): BoardState {
         sourceKey: "github:github.com/o/r",
         sourceLabel: "o/r",
         assigneeNames: [],
+        tags: [],
+        milestones: [],
         assigneeTip: null,
       },
     ],
@@ -78,7 +81,7 @@ function fake(initial: BoardState): Fake {
     stateCalls: () => calls,
     start: { kind: "started", status: { ...idle, running: true, total: 2 } },
     api: {
-      nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+      nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
       state: () => {
         calls += 1;
         const next = f.states.length > 1 ? f.states.shift() : f.states[0];
@@ -109,6 +112,7 @@ async function mount(f: Fake) {
     );
   });
   await flush();
+  await showList(host);
   return host;
 }
 

@@ -6,7 +6,8 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
+  showList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -52,7 +53,7 @@ test.describe("view-project-tasks/view-all-services-of-a-project", () => {
         ],
       },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect(await titles(page)).toEqual(["G 期限が近い", "B 期限が先", "B 完了"]);
     await expect(page.locator(".last-refreshed")).toContainText("最終更新:");
@@ -61,6 +62,7 @@ test.describe("view-project-tasks/view-all-services-of-a-project", () => {
     const before = api.count();
     await page.reload();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
     expect(await titles(page)).toEqual(["G 期限が近い", "B 期限が先", "B 完了"]);
     expect(api.count()).toBe(before);
   });

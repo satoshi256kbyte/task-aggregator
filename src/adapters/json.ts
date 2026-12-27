@@ -29,6 +29,12 @@ export function textsAt(value: unknown, arrayKey: string, field: string): (strin
   return Array.isArray(items) ? items.map((item) => textAt(item, field)) : [];
 }
 
+/** ラベルの名前。文字列の配列と、`name` を持つオブジェクトの配列の両方を読む(GitHub はどちらも返す) */
+export function labelNames(value: unknown): (string | null)[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => (typeof item === "string" ? item : textAt(item, "name")));
+}
+
 export function invalidResponse(sourceLabel: string): SourceFailure {
   return new SourceFailure(createSourceError("invalidResponse", sourceLabel));
 }

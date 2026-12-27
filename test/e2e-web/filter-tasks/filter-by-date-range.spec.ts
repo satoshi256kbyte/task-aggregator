@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { unique } from "../edit-settings/support";
 import {
   daysFromToday,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
+  showGantt,
+  showList,
   titles,
   writeCsv,
 } from "../board-support";
@@ -25,7 +27,7 @@ test.describe("filter-tasks/filter-by-date-range", () => {
     await putProjects(request, [
       { name: project, sources: [{ url: "https://example.backlog.com/projects/D", csv }] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     const inputs = page.locator(".date-range input[type='date']");
@@ -37,6 +39,13 @@ test.describe("filter-tasks/filter-by-date-range", () => {
     expect((await titles(page)).sort()).toEqual(
       ["ずっと先", "日付なし", "範囲の中", "遅れている"].sort(),
     );
+
+    // ガントの横軸も、選んだ日付の範囲になる
+    await showGantt(page);
+    await expect(page.locator(".gantt-range")).toHaveText(
+      `${daysFromToday(-14)} 〜 ${daysFromToday(90)}`,
+    );
+    await showList(page);
 
     // 始まりを終わりより後にする値は受け付けない
     await inputs.nth(0).fill(daysFromToday(120));

@@ -6,6 +6,7 @@ import type { BoardState, BoardTask } from "../../../../src/core/messages";
 import type { BoardApi } from "../../../../src/web/board/api";
 import type { Clipboard } from "../../../../src/web/board/BoardPage";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
+import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
@@ -29,6 +30,8 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
     sourceKey: "github:github.com/o/r",
     sourceLabel: "o/r",
     assigneeNames: [],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     openUrl: `https://github.com/o/r/issues/${id}`,
     ...over,
@@ -70,7 +73,7 @@ const state: BoardState = {
 };
 
 const api: BoardApi = {
-  nav: () => Promise.resolve({ projects: [], missingConnections: [] }),
+  nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
   state: () => Promise.resolve({ kind: "ok", state }),
   refresh: () => Promise.resolve({ kind: "failed" }),
   refetch: () => Promise.resolve({ kind: "failed" }),
@@ -87,6 +90,7 @@ async function mount(clipboard: Clipboard | null) {
     );
   });
   await act(() => Promise.resolve());
+  await showList(host);
   return host;
 }
 

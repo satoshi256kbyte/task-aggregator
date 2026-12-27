@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -32,7 +32,7 @@ test.describe("refresh-project-tasks/redraw-after-refresh", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/redraw"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     // 変わらない更新では、確かめない

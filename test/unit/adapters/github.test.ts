@@ -14,6 +14,8 @@ function issue(n: number, over: Record<string, unknown> = {}) {
     title: `課題 ${String(n)}`,
     state: "open",
     assignees: [{ login: "taro" }],
+    tags: [],
+    milestones: [],
     milestone: { due_on: "2026-12-20T00:00:00Z" },
     html_url: `https://github.com/org/repo/issues/${String(n)}`,
     updated_at: "2026-12-10T05:00:00Z",
@@ -63,6 +65,8 @@ describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
       status: "open",
       closed: false,
       assignees: ["taro"],
+      tags: [],
+      milestones: [],
       start: null,
       due: "2026-12-20",
       url: "https://github.com/org/repo/issues/1",
@@ -375,5 +379,23 @@ describe("GitHub(リポジトリ)の複数の担当者(設計 PR #87)", () => {
     );
     const { tasks } = await fetchGithub(source, TOKEN, { since: null });
     expect(tasks.map((t) => t.assignees)).toEqual([["b", "a"], []]);
+  });
+});
+
+describe("GitHub(リポジトリ)のラベルとマイルストーン(docs/外部API.md)", () => {
+  it("labels は文字列とオブジェクトの両方を読み、milestone.title を1つ取る", async () => {
+    server.use(
+      http.get(ISSUES, () =>
+        HttpResponse.json([
+          issue(1, { labels: ["bug", { name: "ui" }, { name: "" }], milestone: { title: "v1" } }),
+          issue(2, { labels: null, milestone: null }),
+        ]),
+      ),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null });
+    expect(tasks.map((t) => [t.tags, t.milestones])).toEqual([
+      [["bug", "ui"], ["v1"]],
+      [[], []],
+    ]);
   });
 });

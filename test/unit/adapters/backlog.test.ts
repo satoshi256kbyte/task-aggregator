@@ -66,6 +66,8 @@ describe("Backlog の呼び方(docs/外部API.md)", () => {
       status: "未対応",
       closed: false,
       assignees: ["山田"],
+      tags: [],
+      milestones: [],
       start: "2026-12-01",
       due: "2026-12-20",
       url: "https://example.backlog.com/view/PROJ_A-1",
@@ -260,5 +262,25 @@ describe("Backlog の完了日(FR-006)", () => {
     expect(tasks.map((t) => t.closedAt)).toEqual([null, null]);
     expect(projectCalls).toHaveLength(1);
     expect(issueCalls).toHaveLength(1);
+  });
+});
+
+describe("Backlog のカテゴリーとマイルストーン(docs/外部API.md)", () => {
+  it("category[].name をタグに、milestone[].name の全部をマイルストーンにする", async () => {
+    useApi(() => [
+      issue(1, {
+        category: [{ name: "画面" }, { name: "API" }],
+        milestone: [{ name: "v1" }, { name: "v2" }],
+      }),
+      issue(2, { category: [], milestone: [] }),
+    ]);
+    const { tasks } = await fetchBacklog(source, KEY, { since: null });
+    expect(tasks.map((t) => [t.tags, t.milestones])).toEqual([
+      [
+        ["画面", "API"],
+        ["v1", "v2"],
+      ],
+      [[], []],
+    ]);
   });
 });

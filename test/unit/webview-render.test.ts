@@ -36,6 +36,8 @@ function state(over: Partial<StateMessage> = {}): StateMessage {
     sourceKey: service === "backlog" ? "backlog:b/PROJ_A" : "github:github.com/org/a",
     sourceLabel: service === "backlog" ? "PROJ_A" : "org/a",
     assigneeNames: ["山田"],
+    tags: [],
+    milestones: [],
     assigneeTip: null,
     review: null,
   });

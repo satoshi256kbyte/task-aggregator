@@ -65,6 +65,8 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     start: task.start,
     due: task.due,
     closedAt: task.closedAt,
+    tags: task.tags,
+    milestones: task.milestones,
     updatedAt: task.updatedAt,
     review: task.review,
     sourceKey: source.key,

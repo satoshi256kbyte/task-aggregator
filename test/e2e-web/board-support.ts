@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import type { ApiProject } from "../../src/core/messages";
+import type { ApiMember, ApiProject } from "../../src/core/messages";
 import { startFakeApi } from "../fake-api/server";
 import type { FakeApi, FakeHandler } from "../fake-api/server";
 import { FAKE_PORTS } from "./env";
@@ -13,10 +13,11 @@ import { FAKE_PORTS } from "./env";
 export async function putProjects(
   request: APIRequestContext,
   projects: ApiProject[],
+  members: ApiMember[] = [],
 ): Promise<void> {
   const current = (await (await request.get("/api/settings")).json()) as { revision: number };
   const res = await request.put("/api/settings", {
-    data: { revision: current.revision, projects, credentials: [], members: [] },
+    data: { revision: current.revision, projects, credentials: [], members },
   });
   expect(res.status()).toBe(200);
 }
@@ -43,6 +44,7 @@ export function writeCsv(
     title: string;
     status?: "未対応" | "完了";
     assignee?: string;
+    start?: string;
     due?: string;
   }[],
 ): string {
@@ -50,6 +52,7 @@ export function writeCsv(
   const file = join(dir, "issues.csv");
   const lines = rows.map((row) => {
     const done = row.status === "完了";
+    const start = (row.start ?? "").replaceAll("-", "/");
     const due = (row.due ?? "").replaceAll("-", "/");
     return [
       row.key,
@@ -58,7 +61,7 @@ export function writeCsv(
       done ? "4" : "1",
       row.status ?? "未対応",
       row.assignee ?? "",
-      "",
+      start,
       due,
       "2026/01/10 09:30",
     ]
@@ -75,9 +78,39 @@ export async function openBoard(page: Page, project: string, extra = ""): Promis
   await page.getByRole("heading", { level: 2, name: project }).waitFor();
 }
 
+/** 見せ方を一覧へ切り替える。開いたときはガントなので、一覧の行を読む前に呼ぶ */
+export async function showList(page: Page): Promise<void> {
+  await page.getByRole("group", { name: "見せ方" }).getByRole("button", { name: "一覧" }).click();
+}
+
+/** 見せ方をガントへ切り替える */
+export async function showGantt(page: Page): Promise<void> {
+  await page.getByRole("group", { name: "見せ方" }).getByRole("button", { name: "ガント" }).click();
+}
+
+/** ガントの行(課題と枝)の題名を、並びのまま返す。枝の行は、頭に「└ 」を付ける */
+export async function ganttTitles(page: Page): Promise<string[]> {
+  const rows = page.locator(".gantt-row, .gantt-branch");
+  const count = await rows.count();
+  const result: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const row = rows.nth(i);
+    const name = (await row.locator(".gantt-name").textContent()) ?? "";
+    const branch = await row.evaluate((el) => el.classList.contains("gantt-branch"));
+    result.push(branch ? `└ ${name}` : name);
+  }
+  return result;
+}
+
+/** 課題の画面を開き、一覧へ切り替える */
+export async function openList(page: Page, project: string, extra = ""): Promise<void> {
+  await openBoard(page, project, extra);
+  await showList(page);
+}
+
 /** 一覧のタスクの題名を、並びのまま返す */
 export async function titles(page: Page): Promise<string[]> {
-  return page.locator("table.task-list tbody tr td:nth-child(3)").allTextContents();
+  return page.locator("table.task-list tbody tr td:nth-child(3) .task-title").allTextContents();
 }
 
 /** 更新を押し、裏の更新が終わるのを待つ。描き直すかを確かめられたら、描き直す */

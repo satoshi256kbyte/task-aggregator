@@ -6,7 +6,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   titles,
 } from "../board-support";
@@ -40,7 +40,7 @@ test.describe("refetch-all-tasks/refetch-in-several-rounds", () => {
       return undefined;
     });
     await putProjects(request, [{ name: project, sources: ["https://github.com/org/big"] }]);
-    await openBoard(page, project);
+    await openList(page, project);
 
     await refetchAndRedraw(page);
     expect(await titles(page)).toHaveLength(20);

@@ -70,3 +70,13 @@ export function migrate(
   }
   return { ok: true, applied };
 }
+
+/** 控えのテーブルを作り直すマイグレーションの版。設定は作り直さない(docs/データ構造.md「マイグレーション」) */
+const CACHE_REBUILDS: ReadonlySet<number> = new Set([3]);
+
+/** この起動で当てたマイグレーションに、控えを作り直すものがあったか。あれば、画面で全部取り直すよう伝える */
+export function rebuiltCache(result: MigrateResult): boolean {
+  // 1 から当てた起動は新しい DB なので、取り直す控えがない。知らせると、初めての利用者を迷わせる
+  if (!result.ok || result.applied.includes(1)) return false;
+  return result.applied.some((version) => CACHE_REBUILDS.has(version));
+}

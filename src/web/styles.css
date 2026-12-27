@@ -1,0 +1,588 @@
+/* Web の画面の色と形(docs/画面構成.md「色」)。色は CSS 変数で持ち、ブラウザの prefers-color-scheme で明るいテーマと暗いテーマを切り替える。
+   サービスの色と札の色だけは固定にする。札の色の値は src/core/contrast.ts と同じ(テストが 4.5:1 と 3:1 を確かめる) */
+:root {
+  color-scheme: light dark;
+  --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --fg: #3b3b3b;
+  --bg: #ffffff;
+  --muted: #5f6368;
+  --border: #d0d7de;
+  --track: #f0f2f4;
+  --button-bg: #f6f8fa;
+  --accent: #0b62c4;
+  --on-accent: #ffffff;
+  --lightning: #b26a00;
+  --error: #b3261e;
+  --warning: #8a5a00;
+  --link: #0b62c4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #cccccc;
+    --bg: #1f1f1f;
+    --muted: #a0a6ad;
+    --border: #3c3c3c;
+    --track: #2a2d2e;
+    --button-bg: #2d2d2d;
+    --accent: #4da3ff;
+    --on-accent: #000000;
+    --lightning: #ffd54f;
+    --error: #f28b82;
+    --warning: #f9c74f;
+    --link: #4da3ff;
+  }
+}
+
+a {
+  color: var(--link);
+}
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--button-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button:disabled {
+  opacity: 0.5;
+}
+input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) 1fr;
+  gap: 16px;
+  min-height: 100vh;
+}
+.layout > nav {
+  border-right: 1px solid var(--border);
+  padding-right: 12px;
+}
+.board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.board-bar h2 {
+  margin-right: auto;
+}
+.date-range {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+}
+/* 候補の一覧は、入力欄の下に重ねる */
+.search {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.search input {
+  min-width: 18em;
+}
+.search-candidates {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  margin: 2px 0 0;
+  padding: 2px 0;
+  min-width: 18em;
+  list-style: none;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+.search-candidates li {
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.search-candidates li.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.search-none {
+  margin: 0;
+  color: var(--muted);
+}
+.keywords {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keyword {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.keyword button {
+  border: none;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+.view-modes {
+  display: inline-flex;
+}
+.service-toggles,
+.list-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.problems {
+  color: var(--warning);
+}
+.failed {
+  color: var(--error);
+  margin-left: 4px;
+}
+body {
+  color: var(--fg);
+  background: var(--bg);
+  font-family: var(--font);
+  padding: 0 16px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+h1 {
+  font-size: 1.3em;
+  margin-right: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th,
+td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+tr.closed td {
+  opacity: 0.6;
+}
+.service-mark {
+  border-left: 4px solid;
+  padding: 0 6px;
+  margin-right: 4px;
+}
+.backlog {
+  border-color: #4caf50;
+}
+.github {
+  border-color: #9c27b0;
+}
+.gitlab {
+  border-color: #ff9800;
+}
+.gantt-row,
+.gantt-branch {
+  display: grid;
+  grid-template-columns: 32ch 12ch 1fr;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  height: 28px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.gantt-branch {
+  border-bottom: 1px solid var(--border);
+  height: 28px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.gantt-branch .gantt-title {
+  padding-left: 2ch;
+}
+.gantt-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* 行の高さを決めておき、イナズマ線の縦の位置を行の数で測るため、題名は折り返さない。全文は title で出す */
+/* サービスと種類の印は 16px。画像は同梱のファイルで、ビルドで同一オリジンのファイルとして配る(docs/セキュリティ.md) */
+.icon-service,
+.icon-kind {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.task-icons {
+  white-space: nowrap;
+}
+.task-icons .icon-kind {
+  margin-left: 4px;
+}
+.icon-service {
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.icon-service.backlog {
+  width: auto;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--fg);
+}
+/* ロゴは形も色も変えない。GitHub は明るいテーマで黒、暗いテーマで白の版 */
+.icon-service.github {
+  background-image: url("../../media/icons/github-light.svg");
+}
+.icon-service.gitlab {
+  background-image: url("../../media/icons/gitlab.svg");
+}
+/* 種類の印は、画面の文字の色で塗る */
+.icon-kind {
+  background-color: var(--fg);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  mask-position: center;
+}
+.icon-kind.issues {
+  mask-image: url("../../media/icons/issues.svg");
+}
+.icon-kind.git-pull-request {
+  mask-image: url("../../media/icons/git-pull-request.svg");
+}
+@media (prefers-color-scheme: dark) {
+  .icon-service.github {
+    background-image: url("../../media/icons/github-dark.svg");
+  }
+}
+.gantt-name,
+.gantt-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.branch-comment-note {
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.branch-badges {
+  display: inline-flex;
+  gap: 4px;
+}
+.branch-unlinked-note {
+  color: var(--muted);
+  margin: 4px 0;
+}
+.icon-service,
+.icon-kind {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.icon-service {
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.icon-service.backlog {
+  width: auto;
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--fg);
+}
+.icon-kind {
+  background-color: var(--fg);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  mask-position: center;
+}
+.icon-service.unknown,
+.icon-kind.unknown {
+  border: 1px dashed var(--fg);
+  border-radius: 3px;
+  box-sizing: border-box;
+  mask-image: none;
+  background: none;
+  text-align: center;
+  font-size: 11px;
+  line-height: 14px;
+}
+.icon-service.unknown::before,
+.icon-kind.unknown::before {
+  content: "?";
+}
+.title-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 札は、文字を持つ小さな帯。収まらないときは折り返し、切らない(FR-008)。色の値は src/core/contrast.ts と同じ */
+.tags,
+.branch-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: default;
+}
+.tag-outline {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.tag-dashed {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+}
+.tag-fill.tag-approved {
+  background: #1b5e20;
+  color: #ffffff;
+}
+.tag-fill.tag-changes_requested {
+  background: #ff9800;
+  color: #000000;
+}
+.tag-fill.tag-ci_success {
+  background: #2e7d32;
+  color: #ffffff;
+}
+.tag-fill.tag-ci_failure {
+  background: #b71c1c;
+  color: #ffffff;
+}
+.tag-fill.tag-ci_running {
+  background: #fdd835;
+  color: #000000;
+}
+.tag-fill.tag-conflict {
+  background: #d32f2f;
+  color: #ffffff;
+}
+.tag-problem {
+  font-weight: bold;
+}
+.tag-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-filter button {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+.tag-filter button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tag-count {
+  margin-left: 4px;
+  opacity: 0.8;
+}
+.burndown-chart {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+}
+.burndown-axis {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.burndown-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.burndown-actual,
+.burndown-ideal {
+  stroke-linejoin: round;
+}
+.burndown-actual {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.burndown-ideal {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.burndown-dot {
+  fill: var(--accent);
+}
+.burndown-legend {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.burndown-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.burndown-swatch {
+  display: inline-block;
+  width: 24px;
+  height: 0;
+}
+.burndown-swatch.legend-actual {
+  border-top: 3px solid var(--accent);
+}
+.burndown-swatch.legend-ideal {
+  border-top: 2px dashed var(--muted);
+}
+.burndown-note,
+.burndown-none {
+  color: var(--muted);
+}
+.gantt-row.closed {
+  opacity: 0.6;
+}
+.gantt-range {
+  color: var(--muted);
+  text-align: right;
+}
+.gantt-track {
+  position: relative;
+  height: 14px;
+  background: var(--track);
+}
+.gantt-bar,
+.gantt-due-only {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-left: 0;
+}
+.gantt-bar.backlog,
+.gantt-due-only.backlog {
+  background: #4caf50;
+}
+.gantt-bar.github,
+.gantt-due-only.github {
+  background: #9c27b0;
+}
+.gantt-bar.gitlab,
+.gantt-due-only.gitlab {
+  background: #ff9800;
+}
+.gantt-due-only {
+  border-radius: 50%;
+}
+.gantt-body {
+  position: relative;
+}
+/* 行の左の2列(32ch と 12ch)と間の 16px を空け、棒の列だけに重ねる */
+.gantt-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(44ch + 16px);
+  right: 0;
+  pointer-events: none;
+}
+.gantt-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--accent);
+}
+.lightning-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lightning-line polyline {
+  stroke: var(--lightning);
+  stroke-width: 2px;
+}
+.lightning-late {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  font-size: 0.85em;
+  font-weight: bold;
+  padding: 0 4px;
+  color: var(--error);
+}
+.error {
+  color: var(--error);
+  margin: 4px 0;
+}
+.incomplete,
+.review-status-note,
+.comment-status-note {
+  color: var(--warning);
+  margin: 4px 0;
+}
+button.task-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--link);
+}
+button.task-link:hover {
+  text-decoration: underline;
+}
+.empty {
+  color: var(--muted);
+}
+.cache-rebuilt {
+  color: var(--warning);
+  border: 1px solid var(--warning);
+  padding: 4px 8px;
+}

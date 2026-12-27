@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { unique } from "../edit-settings/support";
 import {
   daysFromToday,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
+  showGantt,
+  showList,
   titles,
   writeCsv,
 } from "../board-support";
@@ -23,7 +25,7 @@ test.describe("filter-tasks/move-date-range", () => {
     await putProjects(request, [
       { name: project, sources: [{ url: "https://example.backlog.com/projects/M", csv }] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect(await titles(page)).toEqual(["今週"]);
 
@@ -31,6 +33,12 @@ test.describe("filter-tasks/move-date-range", () => {
     await page.getByRole("button", { name: "次へ", exact: true }).click();
     await expect(inputs.nth(0)).toHaveValue(daysFromToday(29));
     await expect(inputs.nth(1)).toHaveValue(daysFromToday(71));
+    // ガントの横軸も、動かした範囲になる
+    await showGantt(page);
+    await expect(page.locator(".gantt-range")).toHaveText(
+      `${daysFromToday(29)} 〜 ${daysFromToday(71)}`,
+    );
+    await showList(page);
     // 「今週」は完了していないので、範囲より前でも遅れとして出る
     expect((await titles(page)).sort()).toEqual(["今週", "次の範囲"].sort());
 

@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -45,7 +45,7 @@ test.describe("refetch-all-tasks/refetch-every-task", () => {
       { name: project, sources: ["https://github.com/org/all"] },
       { name: other, sources: ["https://github.com/org/other"] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
     expect((await titles(page)).sort()).toEqual(["残る課題", "消える課題"].sort());
 

@@ -266,3 +266,18 @@ describe("データ行の数の上限(FR-011)", () => {
     ).toBe("shape");
   });
 });
+
+describe("rowToTask のカテゴリー名とマイルストーン(docs/外部API.md)", () => {
+  it("列の値を、そのまま1つのタグとマイルストーンにする。空なら空の配列", () => {
+    expect(
+      ok(rowToTask(row({ カテゴリー名: "画面", マイルストーン: "v1" }), SOURCE)),
+    ).toMatchObject({
+      tags: ["画面"],
+      milestones: ["v1"],
+    });
+    expect(ok(rowToTask(row({ カテゴリー名: "", マイルストーン: "" }), SOURCE))).toMatchObject({
+      tags: [],
+      milestones: [],
+    });
+  });
+});

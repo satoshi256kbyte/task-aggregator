@@ -70,7 +70,14 @@ describe("toDate と normalizeTask の例", () => {
     url: "https://example.com/1",
     updatedAt: "2026-12-01T00:00:00Z",
   };
-  const withEmpty = { refs: [], commentRefs: [], review: null, closedAt: null };
+  const withEmpty = {
+    refs: [],
+    commentRefs: [],
+    review: null,
+    closedAt: null,
+    tags: [],
+    milestones: [],
+  };
 
   it.each([
     ["2026-12-20", "2026-12-20"],

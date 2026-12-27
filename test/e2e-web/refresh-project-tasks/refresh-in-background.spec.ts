@@ -5,7 +5,7 @@ import {
   fakeServices,
   githubIssue,
   NO_PULLS,
-  openBoard,
+  openList,
   putProjects,
   refreshAndRedraw,
   titles,
@@ -37,7 +37,7 @@ test.describe("refresh-project-tasks/refresh-in-background", () => {
     await putProjects(request, [
       { name: project, sources: ["https://github.com/org/slow1", "https://github.com/org/slow2"] },
     ]);
-    await openBoard(page, project);
+    await openList(page, project);
     await refreshAndRedraw(page);
 
     delayMs = 3000;
@@ -52,7 +52,7 @@ test.describe("refresh-project-tasks/refresh-in-background", () => {
 
     // ほかのタブで開いても、処理中の印が出る
     const other = await page.context().newPage();
-    await openBoard(other, project);
+    await openList(other, project);
     await expect(other.locator(".refreshing")).toBeVisible();
     await other.close();
 
