@@ -52,11 +52,11 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 ## Phase 3: User Story 1 - ガントチャートで期限の重なりを見る(Priority: P1)🎯 MVP
 
-- [ ] T011 [P] [US1] jsdom のテスト `test/unit/web/board/gantt-view.test.tsx`。棒、期限だけの棒、枝の行(字下げ、`id` の昇順、複数の課題の下)、
+- [x] T011 [P] [US1] jsdom のテスト `test/unit/web/board/gantt-view.test.tsx`。棒、期限だけの棒、枝の行(字下げ、`id` の昇順、複数の課題の下)、
   「ほかの PR と MR は一覧に出ています(n件)」、今日の縦線、イナズマ線の点と「遅れ n 日」、線の切り替え(ガントのときだけ)、
   横軸が日付の範囲であること。赤を確認する
-- [ ] T012 [US1] `src/web/board/GanttView.tsx` を書く(T011 を通す)。既存の `ganttEntries`、`lightning`、T008 の関数を使う
-- [ ] T013 [P] [US1] E2E `test/e2e-web/switch-task-view/` に4つ(`switch-between-gantt-and-list`、
+- [x] T012 [US1] `src/web/board/GanttView.tsx` を書く(T011 を通す)。既存の `ganttEntries`、`lightning`、T008 の関数を使う
+- [x] T013 [P] [US1] E2E `test/e2e-web/switch-task-view/` に4つ(`switch-between-gantt-and-list`、
   `see-pull-requests-under-their-tasks`、
   `list-pull-requests-only`、
   `see-delays-with-lightning-line`)。013 の `filter-tasks/filter-by-date-range` と `move-date-range` に、ガントの横軸の確かめを足す

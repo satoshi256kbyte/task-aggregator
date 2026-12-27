@@ -9,6 +9,7 @@ import type { ViewFilter } from "../../core/view-state";
 import type { BoardApi, BoardQuery } from "./api";
 import { httpBoardApi, queryString } from "./api";
 import { DateRange } from "./DateRange";
+import { GanttView } from "./GanttView";
 import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
 import { SERVICE_NAMES } from "./labels";
@@ -129,6 +130,8 @@ function Board({
   const [range, setRange] = useState<Range>(initial);
   const [filter, setFilter] = useState<ViewFilter>(() => initialFilter(state.scope, state.sources));
   const [view, setView] = useState<BoardView>(INITIAL_VIEW);
+  // イナズマ線は、ページを開くたびに出す(状態は保存しない)
+  const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
   const shown = state.tasks.filter((task) => inFilter(task, filter));
@@ -212,6 +215,18 @@ function Board({
           onPostpone={onPostpone}
         />
         <ViewSwitch view={view} onChange={setView} />
+        {/* 線の切り替えを操作できるのは、ガントを見ているときだけ(docs/画面構成.md) */}
+        <button
+          type="button"
+          class="lightning-toggle"
+          aria-pressed={showLine}
+          disabled={view !== "gantt"}
+          onClick={() => {
+            setShowLine(!showLine);
+          }}
+        >
+          イナズマ線
+        </button>
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         <p class="last-refreshed">
@@ -224,7 +239,13 @@ function Board({
       ) : tasks.length === 0 ? (
         <p class="empty">この範囲にかかる課題はありません。日付の範囲を動かしてください。</p>
       ) : view === "gantt" ? (
-        <section class="gantt" aria-label="ガントチャート" />
+        <GanttView
+          tasks={tasks}
+          links={state.links}
+          range={range}
+          today={today}
+          showLine={showLine}
+        />
       ) : view === "burndown" ? (
         <section class="burndown" aria-label="バーンダウンチャート" />
       ) : (

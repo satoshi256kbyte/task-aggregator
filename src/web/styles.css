@@ -144,7 +144,7 @@ tr.closed td {
 .gantt-row,
 .gantt-branch {
   display: grid;
-  grid-template-columns: 24ch 16ch 1fr;
+  grid-template-columns: 32ch 12ch 1fr;
   gap: 8px;
   align-items: center;
   border-bottom: 1px solid var(--border);
@@ -167,6 +167,20 @@ tr.closed td {
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+/* 行の高さを決めておき、イナズマ線の縦の位置を行の数で測るため、題名は折り返さない。全文は title で出す */
+.gantt-kind {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.gantt-name,
+.gantt-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .branch-comment-note {
   color: var(--muted);
@@ -400,12 +414,12 @@ tr.closed td {
 .gantt-body {
   position: relative;
 }
-/* 行の左の2列(24ch と 16ch)と間の 16px を空け、棒の列だけに重ねる */
+/* 行の左の2列(32ch と 12ch)と間の 16px を空け、棒の列だけに重ねる */
 .gantt-overlay {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(40ch + 16px);
+  left: calc(44ch + 16px);
   right: 0;
   pointer-events: none;
 }
