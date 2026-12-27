@@ -18,14 +18,14 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 拡張機能の E2E を消す前に、移す。
 
-- [ ] T001 [P] [US2] E2E `test/e2e-web/match-assignees/match-by-member-table.spec.ts`、`match-by-similar-name.spec.ts`、
+- [x] T001 [P] [US2] E2E `test/e2e-web/match-assignees/match-by-member-table.spec.ts`、`match-by-similar-name.spec.ts`、
   `keep-unmatched-assignees-apart.spec.ts`。拡張機能の E2E(`test/e2e/match-assignees/`)と docs/機能-担当者の名寄せ.md のシナリオを見て、
   同じことを Web の画面で確かめる。担当者の対応表は `PUT /api/settings` の `members` で入れる
 
 - [x] T013 [P] [US2] ユニットテスト `test/unit/server/routes-assignees.test.ts`。`GET /api/assignees` が、全案件の控えの課題(課題の id で1件)と
   対応表の人から、`listPeople` の順で、人ごとの表示名、元の表記とサービス、自動の組の印を返すこと。外へ通信しないこと。赤を確認する
 - [x] T014 [US2] `src/core/messages.ts` に応答の型を足し、`src/server/routes/assignees.ts` を書いて `/api/assignees` に置く(T013 を通す)
-- [ ] T015 [US2] 設定の画面の「担当者の対応表」のタブに、「いまの名寄せ」の一覧を足す(research R6)。0件のときは「名寄せする担当者がいません」。
+- [x] T015 [US2] 設定の画面の「担当者の対応表」のタブに、「いまの名寄せ」の一覧を足す(research R6)。0件のときは「名寄せする担当者がいません」。
   対応表を保存したら、描き直す。jsdom のテストを先に書く。T001 の `match-by-similar-name` の E2E で、自動でまとめた組の印を確かめる
 
 **Checkpoint**: 製品の記述のすべてのシナリオの id に、Web の E2E がある。担当者の名寄せを Web の画面で確かめられる。
