@@ -162,3 +162,65 @@ describe("設定の画面への経路", () => {
     expect(navCalls).toBe(1);
   });
 });
+
+describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92)", () => {
+  const notice = "保存した内容の形が変わりました。全部取り直してください";
+
+  it("控えを作り直した起動では、課題の画面の上の帯の上に知らせを出す", async () => {
+    const api: BoardApi = {
+      ...navApi(() => Promise.resolve({ ...emptyNav, cacheRebuilt: true })),
+      state: () =>
+        Promise.resolve({
+          kind: "ok",
+          state: {
+            projectName: "案件A",
+            scope: { kind: "project" },
+            tasks: [],
+            sources: [],
+            links: [],
+            refresh: {
+              running: false,
+              done: 0,
+              total: 0,
+              generation: 0,
+              finishedAt: null,
+              failed: [],
+            },
+          },
+        }),
+    };
+    const root = await mount("/", api, { search: "?project=%E6%A1%88%E4%BB%B6A" });
+    const shown = root.querySelector("main .cache-rebuilt");
+    expect(shown?.textContent).toBe(notice);
+    expect(shown?.getAttribute("role")).toBe("status");
+    // 上の帯(課題の画面)より前に出す
+    const bar = root.querySelector("main .board-bar");
+    expect(bar).not.toBeNull();
+    expect(shown !== null && bar !== null && (shown.compareDocumentPosition(bar) & 4) === 4).toBe(
+      true,
+    );
+  });
+
+  it("作り直していない起動と、設定の画面では出さない", async () => {
+    const plain = await mount(
+      "/",
+      navApi(() => Promise.resolve(emptyNav)),
+    );
+    expect(plain.textContent).not.toContain(notice);
+    render(null, plain);
+    plain.remove();
+
+    const settings = await mount(
+      "/settings",
+      navApi(() => Promise.resolve({ ...emptyNav, cacheRebuilt: true })),
+      {
+        settingsApi: {
+          load: () => Promise.resolve({ revision: 0, projects: [], credentials: [], members: [] }),
+          save: () => Promise.resolve({ kind: "failed" as const }),
+          presence: () => Promise.resolve(null),
+        },
+      },
+    );
+    expect(settings.textContent).not.toContain(notice);
+  });
+});

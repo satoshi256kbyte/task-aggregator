@@ -536,3 +536,8 @@ button.task-link:hover {
 .empty {
   color: var(--muted);
 }
+.cache-rebuilt {
+  color: var(--warning);
+  border: 1px solid var(--warning);
+  padding: 4px 8px;
+}
