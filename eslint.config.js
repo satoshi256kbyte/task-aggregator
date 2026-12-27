@@ -41,5 +41,36 @@ module.exports = tseslint.config(
     },
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
+  {
+    // MCP は読むだけ。控えと設定は、サーバーが渡す読む口(McpReader)から受け取る(docs/MCP.md「構成」)。
+    // db の書く関数と adapters に届く道をなくすため、src/core/、src/config/、SDK、zod のほかは import させない
+    files: ["src/mcp/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // 相対の import だけを見る。SDK の "@modelcontextprotocol/sdk/server/..." は止めない
+              group: [
+                "../adapters",
+                "../adapters/*",
+                "../db",
+                "../db/*",
+                "../server",
+                "../server/*",
+                "../extension/*",
+                "../web/*",
+                "../webview/*",
+                "../storage/*",
+              ],
+              message:
+                "src/mcp/ は読むだけ。src/core/、src/config/、SDK、zod だけを使い、控えと設定は McpReader から受け取る",
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 );

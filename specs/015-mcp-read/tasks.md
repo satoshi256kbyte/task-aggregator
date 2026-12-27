@@ -19,13 +19,14 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 `@modelcontextprotocol/sdk` 1.32.3 と `zod` 4.6.7 を足す(docs/技術スタック.md のバージョン)。`pnpm install --frozen-lockfile`、
-  `pnpm run typecheck`、`pnpm run test` が通ること。SCA(`pnpm run sca`)の結果も確かめる
-- [ ] T002 `eslint.config.js` に、`src/mcp/**` から `adapters`、`db`、`server`、`extension`、`web`、`webview`、
+- [x] T001 `@modelcontextprotocol/sdk` 1.32.3 と `zod` 4.6.7 を足す(docs/技術スタック.md のバージョン)。`pnpm install --frozen-lockfile`、
+  `pnpm run typecheck`、`pnpm run test` が通ること。`pnpm audit --prod` で既知の脆弱性がないことを確かめる
+  (CI の sca は OSV-Scanner)
+- [x] T002 `eslint.config.js` に、`src/mcp/**` から `adapters`、`db`、`server`、`extension`、`web`、`webview`、
   `storage` を import できない
   `no-restricted-imports` を足す。わざと禁じた import を書いた一時のファイルで、lint が落ちることを確かめてから消す(research R2)
 
-- [ ] T016 `vitest.config.ts` の網羅率の対象に `src/mcp/**` を足し、しきい値を行 85%、分岐 80% にする(docs/品質.md の表)
+- [x] T016 `vitest.config.ts` の網羅率の対象に `src/mcp/**` を足し、しきい値を行 85%、分岐 80% にする(docs/品質.md の表)
 
 **Checkpoint**: SDK が使え、`src/mcp/` の境界が静的な検査で止まり、網羅率の対象に入る。
 
