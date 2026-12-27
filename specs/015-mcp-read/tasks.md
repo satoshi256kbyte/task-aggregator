@@ -73,10 +73,10 @@
 
 ## Phase 5: Polish と確かめ
 
-- [ ] T013 [P] README の使い方に、MCP のクライアントへの登録のしかた(`/mcp`、Streamable HTTP、stdio だけのクライアントは橋を使う)を足す。
+- [x] T013 [P] README の使い方に、MCP のクライアントへの登録のしかた(`/mcp`、Streamable HTTP、stdio だけのクライアントは橋を使う)を足す。
   docs への説明はリンクで指す
-- [ ] T014 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
-- [ ] T015 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
+- [x] T014 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
+- [x] T015 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 
 ---
 
@@ -118,3 +118,15 @@
 
 Critical と High の指摘はない。spec の FR-001〜FR-009、SC-001〜SC-003 は、すべて上の表のタスクで受ける。
 plan の Design Feedback の2行には、設計の PR(#98、#99)がある。
+
+## Analyze(実装のあと、2026-12-27)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Low | research R4 は `outputSchema` を持つとしていたが、タスクの形を二重に持たないよう、持たないことにした | research.md を直した |
+| Low | contracts の失敗の語に、`service` と `source` を一緒に渡したときの `invalid-input` がなかった | contracts/mcp-tools.md に足した |
+| Low | docs/全体構成.md の図は `mcp` から `db` へ矢印を引いているが、実装は `server` が渡す読む口を通して読む。docs の「使えるのは `db` の読む関数、`core`、`config` だけ」の中に収まる | 変えない |
+| Low | SC-001 の「設定と控えは1バイトも変わらない」は、E2E では設定の応答と課題の一覧と `generation` が同じことで確かめている | 変えない |
+
+Critical、High、Medium の指摘はない。FR-001〜FR-009 と SC-001〜SC-003 は、上の表のタスクで受けた。
+品質ゲート: format:check、lint、check:read-only、typecheck、test:coverage(1483件)、build、build:web、build:server、test:e2e:web(61本)が通った。
