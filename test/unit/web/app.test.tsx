@@ -177,6 +177,7 @@ describe("設定の画面への経路", () => {
       load: () => Promise.resolve(empty),
       save: () => Promise.resolve({ kind: "failed" as const }),
       presence: () => Promise.resolve(null),
+      assignees: () => Promise.resolve({ people: [] }),
     };
     const root = await mount(
       "/settings",
@@ -249,6 +250,7 @@ describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92
           load: () => Promise.resolve({ revision: 0, projects: [], credentials: [], members: [] }),
           save: () => Promise.resolve({ kind: "failed" as const }),
           presence: () => Promise.resolve(null),
+          assignees: () => Promise.resolve({ people: [] }),
         },
       },
     );

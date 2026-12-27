@@ -2,14 +2,7 @@
 // 通知の文は、案件名と項目の場所(キーの名前)だけで作る。設定の値は入れない(FR-014、SC-010)。
 import * as os from "node:os";
 import * as path from "node:path";
-import { normalizeKey } from "../core/assignee";
-import type { Member } from "../core/assignee";
 import type { Service } from "../core/types";
-
-/** `vscode.WorkspaceConfiguration` のうち使う部分。VS Code に依存せずテストできるようにする。 */
-export interface ConfigReader {
-  inspect(section: string): { globalValue?: unknown; workspaceValue?: unknown } | undefined;
-}
 
 export interface CredentialRule {
   /** 正規化済み。`/` で終わる */
@@ -46,12 +39,6 @@ export interface CsvLocation {
   workspaceFolder?: string;
 }
 
-/** readSettings に渡す、場所の決めに要る値 */
-export interface PathEnv {
-  home: string;
-  workspaceFolder?: string;
-}
-
 export interface Project {
   name: string;
   /** 案件ごとのトークンを選ぶキー(英大文字、数字、`_` の1〜32文字) */
@@ -61,12 +48,7 @@ export interface Project {
 
 export interface LoadedSettings {
   projects: Project[];
-  /** ユーザーの設定とワークスペースの設定を足し合わせた行 */
   credentials: CredentialRule[];
-  /** ユーザーの設定だけの行。新しい送り先かどうかの判定に使う */
-  userCredentials: CredentialRule[];
-  /** ユーザーの設定の projects にある取得元のホスト(ポートを含む) */
-  userHosts: ReadonlySet<string>;
   /** 通知する文。案件名とキーの名前だけで作る */
   issues: string[];
 }
@@ -83,113 +65,13 @@ export function defaultServiceForHostname(hostname: string): Service | null {
   return null;
 }
 
-type Inspected = { globalValue?: unknown; workspaceValue?: unknown } | undefined;
-
-/** 信頼していてワークスペースの値があればそれだけ、なければユーザーの値(FR-006、FR-010) */
-function pick(inspected: Inspected, trusted: boolean): unknown {
-  return trusted && inspected?.workspaceValue !== undefined
-    ? inspected.workspaceValue
-    : inspected?.globalValue;
-}
-
-/** 同じ urlPrefix は、ワークスペースの行が勝つ(FR-008) */
+/** 同じ urlPrefix は、後の行(workspace)が勝つ(FR-008) */
 export function mergeCredentials(
   user: readonly CredentialRule[],
   workspace: readonly CredentialRule[],
 ): CredentialRule[] {
   const overridden = new Set(workspace.map((rule) => rule.urlPrefix));
   return [...user.filter((rule) => !overridden.has(rule.urlPrefix)), ...workspace];
-}
-
-/**
- * 設定を読む。`trusted` が偽なら、ワークスペースの値は使わない。
- * projects は、ワークスペースの値があればそれだけ、なければユーザーの値。credentials は足し合わせる。
- */
-export function readSettings(
-  config: ConfigReader,
-  trusted: boolean,
-  env: PathEnv = { home: os.homedir() },
-): LoadedSettings {
-  const userCredentials = parseCredentials(config.inspect("credentials")?.globalValue);
-  const workspaceCredentials = trusted
-    ? parseCredentials(config.inspect("credentials")?.workspaceValue)
-    : emptyCredentials();
-  const merged: CredentialsResult = {
-    rules: mergeCredentials(userCredentials.rules, workspaceCredentials.rules),
-    duplicates: new Set([
-      ...[...userCredentials.duplicates].filter(
-        (urlPrefix) => !workspaceCredentials.rules.some((rule) => rule.urlPrefix === urlPrefix),
-      ),
-      ...workspaceCredentials.duplicates,
-    ]),
-    issues: [...userCredentials.issues, ...workspaceCredentials.issues],
-  };
-
-  const projectsInspected = config.inspect("projects");
-  const fromWorkspace = trusted && projectsInspected?.workspaceValue !== undefined;
-  const loaded = parseWith(pick(projectsInspected, trusted), merged, {
-    ...env,
-    origin: fromWorkspace ? "workspace" : "user",
-  });
-  const userOnly = parseWith(projectsInspected?.globalValue, userCredentials, {
-    ...env,
-    origin: "user",
-  });
-  return {
-    ...loaded,
-    userCredentials: usableRules(userCredentials),
-    userHosts: new Set(userOnly.projects.flatMap((p) => p.sources.map((source) => source.host))),
-  };
-}
-
-export interface LoadedMembers {
-  members: Member[];
-  /** 通知する場所の文字列。`members[2].name` の形で、設定の値は入れない */
-  issues: string[];
-}
-
-/**
- * 対応表は、projects と同じ読み分けで読む(FR-006、FR-010)。
- * 使えない行は捨て、通知は場所だけにする(FR-010)。
- */
-export function readMembers(config: ConfigReader, trusted: boolean): LoadedMembers {
-  const raw = pick(config.inspect("members"), trusted);
-  if (raw === undefined) return { members: [], issues: [] };
-  if (!Array.isArray(raw)) return { members: [], issues: ["members"] };
-
-  const members: Member[] = [];
-  const issues: string[] = [];
-  const names = new Set<string>();
-  (raw as unknown[]).forEach((row, index) => {
-    const where = `members[${String(index)}]`;
-    if (!isRecord(row)) {
-      issues.push(where);
-      return;
-    }
-    const { name, accounts } = row;
-    if (typeof name !== "string" || name.length < 1 || Array.from(name).length > 100) {
-      issues.push(`${where}.name`);
-      return;
-    }
-    if (names.has(name)) {
-      issues.push(`${where}.name`);
-      return;
-    }
-    if (!Array.isArray(accounts) || accounts.length === 0) {
-      issues.push(`${where}.accounts`);
-      return;
-    }
-    const bad = (accounts as unknown[]).findIndex(
-      (account) => typeof account !== "string" || normalizeKey(account) === "",
-    );
-    if (bad >= 0) {
-      issues.push(`${where}.accounts[${String(bad)}]`);
-      return;
-    }
-    names.add(name);
-    members.push({ name, accounts: accounts as string[] });
-  });
-  return { members, issues };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -47,7 +47,11 @@ const TODAY = "2026-12-06";
 async function mount(
   tasks: BoardTask[],
   links: Link[] = [],
-  { showLine = true, range = RANGE }: { showLine?: boolean; range?: typeof RANGE } = {},
+  {
+    showLine = true,
+    range = RANGE,
+    today = TODAY,
+  }: { showLine?: boolean; range?: typeof RANGE; today?: string } = {},
 ) {
   host = document.createElement("div");
   document.body.append(host);
@@ -57,7 +61,7 @@ async function mount(
         tasks={tasks}
         links={links}
         range={range}
-        today={TODAY}
+        today={today}
         showLine={showLine}
         onShowLineChange={() => undefined}
       />,
@@ -223,6 +227,41 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     const root = await mount([task("1", { title: "<b>太字</b>" })]);
     expect(root.querySelector(".gantt-name b")).toBeNull();
     expect(root.querySelector(".gantt-name")?.textContent).toBe("<b>太字</b>");
+  });
+  it("年月と日の2段の見出しを棒の範囲と同じ列で出す", async () => {
+    const root = await mount([task("1", { start: "2026-12-30", due: "2027-01-02" })], [], {
+      range: { start: "2026-12-30", end: "2027-01-02" },
+      today: "2026-12-31",
+    });
+    expect(
+      [...root.querySelectorAll(".gantt-calendar-month")].map((cell) => cell.textContent),
+    ).toEqual(["2026年12月", "2027年1月"]);
+    expect(
+      [...root.querySelectorAll(".gantt-calendar-days [role='columnheader']")].map(
+        (cell) => cell.textContent,
+      ),
+    ).toEqual(["30", "31●", "1", "2"]);
+    expect(root.querySelectorAll(".gantt-track .gantt-calendar-day")).toHaveLength(4);
+  });
+
+  it("土日と祝日を見出し・本体の属性と分類で示し、今日に印を付ける", async () => {
+    const root = await mount([task("1", { due: "2026-01-04" })], [], {
+      range: { start: "2026-01-01", end: "2026-01-04" },
+      today: "2026-01-01",
+    });
+    const headers = [
+      ...root.querySelectorAll<HTMLElement>(".gantt-calendar-days [role='columnheader']"),
+    ];
+    expect(headers[0]?.className).toContain("gantt-calendar-holiday");
+    expect(headers[0]?.className).toContain("gantt-calendar-today");
+    expect(headers[0]?.getAttribute("title")).toContain("元日");
+    expect(headers[0]?.getAttribute("aria-label")).toContain("今日");
+    expect(headers[2]?.className).toContain("gantt-calendar-weekend");
+    expect(headers[3]?.className).toContain("gantt-calendar-weekend");
+    const body = [...root.querySelectorAll<HTMLElement>(".gantt-track .gantt-calendar-day")];
+    expect(body[0]?.className).toContain("gantt-calendar-holiday");
+    expect(body[2]?.className).toContain("gantt-calendar-weekend");
+    expect(root.querySelector(".gantt-today")).not.toBeNull();
   });
 });
 

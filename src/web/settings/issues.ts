@@ -1,6 +1,5 @@
 // 保存を断られたとき(422)の理由を、項目の横に出すための部品。
 // 理由の文は、間違いの種類(既存の IssueKind)ごとの固定の文から選ぶ。入力した値は入れない。
-// 拡張機能の画面の文(src/webview/settings-render.ts)とは、CSV の場所の決まりが違う(コンテナでは絶対パスだけ)ので、別に持つ。
 import type { ValidationIssue } from "../../core/messages";
 import type { IssueKind } from "../../core/settings-messages";
 

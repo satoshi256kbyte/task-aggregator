@@ -48,9 +48,11 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
     },
     { key: "DEMO-5", title: "期限だけの課題", due: daysFromToday(20) },
   ]);
-  await putProjects(request, [
-    { name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] },
-  ]);
+  await putProjects(
+    request,
+    [{ name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] }],
+    [{ name: "山田 太郎", accounts: ["山田 太郎", "t-yamada"] }],
+  );
   await openBoard(page, project);
   await page.getByRole("button", { name: "全部の案件を取り直す", exact: true }).click();
   await shoot(page, "refetch-dialog");
@@ -68,4 +70,7 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await page.goto("/settings");
   await page.getByRole("button", { name: "保存", exact: true }).waitFor();
   await shoot(page, "settings");
+  await page.getByRole("tab", { name: "担当者の対応表" }).click();
+  await page.getByRole("heading", { name: "担当者の対応表" }).waitFor();
+  await shoot(page, "settings-members");
 });

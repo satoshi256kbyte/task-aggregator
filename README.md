@@ -1,36 +1,35 @@
 # Task Aggregator
 
 Backlog、GitHub、GitLab の課題と、GitHub のプルリクエスト、GitLab のマージリクエストを、案件ごとにまとめて見る
-VS Code の拡張機能です。ガントチャートと一覧で表示します。見るだけで、作成や更新はしません。
-プルリクエストとマージリクエストには期限がないので、ガントには棒を出さず、つながった課題の下に枝として出します。一覧には、つながりにかかわらず全部が出ます。
+Web アプリです。1つの Docker コンテナで動き、ブラウザで、ガントチャート、一覧、バーンダウンチャートで見ます。
+見るだけで、作成や更新はしません。AI のクライアントからも、MCP で読めます。
 
 開発する人向けの説明は、[CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
-## セットアップ
+## 起動
 
-1. VS Code を用意します。
-2. `.vsix` ファイルを手に入れます。GitHub の [Releases](https://github.com/satoshi256kbyte/task-multi-tracker/releases) にある、
-   最新の版の `task-multi-tracker-<版>.vsix` です。
+イメージを作り、コンテナを起動します。トークンは環境変数で渡します(下の「トークン」)。
 
-   GitHub CLI(`gh`)で取る場合は、次のとおりです。
+```bash
+docker build -t task-aggregator .
+docker run -d --name task-aggregator \
+  -p 127.0.0.1:8080:8080 \
+  -v task-data:/data \
+  -e GITHUB_TOKEN -e BACKLOG_API_KEY -e GITLAB_TOKEN \
+  task-aggregator
+```
 
-   ```bash
-   gh release download -R satoshi256kbyte/task-multi-tracker --pattern 'task-multi-tracker-*.vsix'
-   ```
+ブラウザで `http://127.0.0.1:8080/` を開きます。
 
-   画面から取る場合は、Releases の最新の版を開き、Assets にある `.vsix` をダウンロードします。
-3. `.vsix` ファイルを入れます。`<版>` は、取ったファイル名の版に読み替えます。
+- 設定と、取った課題の控えは、名前付きボリューム(`task-data`)に残ります。コンテナを作り直しても消えません。
+- `-p 127.0.0.1:8080:8080` のように、ホストの `127.0.0.1` だけに公開します。画面にログインはないためです。
+- Backlog の CSV を読むときは、ホストのフォルダーを読み取り専用で渡します(下の「Backlog の CSV から読む」)。
 
-   ```bash
-   code --install-extension task-multi-tracker-<版>.vsix
-   ```
+起動と保存の決まりは、[docs/コンテナ.md](docs/コンテナ.md) にあります。
 
-   画面から入れる場合は、拡張機能の「…」メニューから「VSIX からのインストール」を選びます。
-4. 次の「環境変数の設定」を終えてから、VS Code を起動し直します。
+## トークン
 
-## 環境変数の設定
-
-トークンだけを環境変数に入れます。トークンは、読み取りだけの権限で作ります。
+トークンだけを環境変数で渡します。トークンは、読み取りだけの権限で作ります。値は、DB にもイメージにも入りません。
 
 | 環境変数 | 中身 | 作り方 |
 | --- | --- | --- |
@@ -39,7 +38,8 @@ VS Code の拡張機能です。ガントチャートと一覧で表示します
 | `GITLAB_TOKEN` | gitlab.com のトークン | Preferences の Access Tokens で作る。権限は `read_api` |
 
 Backlog のスペースが2つ以上ある場合や、GitHub Enterprise Server、自分でホストする GitLab を使う場合は、
-好きな名前の環境変数を足し、下の「トークンの割り当て」で取得元と結び付けます。
+好きな名前の環境変数を足し、設定の画面の「トークンの割り当て」で取得元と結び付けます。
+新しい名前を足したら、その環境変数を渡して、コンテナを起動し直します。
 
 ### GitHub のトークン
 
@@ -49,58 +49,17 @@ Backlog のスペースが2つ以上ある場合や、GitHub Enterprise Server�
 | 組織の GitHub Projects を見る | fine-grained token | 上に加えて、Organization permissions の Projects の Read-only |
 | 個人の GitHub Projects を見る | classic token | `repo` と `read:project` |
 
-### Linux と macOS
+## 設定
 
-シェルの設定ファイル(`~/.bashrc` や `~/.zshrc`)に書きます。
+画面の左の「設定」を開きます。設定を変えられるのは、この画面だけです。
 
-```bash
-export BACKLOG_API_KEY="<APIキー>"
-export GITHUB_TOKEN="<トークン>"
-export GITLAB_TOKEN="<トークン>"
-```
-
-VS Code は、ターミナルから `code .` で起動します。アイコンから開くと、環境変数が届かないことがあります。
-
-### Windows
-
-PowerShell で、ユーザーの環境変数に入れます。
-
-```powershell
-setx BACKLOG_API_KEY "<APIキー>"
-setx GITHUB_TOKEN "<トークン>"
-setx GITLAB_TOKEN "<トークン>"
-```
-
-設定したあと、VS Code を起動し直します。
-
-## 案件の設定
-
-ユーザーの `settings.json`、フォルダーの `.vscode/settings.json`、`.code-workspace` のどれにも書けます。
-
-- `projects` と `members` は、ワークスペース(`.vscode/settings.json` か `.code-workspace`)に書いてあれば、それだけを使います。なければユーザーの設定を使います。
-- `credentials` は足し合わせます。同じ `urlPrefix` はワークスペースの行を使います。
-- 複数のフォルダーを開いているときは、`.code-workspace` の値だけを使います。
-- 制限モード(信頼していないフォルダー)では、ワークスペースの設定を使わず、ユーザーの設定だけを使います。「このフォルダーを信頼する」を押すと切り替わります。
+| タブ | 中身 |
+| --- | --- |
+| 案件 | 案件の名前と、取得元の URL。案件ごとのトークンを選ぶキー(`key`)も書ける |
+| トークンの割り当て | 取得元の URL の頭の部分(`urlPrefix`)と、トークンを入れた環境変数の名前(`tokenEnv`) |
+| 担当者の対応表 | サービスごとに表記が違う同じ人を、1つの名前にまとめる表。下に、いまの名寄せの一覧が出る |
 
 取得元は、ブラウザで開いたときのページの URL をそのまま貼ります。
-
-```json
-{
-  "taskMultiTracker.projects": [
-    {
-      "name": "案件A",
-      "sources": [
-        "https://example.backlog.com/projects/PROJ_A",
-        "https://example.backlog.com/projects/PROJ_A2",
-        "https://github.com/org/front",
-        "https://github.com/org/api",
-        { "url": "https://github.com/orgs/org/projects/3", "dueField": "期限" },
-        "https://gitlab.com/group/sub/project"
-      ]
-    }
-  ]
-}
-```
 
 | 貼る URL | 見られる課題 |
 | --- | --- |
@@ -109,109 +68,59 @@ setx GITLAB_TOKEN "<トークン>"
 | GitHub Projects のページ | その Projects の課題とプルリクエスト。課題は開始日と期限も |
 | GitLab のプロジェクトのページ | そのプロジェクトの課題とマージリクエスト |
 
-GitHub Projects の日付は、`Start date` と `Target date` という名前の項目から取ります。
-名前が違う場合は、上の例のように `url` と一緒に `startField` と `dueField` を書きます。
+GitHub Projects の日付は、`Start date` と `Target date` という名前の項目から取ります。名前が違う場合は、取得元の行で項目名を書きます。
+
+どのトークンを使うかの決まりは、次のとおりです。
+
+- トークンの割り当てのどれにも当てはまらない取得元は、ホストで決まる環境変数を使います
+  (`*.backlog.com` と `*.backlog.jp` は `BACKLOG_API_KEY`、`github.com` は `GITHUB_TOKEN`、`gitlab.com` は `GITLAB_TOKEN`)。
+- 複数の割り当てが当てはまるときは、`urlPrefix` が一番長いものを使います。
+- 案件にキー(大文字、数字、`_` で32文字まで)を書くと、環境変数の名前の後ろに `_<キー>` を付けた名前を先に探します。
+  例: キーが `ACME` の案件は、`GITHUB_TOKEN_ACME`、なければ `GITHUB_TOKEN`。
+
+設定の形と検査の決まりは、[docs/データ構造.md](docs/データ構造.md) にあります。
 
 ### Backlog の CSV から読む
 
-Backlog の取得元には、API の代わりに、課題の一覧を書き出した CSV を読ませられます。
-`url` と一緒に `csv` を書きます。
+Backlog の取得元には、API の代わりに、課題の一覧を書き出した CSV を読ませられます。API キーは要らず、Backlog へ通信しません。
 
-```json
-{ "url": "https://example.backlog.com/projects/PROJ_A", "csv": "~/backlog/proj_a.csv" }
-```
+1. CSV を置いたホストのフォルダーを、コンテナに読み取り専用で渡します。
 
-- API キーは要りません。トークンも `credentials` も環境変数も使わず、Backlog へ通信しません。
-- 更新も全部取り直すも、押すたびにファイルを読み直し、中身で課題を丸ごと置き換えます。
-  CSV にない課題は外れます。
-- 文字は UTF-8 (先頭の BOM は、あってもなくても可)で読みます。読めなければ Shift_JIS で読みます。
-  Backlog が書き出したファイルは、そのまま置けます。
-- `csv` を書けるのは、Backlog のプロジェクトの URL だけです。ほかのサービスの URL に書くと、設定の間違いとして通知し、その案件は出ません。
-- 最後に取った時刻は、ファイルの更新時刻になります。ファイルをコピーすると、時刻がずれることがあります。
-- 呼び出しの数の行には「CSV を読みました(n 件)」と出ます。プルリクエストとマージリクエストの状態は取りません。
+   ```bash
+   docker run ... -v /path/to/csv:/csv:ro ... task-aggregator
+   ```
 
-ファイルの場所の決めは、次のとおりです。
+2. 設定の画面の取得元に、コンテナの中の絶対パス(例: `/csv/proj_a.csv`)を書きます。末尾は `.csv` にします。
 
-- 絶対パスか、`~/` で始まるパス(ホームのフォルダーから)を書きます。末尾は `.csv` にします(`.CSV` も可)。
-- ワークスペースの設定では、ワークスペースのフォルダーからの相対パスも書けます。フォルダーの外に出る書き方(`../` など)は使えません。
-- ユーザーの設定の相対パスは使えません。
-- 制限モード(信頼していないフォルダー)では、ワークスペースの設定の `csv` は使わず、ファイルも読みません。
-- 通常のファイルだけを読みます。フォルダー、名前付きパイプ、デバイス、シンボリックリンクは読みません。
-  10 MB を超えるファイルと、データ行が 10,000 件を超えるファイルも読みません。
+- 更新も全部の案件の取り直しも、押すたびにファイルを読み直し、中身で課題を丸ごと置き換えます。CSV にない課題は外れます。
+  Backlog の新しい内容にするには、先に Backlog から CSV を書き出して置き直します。
+- 文字は UTF-8 で読み、読めなければ Shift_JIS で読みます。Backlog が書き出したファイルは、そのまま置けます。
+- 読めないときは、その取得元だけが前回のまま残ります。画面には、取得元の名前と、何が違うかだけが出ます。
 
-読めないときは、その取得元だけが前回のまま残り、ほかの取得元はいつもどおり更新されます。
-通知には取得元の名前と、何が違うか(ファイルが読めない、列が足りない、など)だけが出ます。
-ファイルの場所と中身は出ません。
+CSV の読み方の決まりは、[docs/外部API.md](docs/外部API.md#backlog-の-csv) にあります。
 
-- ファイルがない、読めない、通常のファイルでない、大きすぎる、1行目に必要な列が足りない場合は、前回のまま残ります。
-- 次の行は飛ばして残りを読み、飛ばした行の数だけを通知します。
-  キーの形が違う行(別のプロジェクトのキーを含む)、件名が空の行、状態 ID や更新日が正しい形でない行などです。
-- 同じキーの行が2つあるときは、更新日が新しい方を使います。
-- データ行が0件のときは、その取得元の課題を0件にします。データ行はあるのに1行も使えないときは、前回のまま残ります。
+## 使い方
 
-### トークンの割り当て
+1. 画面の左の案件の一覧で、案件の名前を押すと、全部の取得元を混ぜた課題の画面が開きます。
+   サービス名や取得元の名前を押すと、それだけの画面になります。
+2. 「更新」を押すと、見せている範囲の取得元から、前回以降に変わった課題を取ります。画面を開いただけでは取りません。
+3. 消えた課題や移った課題を反映したいときは、「全部の案件を取り直す」を押します。
+4. 画面の上で、次のことができます。
 
-取引先ごとに Backlog のスペース、GitHub の組織、GitLab のホストが違う場合は、それぞれのトークンを
-`taskMultiTracker.credentials` で割り当てます。`urlPrefix` は、取得元の URL の頭の部分です。
+   | 操作 | 中身 |
+   | --- | --- |
+   | ガント、一覧、バーンダウン | 見せ方を切り替える |
+   | 検索ボックス | 担当者、マイルストーン、タグで絞る |
+   | サービスの印 | 見せるサービスを選ぶ |
+   | 日付の範囲 | ガントと一覧の範囲を、今日、前へ、次へで動かす |
+   | 札で絞る、並び | 一覧で、プルリクエストとマージリクエストを状態の札で絞り、並べる |
+   | リンクのコピー | 一覧で、課題のリンクを `[題名](URL)` の形でコピーする |
 
-```json
-{
-  "taskMultiTracker.credentials": [
-    { "urlPrefix": "https://other.backlog.jp/", "tokenEnv": "BACKLOG_API_KEY_OTHER" },
-    { "urlPrefix": "https://github.com/client-a/", "tokenEnv": "GITHUB_TOKEN_CLIENT_A" },
-    { "urlPrefix": "https://github.example.co.jp/", "service": "github", "tokenEnv": "GITHUB_TOKEN_EXAMPLE" },
-    { "urlPrefix": "https://gitlab.example.co.jp/", "service": "gitlab", "tokenEnv": "GITLAB_TOKEN_EXAMPLE" }
-  ]
-}
-```
-
-| 項目 | 中身 |
-| --- | --- |
-| `urlPrefix` | 取得元の URL の頭の部分。`/` で終わる。複数が当てはまるときは、一番長いものを使う |
-| `service` | `backlog`、`github`、`gitlab` のどれか。下の表にないホストでは必ず書く |
-| `tokenEnv` | トークンを入れた環境変数の名前 |
-
-どれにも当てはまらない取得元は、次の環境変数を使います。
-
-| ホスト | 使う環境変数 |
-| --- | --- |
-| `*.backlog.com`、`*.backlog.jp` | `BACKLOG_API_KEY` |
-| `github.com` | `GITHUB_TOKEN` |
-| `gitlab.com` | `GITLAB_TOKEN` |
-
-### 案件ごとのトークン
-
-案件に `key`(大文字、数字、`_` で32文字まで)を書くと、環境変数の名前の後ろに `_<key>` を付けた名前を先に探します。
-なければ元の名前を使います。例: `key` が `ACME` の案件は、`GITHUB_TOKEN_ACME`、なければ `GITHUB_TOKEN`。
-`credentials` の `tokenEnv` も同じです(`BACKLOG_API_KEY_OTHER_ACME`)。`key` がない案件は元の名前だけを使います。
-
-```json
-{ "name": "案件A", "key": "ACME", "sources": ["https://github.com/org/front"] }
-```
-
-### 新しい送り先の確かめ
-
-ワークスペースの設定だけで決まった、新しい「ホストと環境変数」の組へトークンを送る前に、ダイアログで確かめます。
-「送る」を選ぶと、次からは聞きません。「送らない」か閉じると、その取得元は取りません。ユーザーの設定と、
-上の表のホスト(`github.com`、`gitlab.com`、`*.backlog.com`、`*.backlog.jp`)は聞きません。
-
-## 操作
-
-1. 左のバーにあるアイコンを押すと、案件の一覧が出ます。
-2. 案件の名前を押すと、全部の取得元を混ぜた画面が開きます。サービス名を押すとそのサービスだけ、
-   リポジトリやプロジェクトの名前を押すとそれだけの画面になります。
-3. 画面の上で、次のことができます。
-   - サービスのチェックで、表示するサービスを選ぶ
-   - 「ガント」と「一覧」を切り替える
-   - タスクの名前を押して、元のページをブラウザで開く
-4. 「更新」を押すと、前回以降に変わった課題だけを取ります。画面を開いただけでは、取りません。
-5. 削除や移動した課題を反映したいときは、コマンドパレットで「Task Multi Tracker: 全部取り直す」を実行します。
-
-取った課題は、パソコンの中に保存します。トークンは保存しません。
+取った課題は、コンテナのボリュームに保存します。トークンは保存しません。
 
 ## AI から読む(MCP)
 
-コンテナの Web アプリ(起動のしかたは [docs/コンテナ.md](docs/コンテナ.md))は、AI のクライアントが課題を読むための MCP の入口を出します。
+Web アプリは、AI のクライアントが課題を読むための MCP の入口を出します。
 読むだけで、設定を変えたり、課題を取りに行ったりはしません。設定を変えるのは、Web 画面だけです。
 
 1. Web 画面で、案件の課題を更新します。MCP は、前回取った内容を返します。
@@ -221,3 +130,17 @@ Backlog の取得元には、API の代わりに、課題の一覧を書き出�
 
 使えるツール(案件の一覧、課題の一覧、1件の課題、取得元の状態)は、[docs/MCP.md](docs/MCP.md) にあります。
 課題の一覧は、担当者、マイルストーン、タグで絞れます。
+
+## VS Code の拡張機能から移る
+
+以前の VS Code の拡張機能(Task Multi Tracker)は、なくなりました。移す道具はないので、次のとおりに移ります。
+
+1. 拡張機能を消します。
+
+   ```bash
+   code --uninstall-extension task-multi-tracker.task-multi-tracker
+   ```
+
+2. 上の「起動」のとおり、コンテナを起動します。拡張機能の `settings.json` に書いた案件、トークンの割り当て、担当者の対応表を、
+   設定の画面で入れ直します。トークンの環境変数は、コンテナに `-e` で渡します。
+3. 課題の画面で「全部の案件を取り直す」を押します。拡張機能が保存していた課題の控えは、使いません。

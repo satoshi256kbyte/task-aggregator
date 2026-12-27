@@ -1,6 +1,7 @@
 // 画面の枠。左に案件の一覧(ナビゲーション)、右に領域。文字は Preact が文字として入れる(HTML として解釈しない)。
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
+import { CACHE_SHAPE_CHANGED } from "../core/messages";
 import type { NavResponse, RefreshStatus } from "../core/messages";
 import type { BoardApi } from "./board/api";
 import { httpBoardApi, queryFromSearch, queryString } from "./board/api";
@@ -170,7 +171,7 @@ export function App({
         {/* 控えを作り直した起動では、課題の画面の上の帯の上に知らせる(docs/画面構成.md) */}
         {path === "/" && loaded.state === "ready" && loaded.nav.cacheRebuilt && (
           <p class="cache-rebuilt" role="status">
-            保存した内容の形が変わりました。全部取り直してください
+            {CACHE_SHAPE_CHANGED}
           </p>
         )}
         {path === "/settings" ? (

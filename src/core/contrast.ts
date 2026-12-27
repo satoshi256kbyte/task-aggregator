@@ -1,5 +1,5 @@
 // 札とアイコンの色のコントラスト比(WCAG 2.x の相対輝度。research R-05)。
-// 色はここが正本で、webview/index.html の CSS は同じ値を使う。テストが 4.5:1 と 3:1 を確かめる。
+// 色はここが正本で、src/web/styles.css は同じ値を使う。テストが 4.5:1 と 3:1 を確かめる。
 
 export interface TagColors {
   fill: string;

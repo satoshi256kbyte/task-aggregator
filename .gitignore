@@ -3,11 +3,9 @@ dist/
 coverage/
 reports/
 .stryker-tmp/
-*.vsix
-.vscode-test/
-test-resources/
-out/
 test-results/
 # PR に貼るスクリーンショット。リポジトリには入れない
 /screenshots/
 playwright-report/
+# 手元でサーバーを動かすときの DB(CONTRIBUTING.md「動かして試す」)
+.data/

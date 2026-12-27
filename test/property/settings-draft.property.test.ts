@@ -1,8 +1,9 @@
 import { fc, test } from "@fast-check/vitest";
 import { describe, expect } from "vitest";
-import { readMembers, readSettings } from "../../src/config/settings";
-import type { ConfigReader } from "../../src/config/settings";
+import { parseSettings } from "../../src/config/settings";
+import { usableSettings } from "../../src/config/settings-api";
 import { draftFromSettings, draftToSettings, validateDraft } from "../../src/config/settings-draft";
+import type { SettingsDocument } from "../../src/core/messages";
 import type { SettingsDraft } from "../../src/core/settings-messages";
 
 const urls = [
@@ -50,21 +51,25 @@ const draft = fc.record({
   members: fc.array(memberRow, { maxLength: 4 }),
 });
 
-function reader(values: Record<string, unknown>): ConfigReader {
-  return { inspect: (section) => ({ globalValue: values[section] }) };
-}
-
+/** Web のサーバーと同じ読み方(DB の設定を usableSettings で検査し、parseSettings で取得元にする) */
 function usedAll(d: SettingsDraft): boolean {
   const values = draftToSettings(d);
-  const config = reader(values);
-  const loaded = readSettings(config, true);
-  const members = readMembers(config, true);
+  const document = {
+    projects: (values.projects ?? []) as SettingsDocument["projects"],
+    credentials: (values.credentials ?? []) as SettingsDocument["credentials"],
+    members: (values.members ?? []) as SettingsDocument["members"],
+  };
+  const usable = usableSettings(document);
+  const loaded = parseSettings(usable.value.projects, usable.value.credentials, {
+    origin: "user",
+    home: "/",
+  });
   return (
+    usable.issues.length === 0 &&
     loaded.issues.length === 0 &&
-    members.issues.length === 0 &&
     loaded.projects.length === d.projects.length &&
     loaded.credentials.length === d.credentials.length &&
-    members.members.length === d.members.length
+    usable.value.members.length === d.members.length
   );
 }
 

@@ -17,10 +17,15 @@ import { RateLimitGate } from "./sync/refresh";
 import { readApiOverrides } from "../config/env";
 import type { ApiOverrides } from "../config/env";
 import type { BoardContext } from "./routes/board";
+import { assigneesRoutes } from "./routes/assignees";
 import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
 import { staticRoutes } from "./routes/static";
+
+const CONTENT_SECURITY_POLICY =
+  "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'none'; " +
+  "img-src 'self'; connect-src 'self'";
 
 export interface AppOptions {
   db: Db;
@@ -66,6 +71,9 @@ export function createApp(options: AppOptions): Hono {
   app.use("*", async (c, next) => {
     await next();
     c.header("X-Content-Type-Options", "nosniff");
+    if (c.res.headers.get("Content-Type")?.startsWith("text/html")) {
+      c.header("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+    }
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
   });
 
@@ -77,6 +85,7 @@ export function createApp(options: AppOptions): Hono {
 
   app.route("/api/settings", settingsRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
+  app.route("/api/assignees", assigneesRoutes(options.db));
   app.route("/api/state", stateRoutes(options.db, board));
   app.route("/api/refresh", sync.refresh);
   app.route("/api/refetch", sync.refetch);

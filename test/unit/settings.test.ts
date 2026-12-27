@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSettings, readSettings, type ConfigReader } from "../../src/config/settings";
+import { parseSettings } from "../../src/config/settings";
 
 const project = (name: string, sources: unknown[]) => ({ name, sources });
 
@@ -137,36 +137,5 @@ describe("csv の場所の決め(FR-013、FR-014、FR-015、Q5)", () => {
 
   it("通知にパスを入れない(FR-012)", () => {
     expect(JSON.stringify(load("../secret/demo.csv", "workspace").issues)).not.toContain("secret");
-  });
-});
-
-describe("制限モードの csv(FR-014、US4-5)", () => {
-  const source = {
-    url: "https://example.backlog.com/projects/DEMO",
-    csv: "/data/ws.csv",
-  };
-  const reader = (globalValue: unknown, workspaceValue: unknown): ConfigReader => ({
-    inspect: (section) => (section === "projects" ? { globalValue, workspaceValue } : undefined),
-  });
-  const env = { home: "/home/demo", workspaceFolder: "/work/space" };
-
-  it("制限モードでは、ワークスペースの csv を使わない", () => {
-    const user = [project("U", ["https://example.backlog.com/projects/DEMO"])];
-    const r = readSettings(reader(user, [project("W", [source])]), false, env);
-    expect(r.projects.map((p) => p.name)).toEqual(["U"]);
-    expect(r.projects.flatMap((p) => p.sources.map((s) => s.csv))).toEqual([undefined]);
-  });
-
-  it("制限モードでユーザー設定がなければ、案件は出ない", () => {
-    const r = readSettings(reader(undefined, [project("W", [source])]), false, env);
-    expect(r.projects).toEqual([]);
-  });
-
-  it("信頼しているときは、ワークスペースの相対パスを使い、ユーザー設定の相対パスは使わない", () => {
-    const rel = { ...source, csv: "x/ws.csv" };
-    const ws = readSettings(reader(undefined, [project("W", [rel])]), true, env);
-    expect(ws.projects[0]?.sources[0]?.csv).toBe("/work/space/x/ws.csv");
-    const user = readSettings(reader([project("U", [rel])], undefined), true, env);
-    expect(user.projects).toEqual([]);
   });
 });

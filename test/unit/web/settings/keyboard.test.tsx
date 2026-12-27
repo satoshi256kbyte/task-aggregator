@@ -22,6 +22,7 @@ const api: SettingsApi = {
   load: () => Promise.resolve(settings),
   save: () => Promise.resolve({ kind: "failed" }),
   presence: () => Promise.resolve(null),
+  assignees: () => Promise.resolve({ people: [] }),
 };
 
 async function mount(): Promise<HTMLElement> {
