@@ -18,7 +18,7 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 ## Phase 1: Setup
 
-- [ ] T001 最新の main に追いついたこのブランチで、`pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm run test` が通ることを確かめる
+- [x] T001 最新の main に追いついたこのブランチで、`pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm run test` が通ることを確かめる
 
 ---
 
@@ -109,8 +109,8 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
   `switch-task-view/see-pull-request-states-at-a-glance`)。アイコンは `media/icons/` の同梱のファイル(出どころは `media/icons/NOTICE.md`)を、
   同一オリジンのファイルとして配る。`title` と `aria-label` に「GitHub のプルリクエスト」のような名前を付ける。jsdom のテストを先に書く。
   T028 の確かめで、tasks にアイコンのタスクがないことが分かったので足した
-- [ ] T027 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
-- [ ] T028 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
+- [x] T027 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
+- [x] T028 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 
 ---
 
