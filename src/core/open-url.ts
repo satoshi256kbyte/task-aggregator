@@ -1,5 +1,5 @@
 // 元の課題を開いてよい URL かを決める(docs/画面構成.md「openUrl」、docs/セキュリティ.md)。
-// 拡張機能と Web のサーバーの両方が使う。URL を作らず、控えの URL を検査するだけ。
+// Web のサーバーが使う。URL を作らず、控えの URL を検査するだけ。
 import type { ResolvedSource } from "../config/settings";
 
 function parse(raw: string): URL | null {

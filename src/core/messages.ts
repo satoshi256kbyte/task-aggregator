@@ -1,4 +1,4 @@
-// Webview とのメッセージの型。ここだけに書き、拡張機能と Webview の両方が使う(contracts/webview-messages.md)。
+// 画面とサーバーがやり取りする型。ここだけに書き、画面とサーバーの両方が使う。
 import type { Person } from "./assignee";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
