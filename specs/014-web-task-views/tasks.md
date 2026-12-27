@@ -90,11 +90,11 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 ## Phase 7: User Story 5 - 検索ボックス(Priority: P1)
 
-- [ ] T022 [P] [US5] jsdom のテスト `test/unit/web/board/search-box.test.tsx`。`role="combobox"` と `role="listbox"`、
+- [x] T022 [P] [US5] jsdom のテスト `test/unit/web/board/search-box.test.tsx`。`role="combobox"` と `role="listbox"`、
   矢印キーと Enter、候補がないときの Enter、
   札の外すボタンの読み上げの名前、文字を HTML として解釈しないこと、当てはまらないときの文、どの見せ方でも効くこと。赤を確認する
-- [ ] T023 [US5] `src/web/board/SearchBox.tsx` を書き、上の帯に置く(T022 を通す)。T009 の関数を使う。描き直しでもキーワードは残す
-- [ ] T024 [P] [US5] E2E `test/e2e-web/filter-tasks/` に9つ(`pick-a-keyword-from-suggestions`、
+- [x] T023 [US5] `src/web/board/SearchBox.tsx` を書き、上の帯に置く(T022 を通す)。T009 の関数を使う。描き直しでもキーワードは残す
+- [x] T024 [P] [US5] E2E `test/e2e-web/filter-tasks/` に9つ(`pick-a-keyword-from-suggestions`、
   `filter-by-assignee`、`filter-by-milestone`、
   `filter-by-tag`、`combine-keywords`、`remove-a-keyword`、`see-no-match`、`apply-to-every-view`、`reset-when-reopened`)
 

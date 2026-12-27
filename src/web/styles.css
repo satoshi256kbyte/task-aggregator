@@ -84,6 +84,67 @@ input {
   gap: 6px;
   border: 1px solid var(--border);
 }
+/* 候補の一覧は、入力欄の下に重ねる */
+.search {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.search input {
+  min-width: 18em;
+}
+.search-candidates {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  margin: 2px 0 0;
+  padding: 2px 0;
+  min-width: 18em;
+  list-style: none;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+.search-candidates li {
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.search-candidates li.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.search-none {
+  margin: 0;
+  color: var(--muted);
+}
+.keywords {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keyword {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.keyword button {
+  border: none;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+.view-modes {
+  display: inline-flex;
+}
 .service-toggles,
 .list-actions {
   display: inline-flex;

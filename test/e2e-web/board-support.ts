@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import type { ApiProject } from "../../src/core/messages";
+import type { ApiMember, ApiProject } from "../../src/core/messages";
 import { startFakeApi } from "../fake-api/server";
 import type { FakeApi, FakeHandler } from "../fake-api/server";
 import { FAKE_PORTS } from "./env";
@@ -13,10 +13,11 @@ import { FAKE_PORTS } from "./env";
 export async function putProjects(
   request: APIRequestContext,
   projects: ApiProject[],
+  members: ApiMember[] = [],
 ): Promise<void> {
   const current = (await (await request.get("/api/settings")).json()) as { revision: number };
   const res = await request.put("/api/settings", {
-    data: { revision: current.revision, projects, credentials: [], members: [] },
+    data: { revision: current.revision, projects, credentials: [], members },
   });
   expect(res.status()).toBe(200);
 }

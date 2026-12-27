@@ -11,6 +11,9 @@ import { httpBoardApi, queryString } from "./api";
 import { DateRange } from "./DateRange";
 import { BurndownView } from "./BurndownView";
 import { GanttView } from "./GanttView";
+import { SearchBox } from "./SearchBox";
+import { matchesKeywords } from "../../core/search";
+import type { Keyword } from "../../core/search";
 import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
 import { SERVICE_NAMES } from "./labels";
@@ -140,7 +143,11 @@ function Board({
   const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
-  const shown = state.tasks.filter((task) => inFilter(task, filter));
+  // 検索のキーワードも保存しない。描き直しでは Board を作り直さないので、残る
+  const [keywords, setKeywords] = useState<Keyword[]>([]);
+  // 候補の出どころは、見せている範囲(案件、取得元、サービスの印)のタスク
+  const inScope = state.tasks.filter((task) => inFilter(task, filter));
+  const shown = inScope.filter((task) => matchesKeywords(task, keywords));
   const tasks = shown.filter((task) => inRange(task, range));
   // 札で絞る操作と並びは、一覧だけに効く。ページを開くたびに、絞り込みなし、期限の順に戻す
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
@@ -225,6 +232,7 @@ function Board({
           onRedraw={onRedraw}
           onPostpone={onPostpone}
         />
+        <SearchBox tasks={inScope} keywords={keywords} onChange={setKeywords} />
         <ViewSwitch view={view} onChange={setView} />
         {/* 線の切り替えを操作できるのは、ガントを見ているときだけ(docs/画面構成.md) */}
         <button
@@ -262,8 +270,12 @@ function Board({
         </p>
       </header>
       <Problems sources={sources} />
-      {neverFetched && shown.length === 0 ? (
+      {neverFetched && inScope.length === 0 ? (
         <p class="empty">課題がまだありません。更新を押してください。</p>
+      ) : keywords.length > 0 && shown.length === 0 ? (
+        <p class="empty">
+          キーワードに当てはまる課題はありません。キーワードの札を外してください。
+        </p>
       ) : view === "burndown" ? (
         // バーンダウンは日付の範囲で絞らない。期間は課題の日付から決める(docs/画面構成.md)
         <BurndownView tasks={shown} today={today} />
