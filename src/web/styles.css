@@ -68,6 +68,40 @@ input {
   border-right: 1px solid var(--border);
   padding-right: 12px;
 }
+.nav-common-actions {
+  margin: 8px 0 12px;
+}
+.nav-common-actions .refetch {
+  width: 100%;
+}
+.refetch-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 50%);
+}
+.refetch-dialog {
+  max-width: 32rem;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+}
+.refetch-dialog h2 {
+  margin-top: 0;
+}
+.refetch-summary {
+  margin: 16px 0;
+}
+.refetch-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .board-bar {
   display: flex;
   flex-wrap: wrap;

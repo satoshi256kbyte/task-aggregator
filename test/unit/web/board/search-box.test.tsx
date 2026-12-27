@@ -60,7 +60,13 @@ async function mount(tasks: BoardTask[] = TASKS) {
     refresh: { running: false, done: 0, total: 0, generation: 0, finishedAt: null, failed: [] },
   };
   const api: BoardApi = {
-    nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
+    nav: () =>
+      Promise.resolve({
+        projects: [],
+        missingConnections: [],
+        cacheRebuilt: false,
+        refetch: { api: { backlog: 0, github: 0, gitlab: 0 }, csv: 0 },
+      }),
     state: () => Promise.resolve({ kind: "ok", state }),
     refresh: () => Promise.resolve({ kind: "failed" }),
     refetch: () => Promise.resolve({ kind: "failed" }),

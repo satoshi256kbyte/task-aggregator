@@ -18,7 +18,7 @@ test.afterEach(async () => {
 });
 
 test.describe("refetch-all-tasks/refetch-every-task", () => {
-  test("前回の内容を使わずに全部の案件を取り直し、元のサービスで消えた課題が外れる。確かめは出ない", async ({
+  test("確認してから前回の内容を使わずに全部の案件を取り直し、元のサービスで消えた課題が外れる", async ({
     page,
     request,
   }) => {
@@ -50,9 +50,6 @@ test.describe("refetch-all-tasks/refetch-every-task", () => {
     expect((await titles(page)).sort()).toEqual(["残る課題", "消える課題"].sort());
 
     gone = true;
-    page.on("dialog", () => {
-      throw new Error("確かめの画面が出た");
-    });
     await refetchAndRedraw(page);
     expect(await titles(page)).toEqual(["残る課題"]);
     const refetched = api.requests.filter((r) => r.url.startsWith("/repos/org/all/issues?")).at(-1);

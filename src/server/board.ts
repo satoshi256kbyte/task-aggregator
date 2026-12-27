@@ -7,6 +7,7 @@ import type {
   CommentStatus,
   NavResponse,
   RefreshStatus,
+  RefetchSummary,
   ViewScope,
 } from "../core/messages";
 import { openableUrl } from "../core/open-url";
@@ -34,6 +35,21 @@ export function emptySyncMemory(): SyncMemory {
     reviewFailed: new Set(),
     incompleteWaits: new Map(),
   };
+}
+
+function refetchSummary(projects: readonly Project[]): RefetchSummary {
+  const seen = new Set<string>();
+  const api: Record<Service, number> = { backlog: 0, github: 0, gitlab: 0 };
+  let csv = 0;
+  for (const project of projects) {
+    for (const source of project.sources) {
+      if (seen.has(source.key)) continue;
+      seen.add(source.key);
+      if (source.csv !== undefined) csv += 1;
+      else api[source.service] += 1;
+    }
+  }
+  return { api, csv };
 }
 
 export interface LoadedBoardSettings {
@@ -77,6 +93,7 @@ export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavR
     })),
     missingConnections: projectsWithoutSources(db),
     cacheRebuilt,
+    refetch: refetchSummary(projects),
   };
 }
 

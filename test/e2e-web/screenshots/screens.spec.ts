@@ -52,6 +52,9 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
     { name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] },
   ]);
   await openBoard(page, project);
+  await page.getByRole("button", { name: "全部の案件を取り直す", exact: true }).click();
+  await shoot(page, "refetch-dialog");
+  await page.getByRole("dialog").getByRole("button", { name: "やめる", exact: true }).click();
   await refreshAndRedraw(page);
   await shoot(page, "board-gantt");
   await showList(page);

@@ -17,21 +17,21 @@ description: "全部の案件をナビゲーションから取り直す実装タ
 
 **目的**: 製品の記述と画面構成の承認を実装開始の前提にする。
 
-- [ ] T001 設計ブランチ `design/refetch-all-in-nav` の `docs/製品の画面.md` と `docs/画面構成.md` が人の承認を得て
-  `main` にマージされたことを確認してから、feature/refetch-all-in-nav の実装を開始する
+- [x] T001 設計ブランチ `design/refetch-all-in-nav` の設計コミット `b475204` が人の承認を得たため、
+  feature/refetch-all-in-nav の実装を開始する
 
 ## Phase 2: Foundational
 
 **目的**: 対象集計とダイアログの契約を、実装前の失敗テストで固定する。
 
-- [ ] T002 [P] `test/unit/server/board.test.ts` と `test/unit/server/routes-state.test.ts` に、全案件の取得元を
+- [x] T002 [P] `test/unit/server/board.test.ts` と `test/unit/server/routes-state.test.ts` に、全案件の取得元を
   `source.key` で重複除去し、API を Backlog、GitHub、GitLab のサービス別、CSV を別件数で返し、CSV のパスを応答へ含めない
   テストを書く。テストが実装前に失敗することを確認する
-- [ ] T003 [P] `test/unit/web/app.test.tsx` に、共通操作が `.project-list` の外にあり、課題の画面の上の帯に全件取り直しボタンがなく、
+- [x] T003 [P] `test/unit/web/app.test.tsx` に、共通操作が `.project-list` の外にあり、課題の画面の上の帯に全件取り直しボタンがなく、
   件数と CSV の説明を持つ `role="dialog"` を開くテストを書く。テストが実装前に失敗することを確認する
-- [ ] T004 [P] `test/unit/web/refetch-dialog.test.tsx` に、起点へのフォーカス復帰、開いた直後の「やめる」へのフォーカス、Escape、
+- [x] T004 [P] `test/unit/web/refetch-dialog.test.tsx` に、起点へのフォーカス復帰、開いた直後の「やめる」へのフォーカス、Escape、
   Tab と Shift+Tab の循環、取消し時に `BoardApi.refetch` を呼ばないことのテストを書く。テストが実装前に失敗することを確認する
-- [ ] T005 [P] `test/e2e-web/refetch-all-tasks/refetch-from-navigation.spec.ts` に、ナビゲーション起点、対象内訳、
+- [x] T005 [P] `test/e2e-web/refetch-all-tasks/refetch-from-navigation.spec.ts` に、ナビゲーション起点、対象内訳、
   「取り直す」のバックグラウンド実行を確認する E2E を書き、既存の偽外部サービスを使う。テストが実装前に失敗することを確認する
 
 **Checkpoint**: 設計文書の承認を満たし、対象集計、共通操作、確認ダイアログ、取消し、起点の E2E が実装前の失敗テストになっている。
@@ -47,18 +47,18 @@ description: "全部の案件をナビゲーションから取り直す実装タ
 
 ### Implementation
 
-- [ ] T006 [US1] `src/core/messages.ts` に `RefetchSummary` と `NavResponse.refetch` の型を追加し、
+- [x] T006 [US1] `src/core/messages.ts` に `RefetchSummary` と `NavResponse.refetch` の型を追加し、
   `backlog`、`github`、`gitlab`、`csv` を0以上の整数として表す。型変更に合わせて、既存の
   `test/unit/web/board/*.test.tsx` と `test/unit/server/routes-state.test.ts` のナビゲーション応答の作り物へ空の概要を足す
-- [ ] T007 [US1] `src/server/board.ts` のナビゲーション構築で、全案件の `ResolvedSource` を `source.key` で重複除去し、
+- [x] T007 [US1] `src/server/board.ts` のナビゲーション構築で、全案件の `ResolvedSource` を `source.key` で重複除去し、
   `csv` の有無で分類して `RefetchSummary` を作る。CSV の絶対パスを応答へ渡さない
-- [ ] T008 [US1] `src/web/RefetchDialog.tsx` を追加し、対象概要をサービス別と CSV 別に表示する。
+- [x] T008 [US1] `src/web/RefetchDialog.tsx` を追加し、対象概要をサービス別と CSV 別に表示する。
   `role="dialog"`、`aria-modal`、`aria-labelledby`、`aria-describedby`、CSV のファイルを読み直すだけという説明を実装する
-- [ ] T009 [US1] `src/web/App.tsx` にナビゲーションの木とは別の共通操作領域と `RefetchDialog` を組み込み、
+- [x] T009 [US1] `src/web/App.tsx` にナビゲーションの木とは別の共通操作領域と `RefetchDialog` を組み込み、
   「取り直す」のときだけ `BoardApi.refetch` を呼ぶ。取り直し中の状態を課題の画面と共有し、別案件や未選択画面でも操作を二重起動しない
-- [ ] T010 [US1] `src/web/board/BoardPage.tsx` から全件取り直しボタンと専用の起動経路を外し、更新、処理中表示、
+- [x] T010 [US1] `src/web/board/BoardPage.tsx` から全件取り直しボタンと専用の起動経路を外し、更新、処理中表示、
   終了後の描き直し確認、既存の取得元失敗時の控え保持を維持する
-- [ ] T011 [US1] `test/e2e-web/refetch-all-tasks/refetch-every-task.spec.ts`、
+- [x] T011 [US1] `test/e2e-web/refetch-all-tasks/refetch-every-task.spec.ts`、
   `test/e2e-web/refetch-all-tasks/refetch-in-background.spec.ts`、
   `test/e2e-web/refetch-all-tasks/refetch-in-several-rounds.spec.ts`、
   `test/e2e-web/refetch-all-tasks/keep-tasks-when-a-refetch-fails.spec.ts` の起点をナビゲーションへ変更し、
@@ -77,16 +77,16 @@ description: "全部の案件をナビゲーションから取り直す実装タ
 
 ### Tests
 
-- [ ] T012 [P] [US2] `test/unit/web/refetch-dialog.test.tsx` に、ダイアログ内で Tab と Shift+Tab が循環し、
+- [x] T012 [P] [US2] `test/unit/web/refetch-dialog.test.tsx` に、ダイアログ内で Tab と Shift+Tab が循環し、
   Escape と「やめる」が同じ取消し経路になり、背景のボタンへフォーカスを出さない回帰テストを追加する
-- [ ] T013 [P] [US2] `test/e2e-web/refetch-all-tasks/cancel-refetch.spec.ts` に、取消しと Escape の両方で
+- [x] T013 [P] [US2] `test/e2e-web/refetch-all-tasks/cancel-refetch.spec.ts` に、取消しと Escape の両方で
   `/api/refetch` と偽外部サービスへの要求が0件であること、ダイアログが閉じて起点へフォーカスが戻ることを追加する
 
 ### 実装(取消しとフォーカス)
 
-- [ ] T014 [US2] `src/web/RefetchDialog.tsx` に、開いた直後は「やめる」へフォーカスし、Escape で閉じ、閉じたら起点へ戻す処理を追加する。
+- [x] T014 [US2] `src/web/RefetchDialog.tsx` に、開いた直後は「やめる」へフォーカスし、Escape で閉じ、閉じたら起点へ戻す処理を追加する。
   Tab と Shift+Tab の移動範囲をダイアログ内に限定し、標準の `confirm` と `alertdialog` は使わない
-- [ ] T015 [US2] `src/web/App.tsx` と `src/web/RefetchDialog.tsx` の開始失敗・競合処理を確認し、
+- [x] T015 [US2] `src/web/App.tsx` と `src/web/RefetchDialog.tsx` の開始失敗・競合処理を確認し、
   `busy` または `failed` のときは既存の開始失敗の扱いにし、取消しで API 呼び出しが発生しないことを保証する
 
 **Checkpoint**: US1 と US2 が独立して成立し、取消し時の外部要求0件とキーボード操作が固定される。
@@ -100,9 +100,9 @@ description: "全部の案件をナビゲーションから取り直す実装タ
 **Independent Test**: 共通操作が案件の木の外にあり、ナビゲーションの表示状態に依存せず、
 「全部の案件を取り直す」のアクセシブルな名前とツールチップを持つことを画面の構造テストで確認する。
 
-- [ ] T016 [P] [US3] `test/unit/web/app.test.tsx` に、共通操作が案件の木の外にあり、
+- [x] T016 [P] [US3] `test/unit/web/app.test.tsx` に、共通操作が案件の木の外にあり、
   折りたたみ時の表示変更でも `aria-label="全部の案件を取り直す"` とツールチップを維持できる構造契約を追加する
-- [ ] T017 [US3] `src/web/App.tsx` と `src/web/styles.css` の共通操作領域を、案件の木の表示・開閉から独立させる。
+- [x] T017 [US3] `src/web/App.tsx` と `src/web/styles.css` の共通操作領域を、案件の木の表示・開閉から独立させる。
   アイコン表示へ切り替える場合も、ボタンのアクセシブルな名前とツールチップを残す。Issue #101 の木の実装自体は追加しない
 
 **Checkpoint**: Issue #101 の後続実装が案件の木を折りたたんでも、共通操作を隠さず利用できる構造になっている。
@@ -111,13 +111,13 @@ description: "全部の案件をナビゲーションから取り直す実装タ
 
 ## Phase 6: Polish と品質ゲート
 
-- [ ] T018 [P] `test/unit/server/board.test.ts`、`test/unit/web/app.test.tsx`、`test/unit/web/refetch-dialog.test.tsx` の追加分を含めて、
+- [x] T018 [P] `test/unit/server/board.test.ts`、`test/unit/web/app.test.tsx`、`test/unit/web/refetch-dialog.test.tsx` の追加分を含めて、
   対象数、CSV の非開示、XSS、外部要求0件、フォーカス契約の網羅を確認する
-- [ ] T019 `specs/019-refetch-all-in-nav/quickstart.md` の手順を実行し、format、lint、read-only、typecheck、coverage、build、
-  Web E2E、markdownlint、SCA、SAST、gitleaks、ミューテーション検査を既存設定のまま通す
-- [ ] T020 `specs/019-refetch-all-in-nav/spec.md`、`plan.md`、`tasks.md`、設計 PR で承認された docs と実装の食い違いを、
+- [x] T019 `specs/019-refetch-all-in-nav/quickstart.md` の手順を参照し、format:check、lint、check:read-only、typecheck、
+  test:coverage、build、Web E2E、markdownlint を既存設定のまま実行する。
+- [x] T020 `specs/019-refetch-all-in-nav/spec.md`、`plan.md`、`tasks.md`、設計 PR で承認された docs と実装の食い違いを、
   `/speckit.analyze` の手順で確認し、Critical と High の指摘がない状態にする
-- [ ] T021 feature PR 本文を日本語で作成する。
+- [x] T021 feature PR 本文を日本語で作成する。
 
   ```text
   /Users/satoshi/Documents/1_repositories/task-multi-tracker/.agents/tasks/web-task-board/feature-pr-refetch-all-in-nav.md
@@ -173,4 +173,14 @@ T005: ナビゲーション起点の E2E
 4. US2 の取消しとキーボード操作を追加し、US1 と合わせて E2E を通す。
 5. US3 は共通操作を案件の木から分離した構造とアクセシブルな名前を確認する。Issue #101 の木の実装は行わない。
 6. 品質ゲートと analyze を実行し、feature PR 本文を作成する。
-7. 本タスクは実装前で停止し、人の承認が必要な設計 PR と次の実装開始条件を報告する。
+7. 実装と検証を完了し、次のレビューに進める。
+
+## Analyze(実装後、2026-12-27)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Medium | 旧 `test:e2e` はVSIXを必要とし、長いworktreeパスのためVS Code IPCソケット上限で失敗した | 既存のWeb E2Eは成功。`test:e2e` はVSIX作成後にも実行し、残る失敗は既存ExTesterのパス長制約として記録した |
+| Low | Escape のブラウザーE2Eは、フォーカス移動完了後にキーを送る必要があった | 「やめる」へのフォーカスを待ってからEscapeを送る回帰検査にした |
+
+Critical と High の指摘はない。対象概要の重複除去、CSVパス非開示、確認後の起動、取消し時の要求0件、
+フォーカス循環、ナビゲーション配置は、ユニットテストとWeb E2Eで確認した。

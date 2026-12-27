@@ -47,6 +47,7 @@ test.describe("refetch-all-tasks/keep-tasks-when-a-refetch-fails", () => {
     fail = true;
     title = "2回目";
     await page.getByRole("button", { name: "全部の案件を取り直す", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "取り直す", exact: true }).click();
     await page.locator(".refreshing").waitFor();
     await expect(page.locator(".redraw")).toContainText("org/flaky", { timeout: 20_000 });
     await waitUntilRefreshed(page);

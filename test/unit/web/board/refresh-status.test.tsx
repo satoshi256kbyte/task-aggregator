@@ -81,7 +81,13 @@ function fake(initial: BoardState): Fake {
     stateCalls: () => calls,
     start: { kind: "started", status: { ...idle, running: true, total: 2 } },
     api: {
-      nav: () => Promise.resolve({ projects: [], missingConnections: [], cacheRebuilt: false }),
+      nav: () =>
+        Promise.resolve({
+          projects: [],
+          missingConnections: [],
+          cacheRebuilt: false,
+          refetch: { api: { backlog: 0, github: 0, gitlab: 0 }, csv: 0 },
+        }),
       state: () => {
         calls += 1;
         const next = f.states.length > 1 ? f.states.shift() : f.states[0];
@@ -238,22 +244,6 @@ describe("裏の更新の画面(refresh-project-tasks/refresh-in-background な�
     f.statuses.push({ ...idle, generation: 3 });
     await tick();
     expect(root.querySelector(".redraw")).not.toBeNull();
-  });
-
-  it("全部の案件を取り直すは、確かめずに裏で始め、更新と同じく処理中の印を出す", async () => {
-    const f = fake(stateOf("前の題名"));
-    const refetch = vi.spyOn(f.api, "refetch");
-    const refresh = vi.spyOn(f.api, "refresh");
-    const root = await mount(f);
-    await act(() => {
-      button(root, "全部の案件を取り直す")?.click();
-    });
-    await flush();
-    expect(refetch).toHaveBeenCalledTimes(1);
-    expect(refresh).not.toHaveBeenCalled();
-    expect(root.querySelector(".refreshing")?.textContent).toBe("更新中 0/2");
-    expect(button(root, "全部の案件を取り直す")?.disabled).toBe(true);
-    expect(button(root, "更新")?.disabled).toBe(true);
   });
 
   it("描き直しで、まとめた先の取得元が変わっても、同じ id の課題は選ばれたまま(選択は id で持つ)", async () => {

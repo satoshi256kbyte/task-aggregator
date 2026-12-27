@@ -181,6 +181,12 @@ export interface NavProject {
   services: NavService[];
 }
 
+/** 全案件の取り直しで対象になる取得元の数。CSV のパスは含めない */
+export interface RefetchSummary {
+  api: Record<Service, number>;
+  csv: number;
+}
+
 /** 範囲のクエリのない `GET /api/state` の応答 */
 export interface NavResponse {
   projects: NavProject[];
@@ -188,6 +194,8 @@ export interface NavResponse {
   missingConnections: string[];
   /** この起動でマイグレーションが控えを作り直したか。真なら、全部取り直すよう伝える(docs/画面構成.md) */
   cacheRebuilt: boolean;
+  /** 確認ダイアログに表示する、重複除去後の取り直し対象 */
+  refetch: RefetchSummary;
 }
 
 /** 更新の様子(docs/画面構成.md「更新の様子の中身」) */
