@@ -79,26 +79,28 @@ function Track({
   const late = showLine && point?.kind === "late";
   // 棒の右に出す。右端に近いときと棒がないときは、はみ出さないよう棒の左か始まりの端に寄せる
   const end = shown === null ? 0 : shown.left + shown.width;
-  const lateStyle =
+  const latePosition: { left?: number; right?: number } =
     shown === null
-      ? { left: "0%" }
+      ? { left: 0 }
       : end > 70
-        ? { right: `${String(percent(100 - shown.left))}%` }
-        : { left: `${String(percent(end))}%` };
+        ? { right: percent(100 - shown.left) }
+        : { left: percent(end) };
   return (
     <span class="gantt-track">
       {shown !== null && (
         <span
           class={`${shown.kind === "bar" ? "gantt-bar" : "gantt-due-only"} ${task.service}`}
-          style={{
-            left: `${String(percent(shown.left))}%`,
-            width: `${String(percent(shown.width))}%`,
-          }}
+          data-left={String(percent(shown.left))}
+          data-width={String(percent(shown.width))}
           title={`${task.start ?? ""} 〜 ${task.due ?? ""}`}
         />
       )}
       {late && (
-        <span class="lightning-late" style={lateStyle}>
+        <span
+          class="lightning-late"
+          data-left={latePosition.left === undefined ? undefined : String(latePosition.left)}
+          data-right={latePosition.right === undefined ? undefined : String(latePosition.right)}
+        >
           {lateText(point.lateDays)}
         </span>
       )}
@@ -188,7 +190,7 @@ export function GanttView({
         {rows}
         <div class="gantt-overlay">
           {layout.from !== null && (
-            <div class="gantt-today" style={{ left: `${String(percent(line.todayPercent))}%` }} />
+            <div class="gantt-today" data-left={String(percent(line.todayPercent))} />
           )}
           {layout.from !== null && showLine && coords.length > 0 && (
             // 横は 0〜100、縦は行の番号(行の高さは同じ)。ガントに出ている課題の行だけを結ぶ

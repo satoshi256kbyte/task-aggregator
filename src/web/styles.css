@@ -502,6 +502,11 @@ tr.closed td {
   min-width: 4px;
   border-left: 0;
 }
+.gantt-bar[data-left][data-width],
+.gantt-due-only[data-left][data-width] {
+  left: calc(attr(data-left type(<number>)) * 1%);
+  width: calc(attr(data-width type(<number>)) * 1%);
+}
 .gantt-bar.backlog,
 .gantt-due-only.backlog {
   background: #4caf50;
@@ -536,6 +541,9 @@ tr.closed td {
   width: 0;
   border-left: 2px dashed var(--accent);
 }
+.gantt-today[data-left] {
+  left: calc(attr(data-left type(<number>)) * 1%);
+}
 .lightning-line {
   position: absolute;
   inset: 0;
@@ -555,6 +563,12 @@ tr.closed td {
   font-weight: bold;
   padding: 0 4px;
   color: var(--error);
+}
+.lightning-late[data-left] {
+  left: calc(attr(data-left type(<number>)) * 1%);
+}
+.lightning-late[data-right] {
+  right: calc(attr(data-right type(<number>)) * 1%);
 }
 .error {
   color: var(--error);

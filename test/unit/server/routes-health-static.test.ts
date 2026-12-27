@@ -15,6 +15,7 @@ describe("/healthz", () => {
     const res = await t.app.request(`${BASE}/healthz`);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("");
+    expect(res.headers.get("content-security-policy")).toBeNull();
   });
 
   it("許可リストにない Host でも 200(ガードの対象にしない)", async () => {
@@ -33,12 +34,20 @@ describe("画面の静的ファイル", () => {
     expect(await res.text()).toContain("<title>shell</title>");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'none'; " +
+        "img-src 'self'; connect-src 'self'",
+    );
   });
 
   it("ファイルのない GET は index.html を返し、画面の枠が見つからないことを出す", async () => {
     const res = await t.app.request(`${BASE}/nothing/here`);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("<title>shell</title>");
+    expect(res.headers.get("content-security-policy")).toBe(
+      "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'none'; " +
+        "img-src 'self'; connect-src 'self'",
+    );
   });
 
   it("/assets のファイルは、長く持たせる", async () => {
@@ -46,6 +55,7 @@ describe("画面の静的ファイル", () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("console.log(1)");
     expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(res.headers.get("content-security-policy")).toBeNull();
   });
 
   it("/assets でファイルがなければ 404(HTML を返さない)", async () => {
@@ -58,6 +68,7 @@ describe("画面の静的ファイル", () => {
     const res = await t.app.request(`${BASE}/api/x`);
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "not-found" });
+    expect(res.headers.get("content-security-policy")).toBeNull();
   });
 
   it("GET 以外で、知らない経路は 404", async () => {

@@ -22,6 +22,10 @@ import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
 import { staticRoutes } from "./routes/static";
 
+const CONTENT_SECURITY_POLICY =
+  "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'none'; " +
+  "img-src 'self'; connect-src 'self'";
+
 export interface AppOptions {
   db: Db;
   /** ビルドした画面(`index.html` と `assets/`)の場所 */
@@ -66,6 +70,9 @@ export function createApp(options: AppOptions): Hono {
   app.use("*", async (c, next) => {
     await next();
     c.header("X-Content-Type-Options", "nosniff");
+    if (c.res.headers.get("Content-Type")?.startsWith("text/html")) {
+      c.header("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+    }
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
   });
 
