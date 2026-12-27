@@ -34,11 +34,11 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 ## Phase 2: User Story 3 - 拡張機能のない構成にする(Priority: P2)
 
-- [ ] T002 [US3] `src/extension/`、`src/webview/`、`src/storage/`、`src/core/quick-pick-text.ts` と、それらのユニットテスト
+- [x] T002 [US3] `src/extension/`、`src/webview/`、`src/storage/`、`src/core/quick-pick-text.ts` と、それらのユニットテスト
   (`test/unit/settings-controller`、`webview-*`、`cache`、`open-task`、`quick-pick-text`)を消す
 - [ ] T003 [US3] 消したあと、使われなくなった export と、拡張機能だけが使う関数(`src/config/settings.ts` の `settings.json` を読む部分など)を探して消す。
   Web アプリと MCP が使うものは残す。`pnpm run typecheck` と `pnpm run test` が通ること
-- [ ] T004 [US3] `test/e2e/`(ExTester)を消す
+- [x] T004 [US3] `test/e2e/`(ExTester)を消す
 - [ ] T005 [US3] `package.json` から、拡張機能の項目(`engines.vscode`、`main`、`activationEvents`、`capabilities`、`contributes`、`categories`、
   `publisher`、`displayName`)と、`build:extension`、`build:webview`、`package` のスクリプトと、`@types/vscode`、`@vscode/vsce`、
   `vscode-extension-tester` などの依存を外す。`build` をサーバーと画面のビルドに、`test:e2e:web` を `test:e2e` にする(research R2)。
