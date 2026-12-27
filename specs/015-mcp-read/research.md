@@ -30,7 +30,9 @@
 
 ## R4 出力の形
 
-- Decision: ツールは `outputSchema` を持ち、`structuredContent` に JSON を返す。あわせて `content` に、同じ JSON を文字列にした1件を入れる。
+- Decision: ツールは `structuredContent` に JSON を返し、あわせて `content` に、同じ JSON を文字列にした1件を入れる。
+  `outputSchema` は持たない。タスクの形を zod でもう1つ書くと、`BoardTask` と二重に持つことになるため(MCP の仕様は、
+  `outputSchema` なしの `structuredContent` を許す)。
   タスクは、画面へ送るタスク(`BoardTask`)から、`assigneeTip` を外し、`openUrl` のクエリとフラグメントを外して `url` にしたもの。
   失敗は `isError: true` と、`{ error: "not-found" | "invalid-cursor" }` の形で返す。
 - Rationale: docs/MCP.md は、構造化した JSON で返し、外から来た文字列を文の中に混ぜないと決めている。`structuredContent` を読まない

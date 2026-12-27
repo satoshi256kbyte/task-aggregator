@@ -60,5 +60,6 @@
 | --- | --- |
 | `not-found` | 知らない案件、取得元、サービス、`id` |
 | `invalid-cursor` | 壊れた `cursor`、入力が違う `cursor`、控えが変わったあとの `cursor` |
+| `invalid-input` | `list_tasks` で、`service` と `source` を一緒に渡した |
 
 入力の型と上限の外れは、SDK が入力の検査で断る。

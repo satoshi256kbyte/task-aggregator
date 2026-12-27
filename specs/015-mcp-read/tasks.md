@@ -48,10 +48,10 @@
 
 ## Phase 3: User Story 1 - AI が案件の課題を読む(Priority: P1)🎯 MVP
 
-- [ ] T007 [P] [US1] ユニットテスト `test/unit/mcp/server.test.ts`。SDK の `Client` と、メモリの中のトランスポートで、4つのツールの入出力、
+- [x] T007 [P] [US1] ユニットテスト `test/unit/mcp/server.test.ts`。SDK の `Client` と、メモリの中のトランスポートで、4つのツールの入出力、
   入力の上限(`limit` は1〜200、配列は20件、1件100文字、`service` と `source` を一緒に使えない)、`not-found` と `invalid-cursor`、
   `structuredContent` と文字列の JSON が同じであることを確かめる。赤を確認する
-- [ ] T008 [US1] `src/mcp/tools.ts` と `src/mcp/server.ts` を書く(T007 を通す)
+- [x] T008 [US1] `src/mcp/tools.ts` と `src/mcp/server.ts` を書く(T007 を通す)
 - [ ] T009 [P] [US1] ユニットテスト `test/unit/server/mcp-route.test.ts`。`/mcp` に、許していない Host か Origin の要求が来たら断ること、
   `application/json` でない `POST` を断ること、`GET` と `DELETE` を断ること、`initialize` と `tools/list` が通ることを確かめる。赤を確認する
 - [ ] T010 [US1] `src/mcp/http.ts` を書き、`src/server/app.ts` で、Host/Origin ガードと認証スロットのあとに `/mcp` を置き、
