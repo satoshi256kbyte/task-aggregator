@@ -52,9 +52,9 @@
   入力の上限(`limit` は1〜200、配列は20件、1件100文字、`service` と `source` を一緒に使えない)、`not-found` と `invalid-cursor`、
   `structuredContent` と文字列の JSON が同じであることを確かめる。赤を確認する
 - [x] T008 [US1] `src/mcp/tools.ts` と `src/mcp/server.ts` を書く(T007 を通す)
-- [ ] T009 [P] [US1] ユニットテスト `test/unit/server/mcp-route.test.ts`。`/mcp` に、許していない Host か Origin の要求が来たら断ること、
+- [x] T009 [P] [US1] ユニットテスト `test/unit/server/mcp-route.test.ts`。`/mcp` に、許していない Host か Origin の要求が来たら断ること、
   `application/json` でない `POST` を断ること、`GET` と `DELETE` を断ること、`initialize` と `tools/list` が通ることを確かめる。赤を確認する
-- [ ] T010 [US1] `src/mcp/http.ts` を書き、`src/server/app.ts` で、Host/Origin ガードと認証スロットのあとに `/mcp` を置き、
+- [x] T010 [US1] `src/mcp/http.ts` を書き、`src/server/app.ts` で、Host/Origin ガードと認証スロットのあとに `/mcp` を置き、
   `buildNav` と `buildBoard` で作った `McpReader` を渡す(T009 を通す)
 - [ ] T011 [P] [US1] E2E `test/e2e-web/read-with-mcp/read-project-tasks.spec.ts` と `filter-tasks-by-keywords.spec.ts`。
   画面の「更新」で控えを作り、SDK の `StreamableHTTPClientTransport` で `/mcp` を読む。画面と同じ課題が同じ並びで返り、
