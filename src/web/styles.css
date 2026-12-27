@@ -629,3 +629,28 @@ button.task-link:hover {
     transition: none;
   }
 }
+/* いまの名寄せ。人ごとに1行で、元の表記とサービスを並べる */
+.assignee-list ul {
+  list-style: none;
+  padding: 0;
+}
+.assignee-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.assignee-name {
+  font-weight: bold;
+}
+.assignee-auto {
+  font-size: 11px;
+  padding: 0 6px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  color: var(--muted);
+}
+.assignee-spellings {
+  color: var(--muted);
+}

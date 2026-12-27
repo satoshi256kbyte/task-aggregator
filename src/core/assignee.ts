@@ -1,5 +1,5 @@
 // 担当者の名寄せの型。VS Code に依存しない。形の正本は docs/データ構造.md。
-import type { Service } from "./types";
+import type { CacheFile, Service } from "./types";
 
 /** 設定 `taskMultiTracker.members` の1行(検査済み) */
 export interface Member {
@@ -205,4 +205,18 @@ export function listPeople(index: AssigneeIndex): Person[] {
   autos.sort((a, b) => compareCodePoints(a.sort, b.sort) || compareCodePoints(a.key, b.key));
   singles.sort((a, b) => compareCodePoints(a.sort, b.sort));
   return [...people, ...autos.map((a) => a.person), ...singles.map((s) => s.person)];
+}
+
+/** 全案件の控えの課題から、課題の id で1件にして担当を集める。2つの案件にある取得元の課題を、2回数えないため */
+export function assigneeEntries(cache: CacheFile): AssigneeEntry[] {
+  const seen = new Set<string>();
+  const entries: AssigneeEntry[] = [];
+  for (const source of Object.values(cache.sources)) {
+    for (const task of source.tasks) {
+      if (seen.has(task.id)) continue;
+      seen.add(task.id);
+      for (const assignee of task.assignees) entries.push({ assignee, service: task.service });
+    }
+  }
+  return entries;
 }

@@ -17,6 +17,7 @@ import { RateLimitGate } from "./sync/refresh";
 import { readApiOverrides } from "../config/env";
 import type { ApiOverrides } from "../config/env";
 import type { BoardContext } from "./routes/board";
+import { assigneesRoutes } from "./routes/assignees";
 import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
@@ -77,6 +78,7 @@ export function createApp(options: AppOptions): Hono {
 
   app.route("/api/settings", settingsRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
+  app.route("/api/assignees", assigneesRoutes(options.db));
   app.route("/api/state", stateRoutes(options.db, board));
   app.route("/api/refresh", sync.refresh);
   app.route("/api/refetch", sync.refetch);

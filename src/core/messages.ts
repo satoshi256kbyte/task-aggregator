@@ -1,4 +1,5 @@
 // Webview とのメッセージの型。ここだけに書き、拡張機能と Webview の両方が使う(contracts/webview-messages.md)。
+import type { Person } from "./assignee";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
 import type { Service, Task } from "./types";
@@ -154,6 +155,11 @@ export interface ErrorResponse {
 }
 
 /** `GET /api/env-presence` の 200 の本文。値は入らない */
+/** `GET /api/assignees` の応答。対応表の人、自動の組、決まらない人の順(docs/画面構成.md「担当者の名寄せを見る」) */
+export interface AssigneesResponse {
+  people: Person[];
+}
+
 export interface EnvPresenceResponse {
   entries: { name: string; present: boolean }[];
 }

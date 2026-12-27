@@ -29,6 +29,7 @@ async function mountWithErrors(): Promise<HTMLElement> {
     load: () => Promise.resolve(initial),
     save: () => Promise.resolve({ kind: "invalid", errors }),
     presence: () => Promise.resolve(null),
+    assignees: () => Promise.resolve({ people: [] }),
   };
   host = document.createElement("div");
   document.body.append(host);

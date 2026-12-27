@@ -1,5 +1,6 @@
 // 設定の画面とサーバーのやり取り(docs/画面構成.md「HTTP API」)。下書きはサーバーに渡さない。保存の時だけ送る。
 import type {
+  AssigneesResponse,
   ConflictResponse,
   EnvPresenceResponse,
   SettingsDocument,
@@ -18,6 +19,8 @@ export interface SettingsApi {
   save: (revision: number, settings: SettingsDocument) => Promise<SaveOutcome>;
   /** 保存済みの設定にある環境変数の名前ごとの「ある」「ない」。読めなければ null */
   presence: () => Promise<EnvPresenceResponse | null>;
+  /** 担当者の名寄せの一覧(`GET /api/assignees`)。読めなければ null */
+  assignees: () => Promise<AssigneesResponse | null>;
 }
 
 export const httpSettingsApi: SettingsApi = {
@@ -48,6 +51,14 @@ export const httpSettingsApi: SettingsApi = {
       };
     }
     return { kind: "failed" };
+  },
+  async assignees() {
+    try {
+      const res = await fetch("/api/assignees");
+      return res.ok ? ((await res.json()) as AssigneesResponse) : null;
+    } catch {
+      return null;
+    }
   },
   async presence() {
     try {
