@@ -4,11 +4,17 @@ import { expect } from "vitest";
 import { makeGanttCalendar } from "../../src/core/gantt-calendar";
 import { dateArb } from "../helpers/arbitraries";
 
+// 2つの日付を別々に選ぶと、範囲が数十年(数万列)になり、1回の確かめが遅くなる。
+// 画面で選ぶ範囲を十分に超える2年までにする
+const MAX_RANGE_DAYS = 731;
 const orderedRangeArb = fc
-  .tuple(dateArb, dateArb)
-  .map(([first, second]) =>
-    first <= second ? { start: first, end: second } : { start: second, end: first },
-  );
+  .tuple(dateArb, fc.integer({ min: 0, max: MAX_RANGE_DAYS }))
+  .map(([start, length]) => ({
+    start,
+    end: new Date(Date.parse(`${start}T00:00:00Z`) + length * 86_400_000)
+      .toISOString()
+      .slice(0, 10),
+  }));
 
 test.prop([orderedRangeArb, dateArb])(
   "日付列は範囲を連続して覆い、年月のまとまりも列を隙間なく覆う",

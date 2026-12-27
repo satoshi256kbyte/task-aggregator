@@ -238,17 +238,21 @@ tr.closed td {
   font-size: 0.85em;
   color: var(--muted);
 }
+/* 既定の43日では1列が 15px ほどになるので、2桁の日が切れない大きさにする */
 .gantt-calendar-day {
   position: relative;
-  padding: 3px 1px;
+  padding: 3px 0;
   border-top: 1px solid var(--border);
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
 }
 .gantt-calendar-weekend,
 .gantt-calendar-holiday {
   background: var(--calendar-rest);
 }
-.gantt-calendar-today {
+/* 行の中の今日は、今日の縦線が示すので、見出しだけを囲む */
+.gantt-calendar-days .gantt-calendar-today {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .gantt-calendar-today-mark {
@@ -555,11 +559,6 @@ tr.closed td {
   bottom: 0;
   border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   pointer-events: none;
-}
-.gantt-track .gantt-calendar-today {
-  box-shadow:
-    inset 2px 0 var(--accent),
-    inset -2px 0 var(--accent);
 }
 .gantt-bar,
 .gantt-due-only {
