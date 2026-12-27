@@ -34,13 +34,13 @@
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] ユニットテスト `test/unit/mcp/cursor.test.ts` と、プロパティテスト `test/property/mcp-pages.test.ts`。
+- [x] T003 [P] ユニットテスト `test/unit/mcp/cursor.test.ts` と、プロパティテスト `test/property/mcp-pages.property.test.ts`。
   `cursor` の作り方と読み方、壊れたもの、入力の違うもの、`generation` の変わったものを断ること、どんな件数でも全件が重なりなく1回ずつ出ること。赤を確認する
-- [ ] T004 `src/mcp/cursor.ts` を書く(T003 を通す)
-- [ ] T005 [P] ユニットテスト `test/unit/mcp/tasks.test.ts`。絞り込み(サービス、取得元、完了の有無、担当者、マイルストーン、タグ)が
+- [x] T004 `src/mcp/cursor.ts` を書く(T003 を通す)
+- [x] T005 [P] ユニットテスト `test/unit/mcp/tasks.test.ts`。絞り込み(サービス、取得元、完了の有無、担当者、マイルストーン、タグ)が
   `src/core/search.ts` と同じ決まりであること、出力のタスクに `assigneeTip`、URL のクエリとフラグメント、トークン、CSV の場所が入らないこと、
   つながりはそのページに触れる組だけであること。赤を確認する
-- [ ] T006 `src/mcp/reader.ts` と `src/mcp/tasks.ts` を書く(T005 を通す)
+- [x] T006 `src/mcp/reader.ts` と `src/mcp/tasks.ts` を書く(T005 を通す)
 
 **Checkpoint**: ページ送りと絞り込みと出力の形が、トランスポートなしで決まる。
 
