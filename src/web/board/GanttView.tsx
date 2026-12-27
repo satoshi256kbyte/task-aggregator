@@ -21,6 +21,8 @@ export interface GanttViewProps {
   today: string;
   /** イナズマ線と「遅れ n 日」を出すか */
   showLine: boolean;
+  /** イナズマ線のスイッチが切り替えられた */
+  onShowLineChange: (showLine: boolean) => void;
 }
 
 // tasks は絞り込み済みなので、ganttEntries にはどれも外さない絞り込みを渡す
@@ -125,7 +127,14 @@ function Branch({
   );
 }
 
-export function GanttView({ tasks, links, range, today, showLine }: GanttViewProps) {
+export function GanttView({
+  tasks,
+  links,
+  range,
+  today,
+  showLine,
+  onShowLineChange,
+}: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
   const { entries, unlinked } = ganttEntries(tasks, links, ALL);
   const byId = new Map(tasks.map((task) => [task.id, task]));
@@ -157,6 +166,18 @@ export function GanttView({ tasks, links, range, today, showLine }: GanttViewPro
 
   return (
     <section class="gantt" aria-label="ガントチャート">
+      {/* 見せ方の切り替えではなく、線を出すか出さないかのオンとオフなので、ガントの上のスイッチにする(docs/画面構成.md) */}
+      <label class="lightning-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={showLine}
+          onChange={(event) => {
+            onShowLineChange(event.currentTarget.checked);
+          }}
+        />
+        イナズマ線
+      </label>
       {unlinked > 0 && (
         <p class="branch-unlinked-note">{`ほかの PR と MR は一覧に出ています(${String(unlinked)}件)`}</p>
       )}

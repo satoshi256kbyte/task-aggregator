@@ -237,6 +237,14 @@ describe("日付の範囲(docs/画面構成.md「日付の範囲」)", () => {
     expect(titles(root)).toEqual(["題名 近い", "題名 遅れ", "題名 日付なし"]);
   });
 
+  it("左から、今日、前へ、始まり、終わり、次への順に並ぶ。今日がいちばんよく使うので一番左", async () => {
+    const root = await mount(dated);
+    const order = [...root.querySelectorAll(".date-range > button, .date-range > label")].map(
+      (el) => (el.tagName === "LABEL" ? el.childNodes[0]?.textContent?.trim() : el.textContent),
+    );
+    expect(order).toEqual(["今日", "前へ", "始まり", "終わり", "次へ"]);
+  });
+
   it("次へ、前へ、今日で範囲が動く", async () => {
     const root = await mount(dated);
     await act(() => {

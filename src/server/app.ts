@@ -8,7 +8,9 @@ import type { AuthSlot } from "./auth";
 import { hostOriginGuard, jsonOnlyGuard } from "./guard";
 import type { Logger } from "./log";
 import { lastFetchedAt } from "../db/cache-read";
-import { emptySyncMemory } from "./board";
+import { buildBoard, emptySyncMemory, loadBoardSettings } from "./board";
+import { mcpRoutes } from "../mcp/http";
+import type { McpReader } from "../mcp/reader";
 import { RefreshJob } from "./refresh-job";
 import { stateRoutes, syncRoutes } from "./routes/board";
 import { RateLimitGate } from "./sync/refresh";
@@ -79,6 +81,8 @@ export function createApp(options: AppOptions): Hono {
   app.route("/api/refresh", sync.refresh);
   app.route("/api/refetch", sync.refetch);
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
+  // MCP も、Host/Origin ガードと認証スロットのあと(docs/セキュリティ.md)。読む口は、画面と同じ関数で作る
+  app.route("/mcp", mcpRoutes(mcpReader(options.db, board)));
   app.route("/", staticRoutes(options.webRoot));
 
   app.onError((error, c) => {
@@ -92,4 +96,18 @@ export function createApp(options: AppOptions): Hono {
 function overridesOf(env: Readonly<Record<string, string | undefined>>): ApiOverrides {
   const read = readApiOverrides(env);
   return read.ok ? read.value : {};
+}
+
+/** MCP に渡す読む口。課題の並び、名寄せ、開いてよい URL、取得元ごとのエラーを、画面と同じにする */
+function mcpReader(db: Db, board: BoardContext): McpReader {
+  return {
+    projects: () =>
+      loadBoardSettings(db).projects.map((project) => ({
+        name: project.name,
+        ...(project.key === undefined ? {} : { key: project.key }),
+        // 取得元の URL と CSV の場所は渡さない
+        sources: project.sources.map((s) => ({ key: s.key, service: s.service, label: s.label })),
+      })),
+    board: (project) => buildBoard(db, { project }, board.memory, board.job.status()),
+  };
 }

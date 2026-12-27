@@ -53,7 +53,14 @@ async function mount(
   document.body.append(host);
   await act(() => {
     render(
-      <GanttView tasks={tasks} links={links} range={range} today={TODAY} showLine={showLine} />,
+      <GanttView
+        tasks={tasks}
+        links={links}
+        range={range}
+        today={TODAY}
+        showLine={showLine}
+        onShowLineChange={() => undefined}
+      />,
       host as HTMLElement,
     );
   });
@@ -219,7 +226,7 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
   });
 });
 
-describe("イナズマ線の切り替え(上の帯)", () => {
+describe("イナズマ線のスイッチ(docs/画面構成.md「ガント」)", () => {
   const state: BoardState = {
     projectName: "案件A",
     scope: { kind: "project" },
@@ -245,8 +252,10 @@ describe("イナズマ線の切り替え(上の帯)", () => {
   };
   const button = (root: HTMLElement, name: string) =>
     [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === name);
+  const lightningSwitch = (root: HTMLElement) =>
+    root.querySelector<HTMLInputElement>("input[role='switch']");
 
-  it("開いたときは線を出し、押すと隠す。操作できるのはガントを見ているときだけ", async () => {
+  it("ガントの上のスイッチで、線を出すか出さないかを切り替える。開いたときは出す。ガントのときだけ出し、上の帯のボタンにはしない", async () => {
     host = document.createElement("div");
     document.body.append(host);
     await act(() => {
@@ -257,20 +266,24 @@ describe("イナズマ線の切り替え(上の帯)", () => {
     });
     await act(() => Promise.resolve());
     const root = host;
-    const toggle = button(root, "イナズマ線");
-    expect(toggle?.getAttribute("aria-pressed")).toBe("true");
+    expect(button(root, "イナズマ線")).toBeUndefined();
+    expect(root.querySelector(".board-bar input[role='switch']")).toBeNull();
+    const toggle = lightningSwitch(root);
+    expect(toggle?.closest(".gantt")).not.toBeNull();
+    expect(toggle?.closest("label")?.textContent).toBe("イナズマ線");
+    expect(toggle?.checked).toBe(true);
     expect(root.querySelector(".lightning-line")).not.toBeNull();
 
     await act(() => {
       toggle?.click();
     });
-    expect(button(root, "イナズマ線")?.getAttribute("aria-pressed")).toBe("false");
+    expect(lightningSwitch(root)?.checked).toBe(false);
     expect(root.querySelector(".lightning-line")).toBeNull();
     expect(root.querySelector(".gantt-today")).not.toBeNull();
 
     await act(() => {
       button(root, "一覧")?.click();
     });
-    expect(button(root, "イナズマ線")?.disabled).toBe(true);
+    expect(lightningSwitch(root)).toBeNull();
   });
 });

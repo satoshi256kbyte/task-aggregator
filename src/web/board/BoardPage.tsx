@@ -234,18 +234,6 @@ function Board({
         />
         <SearchBox tasks={inScope} keywords={keywords} onChange={setKeywords} />
         <ViewSwitch view={view} onChange={setView} />
-        {/* 線の切り替えを操作できるのは、ガントを見ているときだけ(docs/画面構成.md) */}
-        <button
-          type="button"
-          class="lightning-toggle"
-          aria-pressed={showLine}
-          disabled={view !== "gantt"}
-          onClick={() => {
-            setShowLine(!showLine);
-          }}
-        >
-          イナズマ線
-        </button>
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         {/* ガントとバーンダウンを見ているときは、この2つの操作を出さない(docs/画面構成.md) */}
@@ -288,6 +276,7 @@ function Board({
           range={range}
           today={today}
           showLine={showLine}
+          onShowLineChange={setShowLine}
         />
       ) : (
         <>

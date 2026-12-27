@@ -37,8 +37,9 @@ test.describe("switch-task-view/see-delays-with-lightning-line", () => {
     await expect(page.locator(".lightning-late")).toHaveText(["遅れ 5 日"]);
     await expect(page.locator(".gantt-row", { hasText: "遅れている" })).toContainText("遅れ 5 日");
 
-    const toggle = page.getByRole("button", { name: "イナズマ線" });
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // 見せ方の切り替えとは別の、オンとオフのスイッチ。ガントの上にある
+    const toggle = page.locator(".gantt").getByRole("switch", { name: "イナズマ線" });
+    await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(page.locator(".lightning-line")).toHaveCount(0);
     await expect(page.locator(".lightning-late")).toHaveCount(0);
