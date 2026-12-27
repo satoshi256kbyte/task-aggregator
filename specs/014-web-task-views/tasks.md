@@ -75,16 +75,16 @@ core はユニットとプロパティ、アダプターは MSW、DB は実 SQLi
 
 ## Phase 5: User Story 3 - サービスを隠す(Priority: P2)
 
-- [ ] T017 [US3] サービスの印を、ガントとバーンダウンにも効かせる。ガントの「ほかの PR と MR」の件数も、見えているサービスの分だけにする。jsdom のテストを先に書く
-- [ ] T018 [P] [US3] E2E `switch-task-view/hide-a-service`
+- [x] T017 [US3] サービスの印を、ガントとバーンダウンにも効かせる。ガントの「ほかの PR と MR」の件数も、見えているサービスの分だけにする。jsdom のテストを先に書く
+- [x] T018 [P] [US3] E2E `switch-task-view/hide-a-service`
 
 ---
 
 ## Phase 6: User Story 4 - バーンダウンチャート(Priority: P2)
 
-- [ ] T019 [P] [US4] jsdom のテスト。実線と理想の線、凡例の文字、完了日をみなした課題の件数、期間が決まらないときの理由、日付の範囲で変わらないこと。赤を確認する
-- [ ] T020 [US4] `src/web/board/BurndownView.tsx` を書く(T019 を通す)。既存の `computeBurndown` を使う
-- [ ] T021 [P] [US4] E2E `switch-task-view/see-burndown-chart`
+- [x] T019 [P] [US4] jsdom のテスト。実線と理想の線、凡例の文字、完了日をみなした課題の件数、期間が決まらないときの理由、日付の範囲で変わらないこと。赤を確認する
+- [x] T020 [US4] `src/web/board/BurndownView.tsx` を書く(T019 を通す)。既存の `computeBurndown` を使う
+- [x] T021 [P] [US4] E2E `switch-task-view/see-burndown-chart`
 
 ---
 

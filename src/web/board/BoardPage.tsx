@@ -9,6 +9,7 @@ import type { ViewFilter } from "../../core/view-state";
 import type { BoardApi, BoardQuery } from "./api";
 import { httpBoardApi, queryString } from "./api";
 import { DateRange } from "./DateRange";
+import { BurndownView } from "./BurndownView";
 import { GanttView } from "./GanttView";
 import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
@@ -263,6 +264,9 @@ function Board({
       <Problems sources={sources} />
       {neverFetched && shown.length === 0 ? (
         <p class="empty">課題がまだありません。更新を押してください。</p>
+      ) : view === "burndown" ? (
+        // バーンダウンは日付の範囲で絞らない。期間は課題の日付から決める(docs/画面構成.md)
+        <BurndownView tasks={shown} today={today} />
       ) : tasks.length === 0 ? (
         <p class="empty">この範囲にかかる課題はありません。日付の範囲を動かしてください。</p>
       ) : view === "gantt" ? (
@@ -273,8 +277,6 @@ function Board({
           today={today}
           showLine={showLine}
         />
-      ) : view === "burndown" ? (
-        <section class="burndown" aria-label="バーンダウンチャート" />
       ) : (
         <>
           <div class="list-actions">
