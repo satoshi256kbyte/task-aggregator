@@ -1,4 +1,4 @@
-// 日付の範囲の操作(docs/画面構成.md「日付の範囲」)。始まりの日、終わりの日、前へ、次へ、今日。
+// 日付の範囲の操作(docs/画面構成.md「日付の範囲」)。左から、今日、前へ、始まりの日、終わりの日、次へ。
 import type { DateRange as Range } from "../../core/date-range";
 import { isValidRange, shiftRange } from "../../core/date-range";
 
@@ -22,6 +22,15 @@ export function DateRange({ range, initial, onChange }: DateRangeProps) {
   return (
     <fieldset class="date-range">
       <legend>日付の範囲</legend>
+      {/* 見るのは多くが今日からあとの予定なので、いちばんよく使う「今日」を一番左に置く */}
+      <button
+        type="button"
+        onClick={() => {
+          onChange(initial);
+        }}
+      >
+        今日
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -63,14 +72,6 @@ export function DateRange({ range, initial, onChange }: DateRangeProps) {
         }}
       >
         次へ
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onChange(initial);
-        }}
-      >
-        今日
       </button>
     </fieldset>
   );

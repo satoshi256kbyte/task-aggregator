@@ -586,3 +586,46 @@ button.task-link:hover {
   border: 1px solid var(--warning);
   padding: 4px 8px;
 }
+/* イナズマ線のスイッチ。チェックボックスを、つまみの付いた帯に見せる */
+.lightning-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.lightning-switch input {
+  appearance: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--border);
+  cursor: pointer;
+}
+.lightning-switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: left 0.15s;
+}
+.lightning-switch input:checked {
+  background: var(--accent);
+}
+.lightning-switch input:checked::after {
+  left: 16px;
+}
+.lightning-switch input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightning-switch input::after {
+    transition: none;
+  }
+}

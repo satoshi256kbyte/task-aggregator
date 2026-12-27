@@ -236,6 +236,7 @@ describe("ガントの枝の行の札", () => {
           range={{ start: "2026-12-01", end: "2026-12-10" }}
           today="2026-12-06"
           showLine
+          onShowLineChange={() => undefined}
         />,
         host as HTMLElement,
       );
