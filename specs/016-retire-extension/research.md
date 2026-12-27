@@ -30,6 +30,15 @@
   課題は偽のサーバーと Backlog の CSV で作る。
 - Rationale: 製品の記述のシナリオのうち、Web の E2E がないのはこの3つだけ(docs の id と `test/e2e-web/` の名前を突き合わせて確かめた)。
 
+## R6 担当者の名寄せを見る
+
+- Decision: `GET /api/assignees` を足し、`src/core/assignee.ts` の `buildAssigneeIndex` と `listPeople` で、全案件の控えの課題と対応表の人から一覧を作る。
+  画面は、設定の画面の「担当者の対応表」のタブに、「いまの名寄せ」として読むだけの一覧を置く。
+- Rationale: docs/画面構成.md は経路と一覧の決まり(人ごとに元の表記とサービス、自動の組の印、0件の文、文字として入れる)を決めているが、
+  画面のどこに置くかは書いていない。対応表を直す場所の隣に置けば、自動でまとめた組を見てから、対応表で直せる。
+  いまは拡張機能のコマンド(`taskMultiTracker.showAssignees`)にしかない。
+- Alternatives considered: 課題の画面の上の帯に置く → 上の帯は案件ごとの操作で、名寄せは全案件で共通。却下。
+
 ## R4 使う人の移行
 
 - Decision: 移す道具は作らない(clarify Q1)。README に、Web アプリで案件、トークンの割り当て、担当者の対応表を入れ直し、全部の案件を取り直す手順を書く。

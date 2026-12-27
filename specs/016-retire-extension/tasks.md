@@ -22,7 +22,13 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
   `keep-unmatched-assignees-apart.spec.ts`。拡張機能の E2E(`test/e2e/match-assignees/`)と docs/機能-担当者の名寄せ.md のシナリオを見て、
   同じことを Web の画面で確かめる。担当者の対応表は `PUT /api/settings` の `members` で入れる
 
-**Checkpoint**: 製品の記述のすべてのシナリオの id に、Web の E2E がある。
+- [ ] T013 [P] [US2] ユニットテスト `test/unit/server/routes-assignees.test.ts`。`GET /api/assignees` が、全案件の控えの課題(課題の id で1件)と
+  対応表の人から、`listPeople` の順で、人ごとの表示名、元の表記とサービス、自動の組の印を返すこと。外へ通信しないこと。赤を確認する
+- [ ] T014 [US2] `src/core/messages.ts` に応答の型を足し、`src/server/routes/assignees.ts` を書いて `/api/assignees` に置く(T013 を通す)
+- [ ] T015 [US2] 設定の画面の「担当者の対応表」のタブに、「いまの名寄せ」の一覧を足す(research R6)。0件のときは「名寄せする担当者がいません」。
+  対応表を保存したら、描き直す。jsdom のテストを先に書く。T001 の `match-by-similar-name` の E2E で、自動でまとめた組の印を確かめる
+
+**Checkpoint**: 製品の記述のすべてのシナリオの id に、Web の E2E がある。担当者の名寄せを Web の画面で確かめられる。
 
 ---
 
@@ -72,6 +78,7 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 | FR-003 拡張機能の E2E にしかないシナリオを Web で確かめる | T001 |
 | FR-004 README と CONTRIBUTING | T008、T009 |
 | FR-005 CI から拡張機能の E2E と配布をなくす | T006 |
+| FR-006 担当者の名寄せを見る | T013〜T015、T001 |
 | SC-001 `vscode` の API と依存がない | T005、T010 |
 | SC-002 すべてのシナリオに Web の E2E | T001 |
 | SC-003 品質ゲートが通る | T011 |
@@ -85,7 +92,9 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 | 重要度 | 指摘 | 対応 |
 | --- | --- | --- |
+| High | docs/画面構成.md の「担当者の名寄せを見る」(`GET /api/assignees`)が、拡張機能のコマンドにしかない。拡張機能を消すと、`match-by-similar-name` の「自動でまとめた組は、画面で一覧にして確かめられる」を満たせない | FR-006 と T013〜T015 を足した。置き場所は research R6 |
 | Low | docs/全体構成.md の `src/web/` の行は「main の VS Code の Webview を部品に書き直し」と書いている。書き直しの経緯としては正しいが、拡張機能を消すと main に Webview はなくなる | 変えない(経緯の記述)。気になるなら、別の設計の PR で直す |
 | Low | docs/画面構成.md は、アイコンの出どころについて「以前使った codicon は VS Code のアイコン」と書いている。Spec 014 で、`media/icons/NOTICE.md` のとおり使っている | 変えない |
 
-Critical、High、Medium の指摘はない。FR-001〜FR-005 と SC-001〜SC-003 は、上の表のタスクで受ける。plan の Design Feedback は None だけ。
+High の1件は、タスクを足して解いた。Critical と Medium の指摘はない。
+FR-001〜FR-006 と SC-001〜SC-003 は、上の表のタスクで受ける。plan の Design Feedback は None だけ。

@@ -107,6 +107,8 @@ docs で決まっていて、問いにしなかったこと:
 - **FR-003**: システムは、拡張機能の E2E にしかない製品のシナリオを、Web の E2E で確かめなければならない(MUST)。
 - **FR-004**: システムは、README と CONTRIBUTING を、Web アプリとコンテナの使い方と開発のしかたにしなければならない(MUST)。
 - **FR-005**: システムは、CI から、拡張機能の E2E と `.vsix` の配布をなくさなければならない(MUST)。品質ゲートの検査は弱めない。
+- **FR-006**: システムは、「担当者の名寄せを見る」一覧(`GET /api/assignees`、docs/画面構成.md)を、Web の画面に持たなければならない(MUST)。
+  拡張機能のコマンドにしかなく、拡張機能をやめると、自動でまとめた組を確かめる手段がなくなるため(`match-assignees/match-by-similar-name`)。
 
 ## Success Criteria *(mandatory)*
 
