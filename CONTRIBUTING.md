@@ -30,6 +30,14 @@ corepack pnpm install
 
 E2E は、ビルドしたサーバーを起動し、ブラウザと MCP のクライアントから、機能のシナリオを確かめます。
 GitHub と GitLab は 127.0.0.1 の偽のサーバーに向け、Backlog は作り物の CSV で読みます([docs/品質.md](docs/品質.md))。
+E2E は、アプリを 18080、偽の GitHub を 18181、偽の GitLab を 18182 で待ち受けます。
+同じマシンで別の作業ツリーの E2E を同時に動かすときは、`TMT_E2E_PORT_BASE` で起点をずらします。
+偽の GitHub と GitLab は、起点に 101 と 102 を足した番号を使います。
+
+```bash
+TMT_E2E_PORT_BASE=28080 corepack pnpm run test:e2e
+```
+
 初めて動かすときは、Playwright のブラウザを入れます。
 
 ```bash

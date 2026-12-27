@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import {
+  APP_PORT,
   DATA_DIR_ENV,
   E2E_GITHUB_TOKEN,
   E2E_GITHUB_TOKEN_K,
@@ -14,7 +15,7 @@ import {
   FAKE_PORTS,
 } from "./test/e2e-web/env";
 
-const port = 18080;
+const port = APP_PORT;
 // テストのプロセスも同じ設定を読むので、最初に作ったフォルダーを環境変数で引き継ぐ。DB を直接見る E2E が使う
 const dataDir = process.env[DATA_DIR_ENV] ?? mkdtempSync(join(tmpdir(), "tmt-e2e-web-"));
 process.env[DATA_DIR_ENV] = dataDir;
