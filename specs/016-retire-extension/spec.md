@@ -28,6 +28,15 @@ E2E のテストの名前は、次のシナリオの id にそろえる。拡張
 
 ## Clarifications
 
+### Session 2026-12-27
+
+- Q1: 拡張機能の設定(`settings.json`)と控え(拡張機能の保存場所)を、Web アプリへ移す道具を作るか? /
+  Options: A 作らない(Web アプリで設定を入れ直し、全部取り直す)、B 作る
+  → A(2026-12-27、利用者が選んだ)。README に、入れ直しと全部取り直しの手順を書く
+- Q2: 公開した `.vsix` の Release を残すか? / Options: A 残す、B 消す
+  → B(2026-12-27、利用者が選んだ)。確かめたところ、GitHub の Release とタグは1つもない(`gh release list` が0件)。
+  消すものはないので、`release` ワークフローと、README の `.vsix` の取り方を消すことで足りる
+
 docs で決まっていて、問いにしなかったこと:
 
 - 消すのは、VS Code の拡張機能 API を使うもの、`@types/vscode` と `engines.vscode`、`@vscode/vsce` と `.vsix` と `release` ワークフロー、
@@ -86,8 +95,8 @@ docs で決まっていて、問いにしなかったこと:
 ### Edge Cases
 
 - 拡張機能だけが使っていた `src/` の部品を消しても、Web アプリと MCP の型の検査とテストが通る。
-- 拡張機能の保存場所に控えや設定を持っていた使う人は、Web アプリで設定を入れ直し、全部取り直す(移す道具は作らない。plan で確かめる)。
-- 既に公開した `.vsix` の Release は消さない(過去の版として残す。plan で確かめる)。
+- 拡張機能の保存場所に控えや設定を持っていた使う人は、Web アプリで設定を入れ直し、全部取り直す(移す道具は作らない。Q1)。
+- `.vsix` を配っていた Release はない(Q2)。`release` ワークフローを消したあと、新しい Release も作られない。
 
 ## Requirements *(mandatory)*
 
