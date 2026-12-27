@@ -84,6 +84,9 @@ describe("PR/MRだけの一覧", () => {
     expect(root.textContent).toContain("pr");
     expect(root.textContent).toContain("mr");
     expect(root.textContent).not.toContain("issue");
+    const note = root.querySelector(".pull-only-note");
+    expect(note?.textContent).toContain("PR/MR だけを見せています");
+    expect(note?.querySelector("a")?.getAttribute("href")).toBe("/?project=%E6%A1%88%E4%BB%B6A");
     await act(() => {
       [...root.querySelectorAll<HTMLButtonElement>(".view-modes button")]
         .find((button) => button.textContent === "ガント")
@@ -91,5 +94,6 @@ describe("PR/MRだけの一覧", () => {
     });
     expect(window.location.search).not.toContain("pulls=only");
     expect(root.textContent).toContain("issue");
+    expect(root.querySelector(".pull-only-note")).toBeNull();
   });
 });

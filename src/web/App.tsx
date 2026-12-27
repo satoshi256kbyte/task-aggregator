@@ -57,9 +57,12 @@ function Navigation({
         class="nav-toggle"
         aria-expanded={open}
         aria-controls="project-tree"
+        // 閉じた列は狭く、文字は1字ずつ折り返して読めないので、記号にして名前は読み上げとツールチップで伝える
+        aria-label={open ? undefined : "案件の一覧を開く"}
+        title={open ? undefined : "案件の一覧を開く"}
         onClick={onToggle}
       >
-        {open ? "案件の一覧を閉じる" : "案件の一覧を開く"}
+        {open ? "案件の一覧を閉じる" : "»"}
       </button>
       <div class="nav-common-actions">
         <RefetchDialog

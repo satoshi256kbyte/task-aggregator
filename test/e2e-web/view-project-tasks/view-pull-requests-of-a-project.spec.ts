@@ -55,12 +55,27 @@ test.describe("view-project-tasks/view-pull-requests-of-a-project", () => {
     expect(await titles(page)).toEqual(["プルリクエスト"]);
     expect(page.url()).toContain("pulls=only");
     expect(api.count()).toBe(before);
+    await expect(
+      page.getByRole("status").filter({ hasText: "PR/MR だけを見せています" }),
+    ).toBeVisible();
 
+    // 案件の全部へ戻る
+    await page.getByRole("main").getByRole("link", { name: "案件の全部を見る" }).click();
+    await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await showList(page);
+    expect((await titles(page)).sort()).toEqual(["プルリクエスト", "通常の課題"].sort());
+
+    // ガントチャートを選ぶと、PR/MR だけの絞り込みは外れる
     await page
       .getByRole("navigation", { name: "案件の一覧" })
-      .getByRole("link", { name: "統合ガントチャート", exact: true })
+      .getByRole("link", { name: "PR/MR", exact: true })
       .click();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
+    await page
+      .getByRole("group", { name: "見せ方" })
+      .getByRole("button", { name: "ガント" })
+      .click();
+    expect(page.url()).not.toContain("pulls=only");
     await showList(page);
     expect((await titles(page)).sort()).toEqual(["プルリクエスト", "通常の課題"].sort());
     expect(api.count()).toBe(before);

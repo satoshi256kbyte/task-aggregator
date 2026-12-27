@@ -252,6 +252,14 @@ function Board({
             }
           }}
         />
+        {pullOnly && (
+          <p class="pull-only-note" role="status">
+            PR/MR だけを見せています。
+            <a class="back-to-project" href={`/?${queryString({ project: state.projectName })}`}>
+              案件の全部を見る
+            </a>
+          </p>
+        )}
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         {/* ガントとバーンダウンを見ているときは、この2つの操作を出さない(docs/画面構成.md) */}

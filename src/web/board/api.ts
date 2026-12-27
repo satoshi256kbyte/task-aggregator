@@ -91,7 +91,8 @@ export const httpBoardApi: BoardApi = {
       fetch("/api/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(query),
+        // PR/MR だけの絞り込みは画面の中だけのもので、更新の範囲には関係しないので送らない
+        body: JSON.stringify({ ...query, pulls: undefined }),
       }),
     );
   },
