@@ -184,3 +184,10 @@ T005: ナビゲーション起点の E2E
 
 Critical と High の指摘はない。対象概要の重複除去、CSVパス非開示、確認後の起動、取消し時の要求0件、
 フォーカス循環、ナビゲーション配置は、ユニットテストとWeb E2Eで確認した。
+
+## main に追いついたあとの Analyze(2026-12-27)
+
+設計の PR #112 がマージされ、main(Spec 016〜018 を含む)に追いついた。
+docs/製品の画面.md と docs/画面構成.md の記述は、実装と食い違わない。Critical、High、Medium の指摘はない。
+品質ゲートは、format:check、lint、check:read-only、typecheck、test:coverage(1244件)、build、
+test:e2e(70本。CSP の違反がないことを確かめる E2E を含む)がすべて通った。

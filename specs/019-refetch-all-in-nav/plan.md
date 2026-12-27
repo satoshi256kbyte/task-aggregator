@@ -53,8 +53,8 @@
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方、課題の画面 | 全部取り直すを左ナビゲーションの共通操作へ移し、対象内訳を画面内ダイアログで確認する | TBD | approved |
-| docs/画面構成.md | ナビゲーション、HTTP API、課題の画面、更新と全部取り直し | 共通操作領域、対象集計、`role="dialog"`、フォーカス、取消し時の0要求を記述する | TBD | approved |
+| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方、課題の画面 | 全部取り直すを左ナビゲーションの共通操作へ移し、対象内訳を画面内ダイアログで確認する | #112 | merged |
+| docs/画面構成.md | ナビゲーション、HTTP API、課題の画面、更新と全部取り直し | 共通操作領域、対象集計、`role="dialog"`、フォーカス、取消し時の0要求を記述する | #112 | merged |
 | .specify/memory/constitution.md | なし | 原則は変更しない | - | - |
 
 ## Phase 0: Research Summary
