@@ -1,7 +1,6 @@
 // 元の課題を開いてよい URL かを決める(docs/画面構成.md「openUrl」、docs/セキュリティ.md)。
 // 拡張機能と Web のサーバーの両方が使う。URL を作らず、控えの URL を検査するだけ。
 import type { ResolvedSource } from "../config/settings";
-import type { CacheFile } from "./types";
 
 function parse(raw: string): URL | null {
   try {
@@ -32,18 +31,4 @@ function matchesSource(url: URL, source: Pick<ResolvedSource, "url">): boolean {
 export function openableUrl(raw: string, source: Pick<ResolvedSource, "url">): string | null {
   const url = parse(raw);
   return url !== null && matchesSource(url, source) ? raw : null;
-}
-
-/** 案件の取得元の控えから id を探し、開いてよい URL だけ返す。なければ null */
-export function resolveOpenableUrl(
-  id: string,
-  sources: readonly ResolvedSource[],
-  cache: CacheFile,
-): string | null {
-  for (const source of sources) {
-    const task = cache.sources[source.key]?.tasks.find((t) => t.id === id);
-    if (task === undefined) continue;
-    return openableUrl(task.url, source);
-  }
-  return null;
 }

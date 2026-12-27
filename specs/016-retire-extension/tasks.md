@@ -36,7 +36,7 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 - [x] T002 [US3] `src/extension/`、`src/webview/`、`src/storage/`、`src/core/quick-pick-text.ts` と、それらのユニットテスト
   (`test/unit/settings-controller`、`webview-*`、`cache`、`open-task`、`quick-pick-text`)を消す
-- [ ] T003 [US3] 消したあと、使われなくなった export と、拡張機能だけが使う関数(`src/config/settings.ts` の `settings.json` を読む部分など)を探して消す。
+- [x] T003 [US3] 消したあと、使われなくなった export と、拡張機能だけが使う関数(`src/config/settings.ts` の `settings.json` を読む部分など)を探して消す。
   Web アプリと MCP が使うものは残す。`pnpm run typecheck` と `pnpm run test` が通ること
 - [x] T004 [US3] `test/e2e/`(ExTester)を消す
 - [ ] T005 [US3] `package.json` から、拡張機能の項目(`engines.vscode`、`main`、`activationEvents`、`capabilities`、`contributes`、`categories`、

@@ -66,29 +66,6 @@ export interface StateMessage {
   openSeq?: number;
 }
 
-export type ExtensionToWebview = StateMessage;
-
-export type WebviewToExtension =
-  { type: "ready" } | { type: "refresh" } | { type: "openTask"; id: string };
-
-/** Webview から受け取った値は信用しない。知っている形だけ通し、知らないものは null(捨てる) */
-export function parseWebviewMessage(value: unknown): WebviewToExtension | null {
-  if (typeof value !== "object" || value === null) return null;
-  const record = value as Record<string, unknown>;
-  switch (record["type"]) {
-    case "ready":
-      return { type: "ready" };
-    case "refresh":
-      return { type: "refresh" };
-    case "openTask": {
-      const id = record["id"];
-      return typeof id === "string" ? { type: "openTask", id } : null;
-    }
-    default:
-      return null;
-  }
-}
-
 // --- ブラウザの画面とサーバーの間の HTTP API(docs/画面構成.md、docs/データ構造.md) ---
 
 export type ApiService = "backlog" | "github" | "gitlab";
