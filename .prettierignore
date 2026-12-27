@@ -3,8 +3,6 @@ dist
 coverage
 reports
 .stryker-tmp
-test-resources
-.vscode-test
 pnpm-lock.yaml
 # Markdown は markdownlint-cli2 で検査する
 *.md

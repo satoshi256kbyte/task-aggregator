@@ -67,26 +67,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      # ここで作る .vsix は、E2E に使うだけで、残さない。配る .vsix は release.yml が作る
-      - name: ビルドと .vsix
-        run: pnpm run package
-      - name: VS Code と ChromeDriver のキャッシュ
-        uses: actions/cache@v6
-        with:
-          path: test-resources
-          key: e2e-vscode-${{ runner.os }}-${{ hashFiles('test/e2e/run.mjs', 'pnpm-lock.yaml') }}
-      - name: E2E
-        run: xvfb-run --auto-servernum -s "-screen 0 1280x1024x24" pnpm run test:e2e
-      - name: 失敗した E2E の記録を残す
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-screenshots
-          path: test-resources/screenshots
-          if-no-files-found: ignore
-      # 画面の枠の E2E(名前は foundation/<内容>。docs/品質.md)。ビルドしたサーバーを起動して確かめる
+      # 機能のシナリオの E2E(名前はシナリオの id。docs/品質.md)。ビルドしたサーバーを起動して、ブラウザと MCP のクライアントから確かめる
       - name: サーバーと画面のビルド
-        run: pnpm run build:server && pnpm run build:web
+        run: pnpm run build
       - name: Playwright のブラウザのキャッシュ
         id: playwright-cache
         uses: actions/cache@v6
@@ -99,13 +82,13 @@ jobs:
       - name: Playwright のブラウザの依存を入れる(キャッシュがあるとき)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
-      - name: 画面の枠の E2E
-        run: pnpm run test:e2e:web
-      - name: 失敗した画面の枠の E2E の記録を残す
+      - name: E2E
+        run: pnpm run test:e2e
+      - name: 失敗した E2E の記録を残す
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-web-results
+          name: e2e-results
           path: test-results
           if-no-files-found: ignore
 

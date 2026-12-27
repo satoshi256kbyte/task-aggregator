@@ -39,13 +39,13 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 - [x] T003 [US3] 消したあと、使われなくなった export と、拡張機能だけが使う関数(`src/config/settings.ts` の `settings.json` を読む部分など)を探して消す。
   Web アプリと MCP が使うものは残す。`pnpm run typecheck` と `pnpm run test` が通ること
 - [x] T004 [US3] `test/e2e/`(ExTester)を消す
-- [ ] T005 [US3] `package.json` から、拡張機能の項目(`engines.vscode`、`main`、`activationEvents`、`capabilities`、`contributes`、`categories`、
+- [x] T005 [US3] `package.json` から、拡張機能の項目(`engines.vscode`、`main`、`activationEvents`、`capabilities`、`contributes`、`categories`、
   `publisher`、`displayName`)と、`build:extension`、`build:webview`、`package` のスクリプトと、`@types/vscode`、`@vscode/vsce`、
   `vscode-extension-tester` などの依存を外す。`build` をサーバーと画面のビルドに、`test:e2e:web` を `test:e2e` にする(research R2)。
   `pnpm install --frozen-lockfile` が通ること
-- [ ] T006 [US3] `.github/workflows/release.yml` を消し、`ci.yml` から拡張機能の E2E のジョブ(`xvfb-run`、`.vsix`)を外す。
+- [x] T006 [US3] `.github/workflows/release.yml` を消し、`ci.yml` から拡張機能の E2E のジョブ(`xvfb-run`、`.vsix`)を外す。
   Web の E2E のジョブは、docs/品質.md の表(`e2e` のジョブで `pnpm run build` と `pnpm run test:e2e`)に合わせる。`actionlint` が通ること
-- [ ] T007 [US3] `vitest.config.ts`、`stryker.config.json`、ESLint の設定、`.gitignore`、`.vscodeignore`、`tsconfig.json` などから、
+- [x] T007 [US3] `vitest.config.ts`、`stryker.config.json`、ESLint の設定、`.gitignore`、`.vscodeignore`、`tsconfig.json` などから、
   拡張機能だけのための項目を外す。`media/icon.svg` を消す(`media/icons/` は残す)。検査の対象は弱めない
 
 **Checkpoint**: リポジトリに `vscode` の API、`.vsix`、ExTester がない。
