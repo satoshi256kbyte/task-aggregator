@@ -62,10 +62,10 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 ## Phase 4: Polish と確かめ
 
-- [ ] T010 リポジトリ全体で、`vscode`、`vsix`、`vsce`、`ExTester`、`拡張機能` を検索し、残りが過去の Spec(`specs/001`〜`015`)と
+- [x] T010 リポジトリ全体で、`vscode`、`vsix`、`vsce`、`ExTester`、`拡張機能` を検索し、残りが過去の Spec(`specs/001`〜`015`)と
   docs/技術スタック.md の「廃止するもの」だけであることを確かめる
-- [ ] T011 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
-- [ ] T012 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
+- [x] T011 品質ゲートをすべて通す(docs/品質.md)。ゲートを通すために、検査を弱める変更はしない
+- [x] T012 実装のあと、PR の前に、spec、plan、tasks とコードと docs の食い違いを `/speckit.analyze` の形で確かめる
 
 ---
 
@@ -98,3 +98,16 @@ Web アプリと MCP の振る舞いは変えない。品質ゲートを通す�
 
 High の1件は、タスクを足して解いた。Critical と Medium の指摘はない。
 FR-001〜FR-006 と SC-001〜SC-003 は、上の表のタスクで受ける。plan の Design Feedback は None だけ。
+
+## 実装のあとの Analyze(2026-12-27)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Low | T010 の検索で、`webview/index.html` と `webview/settings.html`(拡張機能の画面の HTML)、`pnpm-workspace.yaml` の `@vscode/vsce-sign`、4つのソースのコメントが残っていた | 消すか、Web アプリの記述に直した |
+| Low | 「いまの名寄せ」の一覧は画面を変えるが、PR に貼るスクリーンショットに設定の「担当者の対応表」のタブがなかった | `test/e2e-web/screenshots/screens.spec.ts` に足した |
+
+検索の残りは、過去の Spec、docs/技術スタック.md の「廃止するもの」、README の「VS Code の拡張機能から移る」、
+`media/icons/NOTICE.md`(codicon の使用許諾)、`.kiro/` だけである。
+製品の記述のシナリオの id 57件は、すべて Web の E2E にある(SC-002)。
+品質ゲートは、format:check、lint、check:read-only、typecheck、test:coverage(1232件)、build、test:e2e(64件)、
+markdownlint がすべて通った(SC-003)。Critical、High、Medium の指摘はない。
