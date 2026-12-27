@@ -4,10 +4,11 @@ import { defaultRange, inRange } from "../../core/date-range";
 import type { DateRange as Range } from "../../core/date-range";
 import type { BoardState, BoardTask, RefreshStatus as Status } from "../../core/messages";
 import type { Service } from "../../core/types";
+import { pullRequestsOnly } from "../../core/pull-requests";
 import { initialFilter, lastRefreshed, visibleSources } from "../../core/view-state";
 import type { ViewFilter } from "../../core/view-state";
 import type { BoardApi, BoardQuery } from "./api";
-import { httpBoardApi, queryString } from "./api";
+import { httpBoardApi, pageQueryString, queryString } from "./api";
 import { DateRange } from "./DateRange";
 import { BurndownView } from "./BurndownView";
 import { GanttView } from "./GanttView";
@@ -116,6 +117,7 @@ function ServiceToggles({
 
 interface BoardProps {
   state: BoardState;
+  query: BoardQuery;
   today: string;
   status: Status;
   pending: boolean;
@@ -128,6 +130,7 @@ interface BoardProps {
 
 function Board({
   state,
+  query,
   today,
   status,
   pending,
@@ -140,16 +143,20 @@ function Board({
   const initial = useMemo(() => defaultRange(today), [today]);
   const [range, setRange] = useState<Range>(initial);
   const [filter, setFilter] = useState<ViewFilter>(() => initialFilter(state.scope, state.sources));
-  const [view, setView] = useState<BoardView>(INITIAL_VIEW);
+  const [pullOnly, setPullOnly] = useState(query.pulls === "only");
+  const [view, setView] = useState<BoardView>(() =>
+    query.pulls === "only" ? "list" : INITIAL_VIEW,
+  );
   // イナズマ線は、ページを開くたびに出す(状態は保存しない)
   const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
   // 検索のキーワードも保存しない。描き直しでは Board を作り直さないので、残る
   const [keywords, setKeywords] = useState<Keyword[]>([]);
-  // 候補の出どころは、見せている範囲(案件、取得元、サービスの印)のタスク
+  // PR/MRの絞り込みは画面内だけで行い、/api/stateのクエリには含めない。
   const inScope = state.tasks.filter((task) => inFilter(task, filter));
-  const shown = inScope.filter((task) => matchesKeywords(task, keywords));
+  const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
+  const shown = pullScope.filter((task) => matchesKeywords(task, keywords));
   const tasks = shown.filter((task) => inRange(task, range));
   // 札で絞る操作と並びは、一覧だけに効く。ページを開くたびに、絞り込みなし、期限の順に戻す
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
@@ -230,8 +237,21 @@ function Board({
           onRedraw={onRedraw}
           onPostpone={onPostpone}
         />
-        <SearchBox tasks={inScope} keywords={keywords} onChange={setKeywords} />
-        <ViewSwitch view={view} onChange={setView} />
+        <SearchBox tasks={pullScope} keywords={keywords} onChange={setKeywords} />
+        <ViewSwitch
+          view={view}
+          onChange={(next) => {
+            setView(next);
+            if (pullOnly && next !== "list") {
+              setPullOnly(false);
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.delete("pulls");
+                window.history.replaceState(null, "", url);
+              }
+            }
+          }}
+        />
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         {/* ガントとバーンダウンを見ているときは、この2つの操作を出さない(docs/画面構成.md) */}
@@ -320,6 +340,7 @@ export function BoardPage({
   const externalStatusHandled = useRef<Status | null>(null);
   // 範囲は key(クエリの文字)で比べる。query のオブジェクトは描くたびに作り直されるため
   const key = queryString(query);
+  const pageKey = pageQueryString(query);
 
   const load = useCallback(
     (onReady?: (state: BoardState) => void) => {
@@ -419,8 +440,9 @@ export function BoardPage({
     case "ready":
       return (
         <Board
-          key={key}
+          key={pageKey}
           state={loaded.state}
+          query={query}
           today={today}
           status={status ?? loaded.state.refresh}
           pending={pending}

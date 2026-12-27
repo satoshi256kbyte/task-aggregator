@@ -87,9 +87,9 @@ test/e2e-web/view-project-tasks/*.spec.ts
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方 | 開閉、案件ごとの木(統合ガントチャート、PR/MR、サービス)、取得元の行の出し方、並び替え | design/nav-tree | 承認待ち |
-| docs/機能-案件の課題の表示.md(製品の記述) | シナリオ | `hide-the-project-list`、`view-pull-requests-of-a-project`、`reorder-projects` を足す。`view-one-connection-of-a-project` に取得元が2つ以上の前提を足す | design/nav-tree | 承認待ち |
-| docs/画面構成.md | 画面の経路、ナビゲーション | 木の図と表、開閉と localStorage、`pulls=only`、並び替えの保存 | design/nav-tree | 承認待ち |
+| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方 | 開閉、案件ごとの木(統合ガントチャート、PR/MR、サービス)、取得元の行の出し方、並び替え | 未作成(push 待ち) | 承認済み |
+| docs/機能-案件の課題の表示.md(製品の記述) | シナリオ | `hide-the-project-list`、`view-pull-requests-of-a-project`、`reorder-projects` を足す。`view-one-connection-of-a-project` に取得元が2つ以上の前提を足す | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | 画面の経路、ナビゲーション | 木の図と表、開閉と localStorage、`pulls=only`、並び替えの保存 | 未作成(push 待ち) | 承認済み |
 | .specify/memory/constitution.md | なし | 原則は変えない | - | - |
 
 ## Phase 0: Research Summary

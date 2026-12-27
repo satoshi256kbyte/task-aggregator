@@ -3,13 +3,17 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
 import type { NavResponse, RefreshStatus } from "../core/messages";
+import { moveProject } from "../core/project-order";
 import type { BoardApi } from "./board/api";
-import { httpBoardApi, queryFromSearch, queryString } from "./board/api";
+import { httpBoardApi, queryFromSearch } from "./board/api";
 import { BoardPage } from "./board/BoardPage";
+import { NavTree } from "./NavTree";
+import type { FocusRequest, ProjectMove } from "./NavTree";
 import { RefetchDialog } from "./RefetchDialog";
-import { SERVICE_NAMES } from "./board/labels";
 import { NotFound } from "./NotFound";
+import { readNavOpen, writeNavOpen } from "./nav-open";
 import type { SettingsApi } from "./settings/api";
+import { httpSettingsApi } from "./settings/api";
 import { SettingsPage } from "./settings/SettingsPage";
 
 type Loaded = { state: "loading" } | { state: "error" } | { state: "ready"; nav: NavResponse };
@@ -29,13 +33,34 @@ function Navigation({
   nav,
   syncStatus,
   onRefetch,
+  open,
+  onToggle,
+  currentProject,
+  onMove,
+  focusRequest,
+  statusMessage,
 }: {
   nav: NavResponse;
   syncStatus: RefreshStatus | null;
   onRefetch: () => void;
+  open: boolean;
+  onToggle: () => void;
+  currentProject: string | undefined;
+  onMove: (move: ProjectMove) => void;
+  focusRequest: FocusRequest;
+  statusMessage: string;
 }) {
   return (
     <>
+      <button
+        type="button"
+        class="nav-toggle"
+        aria-expanded={open}
+        aria-controls="project-tree"
+        onClick={onToggle}
+      >
+        {open ? "案件の一覧を閉じる" : "案件の一覧を開く"}
+      </button>
       <div class="nav-common-actions">
         <RefetchDialog
           summary={nav.refetch}
@@ -43,50 +68,27 @@ function Navigation({
           onConfirm={onRefetch}
         />
       </div>
-      {nav.missingConnections.length > 0 && (
+      {statusMessage !== "" && (
+        <p role="status" class="nav-status">
+          {statusMessage}
+        </p>
+      )}
+      {open && nav.missingConnections.length > 0 && (
         <p role="status" class="missing-connections">
           {`取得元のない案件があります: ${nav.missingConnections.join("、")}。設定の画面で取得元を足してください。`}
         </p>
       )}
-      {nav.projects.length === 0 ? (
-        <p>案件がまだありません。</p>
-      ) : (
-        <ul class="project-list">
-          {nav.projects.map((project) => (
-            <li key={project.name}>
-              <a href={`/?${queryString({ project: project.name })}`}>{project.name}</a>
-              <ul>
-                {project.services.map((service) => (
-                  <li key={service.service}>
-                    <a
-                      href={`/?${queryString({ project: project.name, service: service.service })}`}
-                    >
-                      {SERVICE_NAMES[service.service]}
-                    </a>
-                    <ul>
-                      {service.sources.map((source) => (
-                        <li key={source.key}>
-                          <a
-                            href={`/?${queryString({ project: project.name, source: source.key })}`}
-                            title={source.url}
-                          >
-                            {source.label}
-                          </a>
-                          {source.failed && (
-                            <span class="failed" role="img" aria-label="前回の取得が失敗しました">
-                              ⚠
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open &&
+        (nav.projects.length === 0 ? (
+          <p>案件がまだありません。</p>
+        ) : (
+          <NavTree
+            nav={nav}
+            currentProject={currentProject}
+            onMove={onMove}
+            focusRequest={focusRequest}
+          />
+        ))}
     </>
   );
 }
@@ -99,21 +101,31 @@ export function App({
   today = localDate(new Date()),
 }: AppProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const [navOpen, setNavOpen] = useState(() => readNavOpen());
+  const [focusRequest, setFocusRequest] = useState<FocusRequest>(null);
+  const [navStatus, setNavStatus] = useState("");
+  const settings = settingsApi ?? httpSettingsApi;
 
-  const loadNav = useCallback(() => {
-    let active = true;
-    boardApi.nav().then(
-      (nav) => {
-        if (active) setLoaded({ state: "ready", nav });
-      },
-      () => {
-        if (active) setLoaded({ state: "error" });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [boardApi]);
+  const loadNav = useCallback(
+    (onLoaded?: () => void) => {
+      let active = true;
+      boardApi.nav().then(
+        (nav) => {
+          if (active) {
+            setLoaded({ state: "ready", nav });
+            onLoaded?.();
+          }
+        },
+        () => {
+          if (active) setLoaded({ state: "error" });
+        },
+      );
+      return () => {
+        active = false;
+      };
+    },
+    [boardApi],
+  );
 
   useEffect(() => loadNav(), [loadNav]);
 
@@ -142,29 +154,116 @@ export function App({
     });
   }, [boardApi]);
 
+  const restoreProjectFocus = useCallback((request: ProjectMove) => {
+    setTimeout(() => {
+      const buttons = [
+        ...document.querySelectorAll<HTMLButtonElement>("button[data-project-move]"),
+      ];
+      const same = buttons.find(
+        (button) =>
+          button.dataset.projectMove === request.projectName &&
+          button.dataset.direction === String(request.delta),
+      );
+      const target = same?.disabled
+        ? buttons.find(
+            (button) =>
+              button.dataset.projectMove === request.projectName &&
+              button.dataset.direction === String(-request.delta),
+          )
+        : same;
+      target?.focus();
+    }, 0);
+  }, []);
+
+  const move = useCallback(
+    async ({ projectName, delta }: ProjectMove) => {
+      if (loaded.state !== "ready") return;
+      setFocusRequest({ projectName, delta });
+      setNavStatus("案件の並びを保存しています");
+      try {
+        const current = await settings.load();
+        const projects = moveProject(
+          current.projects,
+          loaded.nav.projects.map((project) => project.name),
+          projectName,
+          delta,
+        );
+        const { revision, ...document } = current;
+        const outcome = await settings.save(revision, {
+          ...document,
+          projects,
+        });
+        if (outcome.kind === "saved") {
+          setNavStatus("案件の並びを保存しました");
+          loadNav(() => {
+            restoreProjectFocus({ projectName, delta });
+          });
+        } else if (outcome.kind === "conflict") {
+          setNavStatus("設定が外で変わったため、案件の並びを読み直しました");
+          loadNav(() => {
+            restoreProjectFocus({ projectName, delta });
+          });
+        } else if (outcome.kind === "invalid") {
+          setNavStatus("設定を保存できなかったため、案件の並びを読み直しました");
+          loadNav(() => {
+            restoreProjectFocus({ projectName, delta });
+          });
+        } else {
+          setNavStatus("設定を保存できなかったため、案件の並びを読み直しました");
+          loadNav(() => {
+            restoreProjectFocus({ projectName, delta });
+          });
+        }
+      } catch {
+        setNavStatus("設定を読み書きできなかったため、案件の並びを読み直しました");
+        loadNav(() => {
+          restoreProjectFocus({ projectName, delta });
+        });
+      }
+    },
+    [loaded, loadNav, restoreProjectFocus, settings],
+  );
+
   const query = queryFromSearch(search);
 
   return (
-    <div class="layout">
+    <div class={`layout ${navOpen ? "nav-open" : "nav-closed"}`}>
       <nav aria-label="案件の一覧">
-        <h1>Task Aggregator</h1>
-        <ul class="nav-links">
-          <li>
-            <a href="/" aria-current={path === "/" ? "page" : undefined}>
-              課題
-            </a>
-          </li>
-          <li>
-            <a href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
-              設定
-            </a>
-          </li>
-        </ul>
-        <h2>案件</h2>
+        {navOpen && (
+          <>
+            <h1>Task Aggregator</h1>
+            <ul class="nav-links">
+              <li>
+                <a href="/" aria-current={path === "/" ? "page" : undefined}>
+                  課題
+                </a>
+              </li>
+              <li>
+                <a href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
+                  設定
+                </a>
+              </li>
+            </ul>
+          </>
+        )}
         {loaded.state === "loading" && <p>読み込んでいます。</p>}
         {loaded.state === "error" && <p role="alert">案件の一覧を読めませんでした。</p>}
         {loaded.state === "ready" && (
-          <Navigation nav={loaded.nav} syncStatus={syncStatus} onRefetch={refetch} />
+          <Navigation
+            nav={loaded.nav}
+            syncStatus={syncStatus}
+            onRefetch={refetch}
+            open={navOpen}
+            onToggle={() => {
+              const next = !navOpen;
+              setNavOpen(next);
+              writeNavOpen(next);
+            }}
+            currentProject={query?.project}
+            onMove={(request) => void move(request)}
+            focusRequest={focusRequest}
+            statusMessage={navStatus}
+          />
         )}
       </nav>
       <main>
@@ -176,7 +275,7 @@ export function App({
         )}
         {path === "/settings" ? (
           <SettingsPage
-            {...(settingsApi === undefined ? {} : { api: settingsApi })}
+            api={settings}
             onSaved={() => {
               // 設定を保存したら、ナビゲーションを作り直す(docs/画面構成.md「ナビゲーション」)
               loadNav();
