@@ -14,6 +14,19 @@ test.describe("switch-task-view/open-selected-tasks-in-browser", () => {
     request,
   }) => {
     ({ api } = await prepareBoard(page, context, request));
+    // 開いたタブが外のサービスへ通信しないよう、元のページは作り物の空のページで返す
+    const opened: string[] = [];
+    await context.route(
+      (url) => url.hostname === "github.com" || url.hostname === "example.backlog.com",
+      (route) => {
+        opened.push(route.request().url());
+        return route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: "<title>元のページ</title>",
+        });
+      },
+    );
     const firstPopup = context.waitForEvent("page");
     const secondPopup = context.waitForEvent("page");
     await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
@@ -21,18 +34,14 @@ test.describe("switch-task-view/open-selected-tasks-in-browser", () => {
     await firstPopup;
     await secondPopup;
     await expect
-      .poll(() => context.pages().map((popup) => popup.url()))
+      .poll(() => [...opened].sort())
       .toEqual(
-        expect.arrayContaining([
-          expect.stringMatching(/github\.com\/org\/link\/issues\/1/),
-          expect.stringMatching(/backlog\.com\/view\/LINK-1/),
-        ]),
+        ["https://example.backlog.com/view/LINK-1", "https://github.com/org/link/issues/1"].sort(),
       );
-    const opened = context.pages().filter((popup) => /issues\/1|LINK-1/.test(popup.url()));
-    expect(opened).toHaveLength(2);
+    const popups = context.pages().filter((popup) => popup !== page);
+    expect(popups).toHaveLength(2);
     await expect(page.locator(".copy-note")).toContainText("2件の課題をブラウザーで開きました");
     await expect(page.locator(".copy-note")).toContainText("リンクのない 1件は開いていません");
-    await opened[0]?.close();
-    await opened[1]?.close();
+    for (const popup of popups) await popup.close();
   });
 });
