@@ -98,6 +98,27 @@ input {
   font-size: 0.85em;
   color: var(--muted);
 }
+.saved-search-undo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 0.85em;
+}
+.saved-search-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.saved-search-item a {
+  overflow-wrap: anywhere;
+}
+.saved-search-item button {
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
 .project-list,
 .project-list ul {
   margin: 0;
@@ -227,6 +248,22 @@ input {
   background: none;
   color: var(--fg);
   cursor: pointer;
+}
+.save-search-form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.save-search-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.save-search-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error);
 }
 .view-modes {
   display: inline-flex;

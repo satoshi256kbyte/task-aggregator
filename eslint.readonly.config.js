@@ -35,7 +35,7 @@ const noPost = {
 // 範囲のクエリを付けるため、先頭が /api/ の固定の文字で始まるテンプレート文字列も受け付ける(ホストは変えられない)。
 const webFetchOnlyOwnApi = {
   selector:
-    "CallExpression[callee.name='fetch']:not([arguments.0.type='Literal'][arguments.0.value=/^\\/api\\//]):not([arguments.0.type='TemplateLiteral'][arguments.0.quasis.0.value.raw=/^\\/api\\/[a-z-]+\\?/])",
+    "CallExpression[callee.name='fetch']:not([arguments.0.type='Literal'][arguments.0.value=/^\\/api\\//]):not([arguments.0.type='TemplateLiteral'][arguments.0.quasis.0.value.raw=/^\\/api\\/[a-z-]+(?:\\/[a-z0-9_-]+)*\\/?(?:\\?|$)/])",
   message:
     "画面の fetch は、同じサーバーの /api/ だけを呼びます(外部サービスへは呼ばない。constitution II)。",
 };

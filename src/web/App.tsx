@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
-import type { NavResponse, RefreshStatus } from "../core/messages";
+import type { NavResponse, RefreshStatus, SavedSearchSummary } from "../core/messages";
 import { moveProject } from "../core/project-order";
 import type { BoardApi } from "./board/api";
 import { httpBoardApi, queryFromSearch } from "./board/api";
@@ -37,6 +37,9 @@ function Navigation({
   onToggle,
   currentProject,
   onMove,
+  onDeleteSavedSearch,
+  onUndoSavedSearch,
+  undoSavedSearch,
   focusRequest,
   statusMessage,
 }: {
@@ -47,6 +50,9 @@ function Navigation({
   onToggle: () => void;
   currentProject: string | undefined;
   onMove: (move: ProjectMove) => void;
+  onDeleteSavedSearch: (project: string, id: number) => void;
+  onUndoSavedSearch: () => void;
+  undoSavedSearch: { project: string; saved: SavedSearchSummary } | null;
   focusRequest: FocusRequest;
   statusMessage: string;
 }) {
@@ -76,6 +82,14 @@ function Navigation({
           {statusMessage}
         </p>
       )}
+      {undoSavedSearch !== null && (
+        <p role="status" class="saved-search-undo">
+          保存した検索「{undoSavedSearch.saved.name}」を消しました。
+          <button type="button" onClick={onUndoSavedSearch}>
+            元に戻す
+          </button>
+        </p>
+      )}
       {open && nav.missingConnections.length > 0 && (
         <p role="status" class="missing-connections">
           {`取得元のない案件があります: ${nav.missingConnections.join("、")}。設定の画面で取得元を足してください。`}
@@ -89,6 +103,7 @@ function Navigation({
             nav={nav}
             currentProject={currentProject}
             onMove={onMove}
+            onDeleteSavedSearch={onDeleteSavedSearch}
             focusRequest={focusRequest}
           />
         ))}
@@ -107,6 +122,10 @@ export function App({
   const [navOpen, setNavOpen] = useState(() => readNavOpen());
   const [focusRequest, setFocusRequest] = useState<FocusRequest>(null);
   const [navStatus, setNavStatus] = useState("");
+  const [undoSavedSearch, setUndoSavedSearch] = useState<{
+    project: string;
+    saved: SavedSearchSummary;
+  } | null>(null);
   const settings = settingsApi ?? httpSettingsApi;
 
   const loadNav = useCallback(
@@ -227,6 +246,41 @@ export function App({
     [loaded, loadNav, restoreProjectFocus, settings],
   );
 
+  const deleteSavedSearch = useCallback(
+    (project: string, id: number) => {
+      if (boardApi.deleteSearch === undefined) return;
+      void boardApi.deleteSearch(project, id).then((outcome) => {
+        if (outcome.kind === "deleted") {
+          setUndoSavedSearch({ project, saved: outcome.saved });
+          setNavStatus("保存した検索を消しました");
+          loadNav();
+        } else if (outcome.kind === "not-found") {
+          setNavStatus("保存した検索が見つからないため、一覧を読み直しました");
+          loadNav();
+        } else {
+          setNavStatus("保存した検索を消せなかったため、一覧を読み直しました");
+          loadNav();
+        }
+      });
+    },
+    [boardApi, loadNav],
+  );
+
+  const undoSavedSearchAction = useCallback(() => {
+    if (undoSavedSearch === null || boardApi.saveSearch === undefined) return;
+    const { project, saved } = undoSavedSearch;
+    void boardApi.saveSearch(project, saved.name, saved.keywords).then((outcome) => {
+      if (outcome.kind === "saved") {
+        setUndoSavedSearch(null);
+        setNavStatus("保存した検索を元に戻しました");
+        loadNav();
+      } else {
+        setNavStatus("保存した検索を元に戻せなかったため、一覧を読み直しました");
+        loadNav();
+      }
+    });
+  }, [boardApi, loadNav, undoSavedSearch]);
+
   const query = queryFromSearch(search);
 
   return (
@@ -264,6 +318,9 @@ export function App({
             }}
             currentProject={query?.project}
             onMove={(request) => void move(request)}
+            onDeleteSavedSearch={deleteSavedSearch}
+            onUndoSavedSearch={undoSavedSearchAction}
+            undoSavedSearch={undoSavedSearch}
             focusRequest={focusRequest}
             statusMessage={navStatus}
           />
@@ -293,6 +350,14 @@ export function App({
           ) : (
             <BoardPage
               query={query}
+              savedSearch={
+                query.savedSearch === undefined || loaded.state !== "ready"
+                  ? undefined
+                  : (loaded.nav.projects
+                      .find((project) => project.name === query.project)
+                      ?.savedSearches?.find((saved) => String(saved.id) === query.savedSearch) ??
+                    null)
+              }
               today={today}
               api={boardApi}
               onReloaded={loadNav}

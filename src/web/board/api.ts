@@ -1,5 +1,11 @@
 // 課題の画面とサーバーのやり取り(docs/画面構成.md「HTTP API」)。同じサーバーの /api だけを呼ぶ。
-import type { BoardState, NavResponse, RefreshStatus } from "../../core/messages";
+import type {
+  BoardState,
+  NavResponse,
+  RefreshStatus,
+  SavedSearchSummary,
+} from "../../core/messages";
+import type { Keyword } from "../../core/search";
 
 /** URL のクエリで持つ、見せている範囲(docs/画面構成.md「画面の経路」) */
 export interface BoardQuery {
@@ -7,6 +13,7 @@ export interface BoardQuery {
   service?: string;
   source?: string;
   pulls?: "only";
+  savedSearch?: string;
 }
 
 export type StateOutcome =
@@ -16,9 +23,20 @@ export type StateOutcome =
 export type StartOutcome =
   { kind: "started"; status: RefreshStatus } | { kind: "busy" } | { kind: "failed" };
 
+export type SavedSearchSaveOutcome =
+  { kind: "saved"; saved: SavedSearchSummary } | { kind: "invalid" } | { kind: "failed" };
+export type SavedSearchDeleteOutcome =
+  { kind: "deleted"; saved: SavedSearchSummary } | { kind: "not-found" } | { kind: "failed" };
+
 export interface BoardApi {
   nav: () => Promise<NavResponse>;
   state: (query: BoardQuery) => Promise<StateOutcome>;
+  saveSearch?: (
+    project: string,
+    name: string,
+    keywords: readonly Keyword[],
+  ) => Promise<SavedSearchSaveOutcome>;
+  deleteSearch?: (project: string, id: number) => Promise<SavedSearchDeleteOutcome>;
   /** 見せている範囲の取得元の更新を、裏で始める */
   refresh: (query: BoardQuery) => Promise<StartOutcome>;
   /** 全部の案件の取り直しを、裏で始める */
@@ -49,7 +67,14 @@ export function queryString(query: BoardQuery): string {
 /** 画面のリンク用のクエリ。PR/MRの絞り込みはサーバーAPIへ送らない。 */
 export function pageQueryString(query: BoardQuery): string {
   const params = new URLSearchParams(queryString(query));
-  if (query.pulls === "only") params.set("pulls", "only");
+  if (query.savedSearch !== undefined) {
+    params.delete("service");
+    params.delete("source");
+    params.delete("pulls");
+    params.set("savedSearch", query.savedSearch);
+  } else if (query.pulls === "only") {
+    params.set("pulls", "only");
+  }
   return params.toString();
 }
 
@@ -61,6 +86,8 @@ export function queryFromSearch(search: string): BoardQuery | null {
   const service = params.get("service");
   const source = params.get("source");
   const pulls = params.get("pulls");
+  const savedSearch = params.get("savedSearch");
+  if (savedSearch !== null && savedSearch !== "") return { project, savedSearch };
   return {
     project,
     ...(service === null ? {} : { service }),
@@ -85,6 +112,42 @@ export const httpBoardApi: BoardApi = {
     if (res.status === 404) return { kind: "not-found" };
     if (!res.ok) return { kind: "failed" };
     return { kind: "ok", state: (await res.json()) as BoardState };
+  },
+  async saveSearch(project, name, keywords) {
+    let res: Response;
+    try {
+      res = await fetch("/api/saved-searches", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ project, name, keywords }),
+      });
+    } catch {
+      return { kind: "failed" };
+    }
+    if (res.status === 201) {
+      const body = (await res.json()) as { id: number; name: string; keywords: Keyword[] };
+      return { kind: "saved", saved: body };
+    }
+    if (res.status === 422) return { kind: "invalid" };
+    return { kind: "failed" };
+  },
+  async deleteSearch(project, id) {
+    let res: Response;
+    try {
+      res = await fetch(
+        `/api/saved-searches/${encodeURIComponent(String(id))}?project=${encodeURIComponent(project)}`,
+        {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+        },
+      );
+    } catch {
+      return { kind: "failed" };
+    }
+    if (res.status === 404) return { kind: "not-found" };
+    if (!res.ok) return { kind: "failed" };
+    const body = (await res.json()) as { id: number; name: string; keywords: Keyword[] };
+    return { kind: "deleted", saved: body };
   },
   refresh(query) {
     return startOutcome(() =>

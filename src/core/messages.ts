@@ -1,5 +1,6 @@
 // 画面とサーバーがやり取りする型。ここだけに書き、画面とサーバーの両方が使う。
 import type { Person } from "./assignee";
+import type { Keyword } from "./search";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
 import type { Service, Task } from "./types";
@@ -153,6 +154,12 @@ export interface NavSource {
   failed: boolean;
 }
 
+export interface SavedSearchSummary {
+  id: number;
+  name: string;
+  keywords: Keyword[];
+}
+
 export interface NavService {
   service: Service;
   sources: NavSource[];
@@ -162,6 +169,8 @@ export interface NavProject {
   name: string;
   /** 案件の取得元にあるサービスだけ。Backlog、GitHub、GitLab の順 */
   services: NavService[];
+  /** 案件ごとの保存条件。作成順 */
+  savedSearches?: SavedSearchSummary[];
 }
 
 /** 全案件の取り直しで対象になる取得元の数。CSV のパスは含めない */
