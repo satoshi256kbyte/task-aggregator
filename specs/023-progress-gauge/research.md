@@ -55,16 +55,17 @@
 - Rationale: 既存のダイアログの挙動を再利用し、キーボード利用者がページの位置を失わないようにする。
 - Alternatives considered: 横棒の下に吹き出しを開く案は、表示領域とフォーカスの境界を個別に設計する必要があり、画面が狭いとチャートが欠けるため採用しない。
 
-## R9: イナズマ線の削除範囲
+## R9: イナズマ線との併用範囲
 
-- Decision: `GanttView` のイナズマ線、遅れ文字、スイッチを削除し、`src/core/lightning.ts` と対応テストを削除する。ガントの日付見出しと今日の縦線は残す。
-- Evidence: 現在の `GanttView.tsx` は `lightning` を使い、`showLine` と `onShowLineChange` を受け、行内の遅れ文字と SVG の線を描画している。
-  `BoardPage.tsx` は `showLine` state を保持している。関連する unit、property、E2E は既存のシナリオ ID に紐づいている。
-- Rationale: 利用者が読みづらいとした情報を削除し、日付照合に必要な今日の縦線は残す。
+- Decision: `GanttView` のイナズマ線、スイッチ、カレンダー日数の計算を維持し、進捗横棒をその上に追加する。
+  遅れた棒の「遅れ n 日」は見える要素として描画せず、`title` と `aria-label` に入れる。
+  `src/core/lightning.ts` と対応テストも維持する。
+- Evidence: 2026-12-28 に人から設計方針の訂正があり、design/progress-gauge の `d627886`（`c810457` の後続）でシナリオ、画面構成、品質表が更新された。
+- Rationale: 既存の遅れ情報と新しい全体進捗を同じガントで使うため。横棒はガントの外側に置き、内部のオーバーレイ位置を変えない。
 
 ## R10: 製品の記述へのフィードバック
 
 - Decision: `design/progress-gauge` の設計 PR で、製品の記述3ファイルと画面構成を変更する。feature ブランチでは変更しない。
-- Proposed commit: `a025a19`。人の push と承認を待つ。
-- Changed documents: `docs/機能-見せ方の切り替え.md`、`docs/製品の画面.md`、`docs/画面構成.md`。
-- Existing scenario: `switch-task-view/see-delays-with-lightning-line` を削除し、`switch-task-view/see-progress-gauges` を追加する。
+- Proposed commit: `c810457`。人の push と承認を待つ。
+- Changed documents: `docs/機能-見せ方の切り替え.md`、`docs/製品の画面.md`、`docs/画面構成.md`、`docs/品質.md`。
+- Existing scenario: `switch-task-view/see-delays-with-lightning-line` を維持し、`switch-task-view/see-progress-gauges` を追加する。

@@ -58,9 +58,9 @@ test.describe("switch-task-view/see-progress-gauges", () => {
       await expect(page.locator(".gantt .progress-gauge-scale-end")).toHaveText("2件");
       await expect(page.locator(".gantt .progress-gauge-legend")).toHaveCount(1);
       await expect(page.locator(".gantt .progress-gauge-lane")).toHaveCount(3);
-      await expect(page.locator(".gantt .lightning-line")).toHaveCount(0);
+      await expect(page.locator(".gantt .lightning-line")).toHaveCount(1);
       await expect(page.locator(".gantt .lightning-late")).toHaveCount(0);
-      await expect(page.getByRole("switch", { name: "イナズマ線" })).toHaveCount(0);
+      await expect(page.getByRole("switch", { name: "イナズマ線" })).toHaveCount(1);
 
       await page
         .getByRole("group", { name: "見せ方" })

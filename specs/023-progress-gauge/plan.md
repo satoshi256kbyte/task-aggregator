@@ -11,7 +11,9 @@
 ガントでは日付見出しの上に全体の横棒を1本出し、バーンダウンでは全体のチャートを先に出してから、
 マイルストーン別・担当者別の横棒を名前順に出す。横棒はボタンとして、対象のチャートを画面内ダイアログで開く。
 
-イナズマ線、「遅れ n 日」、そのスイッチと専用計算を削除する。今日の縦線と日付見出しは維持する。
+イナズマ線、「遅れ n 日」、そのスイッチは維持する。ただし、遅れ文字は棒の横に描画せず、遅れた棒の `title` と `aria-label` に入れる。スイッチはイナズマ線だけを隠し、今日の縦線と棒の属性は維持する。
+
+2026-12-28、人の訂正により、design/progress-gauge の `d627886` を正とする。
 日付範囲、サービスの印、検索キーワード、既存のバーンダウンの完了日推定と期間上限は、それぞれの現在の契約を維持する。
 
 ## Technical Context
@@ -57,10 +59,10 @@
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/機能-見せ方の切り替え.md | シナリオ | `switch-task-view/see-delays-with-lightning-line` を削除し、`switch-task-view/see-progress-gauges` を追加 | 未作成(push 待ち) | 承認済み |
+| docs/機能-見せ方の切り替え.md | シナリオ | `switch-task-view/see-delays-with-lightning-line` を維持し、`switch-task-view/see-progress-gauges` を追加 | 未作成(push 待ち) | 承認済み |
 | docs/製品の画面.md | 課題の画面 | 全体横棒、全体チャート、分類別横棒、詳細チャートを追加 | 未作成(push 待ち) | 承認済み |
 | docs/画面構成.md | 課題の画面、バーンダウン | 値の定義、目盛り、集計、期間、並び、ダイアログのフォーカス、CSP、通信なしを追加 | 未作成(push 待ち) | 承認済み |
-| docs/画面構成.md | イナズマ線 | イナズマ線、「遅れ n 日」、スイッチの決まりを削除し、今日の縦線を残す | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | イナズマ線 | 既存のイナズマ線、「遅れ n 日」、スイッチを維持し、進捗横棒と併記 | 未作成(push 待ち) | 承認済み |
 | .specify/memory/constitution.md | なし | 原則は変えない | - | - |
 
 設計ブランチのコミットは `a025a19`。人の承認を確認済みで、push と設計 PR 作成は人が行う。
@@ -85,22 +87,22 @@ src/core/burndown.ts                         # 期間・日別残り・3つの�
 src/core/progress-gauge.ts                   # 分類と横棒用の集計。必要な場合はburndownへ統合
 src/web/board/ProgressGauge.tsx               # 3つの値を印と文字で出す操作ボタン
 src/web/board/ProgressDialog.tsx              # チャート、期間、3つの値を出す画面内ダイアログ
-src/web/board/GanttView.tsx                   # イナズマ線・遅れ文字・スイッチを削除し、全体横棒を上に出す
+src/web/board/GanttView.tsx                   # 全体横棒、イナズマ線・遅れ文字・スイッチを同じガントに表示
 src/web/board/BurndownView.tsx                # 全体チャートと分類別横棒、ダイアログを出す
 src/web/board/BoardPage.tsx                   # 日付範囲前のshownを横棒・チャートへ渡す
 src/web/styles.css                            # 横棒、印、ダイアログのスタイル。CSP対応
 
 test/unit/burndown.test.ts                   # 3つの値、期間外、完了日推定のテスト
  test/property/burndown.property.test.ts     # 既存計算と新しい値の不変条件
- test/unit/web/board/gantt-view.test.tsx     # 横棒とイナズマ線削除のテスト
+test/unit/web/board/gantt-view.test.tsx     # 横棒とイナズマ線・スイッチの併記テスト
  test/unit/web/board/burndown-view.test.tsx  # 全体、分類、並び、ダイアログ、フォーカスのテスト
  test/unit/web/board/board-page.test.tsx     # date rangeを横棒へ適用しないテスト
  test/e2e-web/switch-task-view/see-progress-gauges.spec.ts # 新しい製品シナリオ
- test/e2e-web/switch-task-view/see-delays-with-lightning-line.spec.ts # 削除または新シナリオへ置換
+test/e2e-web/switch-task-view/see-delays-with-lightning-line.spec.ts # 既存シナリオ。横棒との併記を確認
 
-src/core/lightning.ts                       # 利用箇所がなくなったら削除
- test/unit/lightning.test.ts                 # lightning削除に合わせて削除
- test/property/lightning.property.test.ts    # lightning削除に合わせて削除
+src/core/lightning.ts                       # 既存のイナズマ線計算。今回も維持
+ test/unit/lightning.test.ts                 # 既存のイナズマ線計算テスト
+ test/property/lightning.property.test.ts    # 既存のイナズマ線プロパティテスト
 ```
 
 `src/core/progress-gauge.ts` は、既存 `burndown.ts` へ自然に統合できる場合は作らない。

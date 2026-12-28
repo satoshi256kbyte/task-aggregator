@@ -241,6 +241,8 @@ describe("ガントの枝の行の札", () => {
           links={[{ issueId: "1", branchId: "2", strength: "body" }]}
           range={{ start: "2026-12-01", end: "2026-12-10" }}
           today="2026-12-06"
+          showLine
+          onShowLineChange={() => undefined}
         />,
         host as HTMLElement,
       );

@@ -19,7 +19,7 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 - [X] T001 設計ブランチ `design/progress-gauge` のコミット `a025a19` が人に承認されたことを確認する。
   `plan.md` の Design Feedback は設計 PR 番号「未作成(push 待ち)」、状態「承認済み」とする
 - [X] T002 承認済み設計ブランチの製品の記述と画面構成を読み、feature ブランチへコピーせずに実装方針へ反映したことを確認する。
-  旧シナリオを削除し、新シナリオを実装・テストする
+  旧シナリオを維持し、新シナリオを追加する
 
 **Checkpoint**: 製品の振る舞いと画面構成の変更が承認・反映される。
 
@@ -41,7 +41,7 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 ### Tests for User Story 1
 
-- [X] T007 [P] [US1] `test/unit/web/board/gantt-view.test.tsx` に、全体横棒の位置とラベル、日付範囲を使わない入力、今日の縦線の維持、イナズマ線・「遅れ n 日」・スイッチの削除を確認するテストを書く。赤を確認する
+- [X] T007 [P] [US1] `test/unit/web/board/gantt-view.test.tsx` に、全体横棒の位置とラベル、日付範囲を使わない入力、今日の縦線、イナズマ線・「遅れ n 日」・スイッチの併記を確認するテストを書く。赤を確認する
 - [X] T008 [P] [US1] `test/unit/web/board/board-page.test.tsx` に、Gantt と gauge が同じ画面の絞り込みを使い、Gantt の日付範囲だけが横棒の入力から除かれることを確認するテストを書く。赤を確認する
 - [X] T009 [P] [US1] `test/e2e-web/switch-task-view/see-progress-gauges.spec.ts` に、
   `switch-task-view/see-progress-gauges` のシナリオを、作り物の課題で追加する。
@@ -49,11 +49,11 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 ### Implementation for User Story 1
 
-- [X] T010 [US1] `src/web/board/GanttView.tsx` から `lightning`、遅れ文字、イナズマ線、表示スイッチを削除し、今日の縦線と日付見出しを残す。全体横棒を日付見出しの上に置く
-- [X] T011 [US1] `src/web/board/BoardPage.tsx` から `showLine` の状態とコールバックを削除し、日付範囲前の `shown` をガントの横棒へ渡す。既存の一覧とバーンダウンの絞り込みを壊さない
+- [X] T010 [US1] `src/web/board/GanttView.tsx` に全体横棒を追加し、既存のイナズマ線、遅れ文字、表示スイッチ、今日の縦線と日付見出しを維持する。横棒、スイッチ、日付見出しの順に置く
+- [X] T011 [US1] `src/web/board/BoardPage.tsx` から日付範囲前の `shown` を全体横棒へ渡し、既存の `showLine` 状態とスイッチのコールバックを維持する。既存の一覧とバーンダウンの絞り込みを壊さない
 - [X] T012 [US1] `src/web/styles.css` に横棒の目盛り、印の形、文字ラベルを追加する。動的な位置と幅は Preact の object style で指定し、明るいテーマと暗いテーマで文字を読めるようにする
 
-**Checkpoint**: ガントで全体の残り件数を確認でき、旧イナズマ線 UI がない。
+**Checkpoint**: ガントで全体の残り件数を確認でき、既存のイナズマ線 UI と同じガント上で併用できる。
 
 ## Phase 4: User Story 2 - バーンダウンで全体と分類別に見る(Priority: P1)
 
@@ -76,14 +76,11 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 **Checkpoint**: 全体と分類別の進み具合を、チャートと横棒から行き来できる。
 
-## Phase 5: 既存イナズマ線経路の撤去
+## Phase 5: 既存イナズマ線との併用確認
 
-- [X] T020 `src/core/lightning.ts` と `test/unit/lightning.test.ts`、`test/property/lightning.property.test.ts` を、
-  利用箇所がなくなったことを確認して削除する。共有される関数があれば削除せず、今回の表示契約から外す
-- [X] T021 `test/unit/web/board/gantt-view.test.tsx` の旧イナズマ線テストと
-  `test/e2e-web/switch-task-view/see-delays-with-lightning-line.spec.ts` を、
-  `switch-task-view/see-progress-gauges` の契約へ置き換える。既存の今日の縦線と日付見出しのテストは残す
-- [X] T022 `src/web/styles.css` からイナズマ線、遅れ文字、表示スイッチ専用の CSS を削除する。ほかのガントやバーンダウンのスタイルを削除しない
+- [X] T020 `src/core/lightning.ts` と `test/unit/lightning.test.ts`、`test/property/lightning.property.test.ts` を維持し、既存の点の位置・遅れ日数・順序不変のテストが通ることを確認する。表示側は遅れ文字を属性へ移す
+- [X] T021 `test/e2e-web/switch-task-view/see-delays-with-lightning-line.spec.ts` を維持し、イナズマ線、遅れた棒の `title` と `aria-label`、表示スイッチを確認する。棒の横に見える遅れ文字は確認しない
+- [X] T022 `src/web/styles.css` のイナズマ線、表示スイッチ専用CSSを維持し、遅れ文字専用CSSは削除する。進捗横棒のCSSと競合しないことを確認する
 
 ## Phase 6: Polish と品質ゲート
 
@@ -92,7 +89,7 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 - [X] T025 品質ゲート `format:check`、`lint`、`check:read-only`、`typecheck`、`test:coverage`、`build`、`test:e2e`、
   変更 Markdown の markdownlint、SCA を通す。検査を弱めない
 - [X] T026 `.agents/tasks/web-task-board/feature-pr-progress-gauge.md` に、設計 PR への依存、値の定義、
-  イナズマ線削除、ゲート、スクリーンショットを日本語で記録する
+  イナズマ線との併記、ゲート、スクリーンショットを日本語で記録する
 
 ## 要件と作業の対応
 
@@ -108,16 +105,18 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 | FR-008 横棒と詳細ダイアログ | T009、T014、T015、T017 |
 | FR-009 ダイアログのフォーカス | T014、T015、T017 |
 | FR-010 追加通信なし | T008、T009、T015、T018 |
-| FR-011 イナズマ線と表示スイッチの削除 | T007、T010、T021、T022 |
+| FR-011 イナズマ線・遅れ文字・スイッチとの併記 | T007、T010、T020〜T022 |
 | FR-012 営業日遅れの非採用 | T003、T006、T020、T021 |
 | FR-013 純粋な計算と再計算 | T003〜T006、T008、T018 |
+| FR-014 遅れ日数を属性だけに表示 | T007、T020、T021、T022 |
 | SC-001 ガント横棒 | T007〜T012 |
 | SC-002 全体・分類別表示 | T013〜T019 |
 | SC-003 複数所属の計上 | T005、T006、T013 |
 | SC-004 ダイアログ操作 | T009、T014、T015、T017 |
 | SC-005 追加通信0件 | T008、T009、T015、T018 |
-| SC-006 旧イナズマ線なし | T007、T010、T021、T022 |
+| SC-006 進捗横棒と旧イナズマ線の併記 | T007、T010、T021、T022 |
 | SC-007 品質ゲート | T023〜T025 |
+| SC-008 遅れ日数の属性表示 | T007、T020、T021、T022 |
 
 ## 依存と順序
 
@@ -136,11 +135,11 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 | 重要度 | 指摘 | 対応 |
 | --- | --- | --- |
 | Medium | 期間が決まらない分類のダイアログで同じ理由が二重表示された | `ProgressDialog` から重複表示を削除し、`BurndownChart` の理由表示だけを残した |
-| Medium | 小数の理想値をそのまま表示すると長くなり、横棒のラベルが読みにくかった | 理想値の表示を小数2桁までに丸め、末尾の0を省略した |
-| Medium | 既存のビルド成果物を使ったE2Eでは削除前のイナズマ線が表示された | 実装後に `pnpm run build` を実行してから、固定ポートでE2Eを再実行した |
+| Medium | 小数の理想値をそのまま表示すると長くなり、横棒のラベルが読みにくかった | 理想値の表示を小数1桁までに丸め、末尾の0を省略した |
+| Medium | 既存のビルド成果物を使ったE2Eでは、復元前のイナズマ線が表示されなかった | 実装後に `pnpm run build` を実行してから、固定ポートでE2Eを再実行した |
 | Low | GitHub fixture のマイルストーン別チャートが期間なしになった | スクリーンショット fixture のマイルストーンに期限を追加し、ポップアップのチャートを表示した |
 
-Critical と High の指摘はない。旧イナズマ線のコード、CSS、unit、property、E2E は削除した。
+Critical と High の指摘はない。既存のイナズマ線のコード、CSS、unit、property、E2E を維持し、進捗横棒と併記した。
 
 フルE2Eは `TMT_E2E_PORT_BASE=23080 pnpm run test:e2e` で73件すべて通過した。既知のIssue #116の症状による失敗は発生していない。
 
@@ -152,3 +151,6 @@ Critical と High の指摘はない。旧イナズマ線のコード、CSS、un
 | 右端が「総件数」だけだった | 各グループの実際の総件数を表示 |
 | 同じ値の印が重なる | 理想・計画・実績を3本の縦レーンへ分離し、ビューごとの凡例を追加 |
 | 理想値の桁数が多い | ゲージと読み上げラベルの理想値を小数1桁までに整形。ダイアログは既存の詳細値を維持 |
+
+| High | 削除方針を訂正 | d627886に合わせ、線・遅れ文字・スイッチ・関連テストを復元し、横棒と併記 |
+| High | 遅れ文字の表示方針を訂正 | 棒の `title` と `aria-label` に移し、見える文字要素を削除 |
