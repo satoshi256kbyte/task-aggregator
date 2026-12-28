@@ -12,7 +12,7 @@ import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
-import { ProgressGauge } from "./ProgressGauge";
+import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
 import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
@@ -218,7 +218,10 @@ export function GanttView({ tasks, progressTasks = tasks, links, range, today }:
   return (
     <section class="gantt" aria-label="ガントチャート">
       {overall !== undefined && overall.metrics.total > 0 && (
-        <ProgressGauge group={overall} dialogId="progress-dialog-overall-gantt" />
+        <>
+          <ProgressGaugeLegend />
+          <ProgressGauge group={overall} dialogId="progress-dialog-overall-gantt" />
+        </>
       )}
       {unlinked > 0 && (
         <p class="branch-unlinked-note">{`ほかの PR と MR は一覧に出ています(${String(unlinked)}件)`}</p>

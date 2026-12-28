@@ -623,6 +623,32 @@ tr.closed td {
 .burndown-none {
   color: var(--muted);
 }
+.progress-gauge-legend {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.progress-gauge-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.progress-gauge-legend-marker {
+  font-size: 0.9rem;
+}
+.progress-gauge-legend-ideal {
+  color: var(--muted);
+}
+.progress-gauge-legend-planned {
+  color: var(--warning);
+}
+.progress-gauge-legend-actual {
+  color: var(--accent);
+}
 .progress-gauge-groups {
   max-width: 900px;
   margin-top: 16px;
@@ -637,7 +663,7 @@ tr.closed td {
 }
 .progress-gauge {
   display: grid;
-  grid-template-columns: minmax(9rem, 14rem) minmax(14rem, 1fr) auto;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) 16rem;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -654,25 +680,42 @@ tr.closed td {
 .progress-gauge-track {
   position: relative;
   display: block;
-  height: 12px;
+  height: 42px;
+  margin-bottom: 14px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--track);
 }
-.progress-gauge-track::before,
-.progress-gauge-track::after {
+.progress-gauge-lane {
   position: absolute;
-  top: 15px;
+  right: 0;
+  left: 0;
+  height: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.progress-gauge-lane-ideal {
+  top: 0;
+}
+.progress-gauge-lane-planned {
+  top: 14px;
+}
+.progress-gauge-lane-actual {
+  top: 28px;
+  border-bottom: 0;
+}
+.progress-gauge-scale-start,
+.progress-gauge-scale-end {
+  position: absolute;
+  top: 44px;
   color: var(--muted);
   font-size: 0.75rem;
+  white-space: nowrap;
 }
-.progress-gauge-track::before {
+.progress-gauge-scale-start {
   left: 0;
-  content: "0件";
 }
-.progress-gauge-track::after {
+.progress-gauge-scale-end {
   right: 0;
-  content: "総件数";
 }
 .progress-gauge-marker {
   position: absolute;
@@ -694,11 +737,19 @@ tr.closed td {
   color: var(--accent);
 }
 .progress-gauge-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 4px 8px;
   color: var(--muted);
   font-size: 0.85rem;
+}
+@media (max-width: 800px) {
+  .progress-gauge {
+    grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  }
+  .progress-gauge-values {
+    grid-column: 1 / -1;
+  }
 }
 .progress-dialog-backdrop {
   position: fixed;

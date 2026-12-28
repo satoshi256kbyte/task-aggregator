@@ -2,7 +2,7 @@
 import { computeProgressGroups } from "../../core/progress-gauge";
 import type { BoardTask } from "../../core/messages";
 import { BurndownChart, NONE_TEXT } from "./BurndownChart";
-import { ProgressGauge } from "./ProgressGauge";
+import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
 
 export interface BurndownViewProps {
   /** サービスの印と検索キーワードで見えているタスク。日付の範囲では絞らない */
@@ -48,32 +48,35 @@ export function BurndownView({ tasks, today }: BurndownViewProps) {
         </>
       )}
       {groups.length > 1 && (
-        <div class="progress-gauge-groups">
-          <h3>マイルストーン別</h3>
-          <div class="progress-gauge-list">
-            {groups
-              .filter((group) => group.kind === "milestone")
-              .map((group, index) => (
-                <ProgressGauge
-                  key={`${group.kind}-${group.name}`}
-                  group={group}
-                  dialogId={`progress-dialog-milestone-${String(index)}`}
-                />
-              ))}
+        <>
+          <ProgressGaugeLegend />
+          <div class="progress-gauge-groups">
+            <h3>マイルストーン別</h3>
+            <div class="progress-gauge-list">
+              {groups
+                .filter((group) => group.kind === "milestone")
+                .map((group, index) => (
+                  <ProgressGauge
+                    key={`${group.kind}-${group.name}`}
+                    group={group}
+                    dialogId={`progress-dialog-milestone-${String(index)}`}
+                  />
+                ))}
+            </div>
+            <h3>担当者別</h3>
+            <div class="progress-gauge-list">
+              {groups
+                .filter((group) => group.kind === "assignee")
+                .map((group, index) => (
+                  <ProgressGauge
+                    key={`${group.kind}-${group.name}`}
+                    group={group}
+                    dialogId={`progress-dialog-assignee-${String(index)}`}
+                  />
+                ))}
+            </div>
           </div>
-          <h3>担当者別</h3>
-          <div class="progress-gauge-list">
-            {groups
-              .filter((group) => group.kind === "assignee")
-              .map((group, index) => (
-                <ProgressGauge
-                  key={`${group.kind}-${group.name}`}
-                  group={group}
-                  dialogId={`progress-dialog-assignee-${String(index)}`}
-                />
-              ))}
-          </div>
-        </div>
+        </>
       )}
     </section>
   );

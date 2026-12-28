@@ -57,6 +57,8 @@ describe("ProgressDialog", () => {
     expect(button?.getAttribute("aria-label")).toContain("理想");
     expect(button?.getAttribute("aria-label")).toContain("計画");
     expect(button?.getAttribute("aria-label")).toContain("実績");
+    expect(button?.textContent).toContain("理想 1.1件");
+    expect(button?.querySelector(".progress-gauge-scale-end")?.textContent).toBe("2件");
     await act(() => {
       button?.click();
     });

@@ -55,6 +55,9 @@ test.describe("switch-task-view/see-progress-gauges", () => {
 
       await expect(page.locator(".gantt .progress-gauge")).toHaveCount(1);
       await expect(page.locator(".gantt .progress-gauge")).toContainText("理想");
+      await expect(page.locator(".gantt .progress-gauge-scale-end")).toHaveText("2件");
+      await expect(page.locator(".gantt .progress-gauge-legend")).toHaveCount(1);
+      await expect(page.locator(".gantt .progress-gauge-lane")).toHaveCount(3);
       await expect(page.locator(".gantt .lightning-line")).toHaveCount(0);
       await expect(page.locator(".gantt .lightning-late")).toHaveCount(0);
       await expect(page.getByRole("switch", { name: "イナズマ線" })).toHaveCount(0);
@@ -65,6 +68,15 @@ test.describe("switch-task-view/see-progress-gauges", () => {
         .click();
       await expect(page.locator("svg.burndown-chart")).toHaveCount(1);
       await expect(page.locator(".progress-gauge")).toHaveCount(4);
+      await expect(page.locator(".progress-gauge-legend")).toHaveCount(1);
+      const scaleEnds = await page.locator(".progress-gauge-scale-end").allTextContents();
+      expect(scaleEnds.every((text) => !text.includes("総件数"))).toBe(true);
+      const trackWidths = await page
+        .locator(".progress-gauge-track")
+        .evaluateAll((elements) =>
+          elements.map((element) => Math.round(element.getBoundingClientRect().width)),
+        );
+      expect([...new Set(trackWidths)]).toHaveLength(1);
       const gauges = page.locator(".progress-gauge");
       await expect(gauges.nth(0)).toContainText("v1");
       await expect(gauges.nth(1)).toContainText("v2");
