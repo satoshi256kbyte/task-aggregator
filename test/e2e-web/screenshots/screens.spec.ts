@@ -3,8 +3,12 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test } from "@playwright/test";
+import type { FakeApi } from "../../fake-api/server";
 import {
   daysFromToday,
+  fakeServices,
+  githubIssue,
+  NO_PULLS,
   openBoard,
   putProjects,
   refreshAndRedraw,
@@ -13,6 +17,12 @@ import {
 } from "../board-support";
 
 const OUT = join(process.cwd(), "screenshots");
+
+let api: FakeApi;
+
+test.afterEach(async () => {
+  await api.close();
+});
 
 async function shoot(page: Page, name: string): Promise<void> {
   for (const scheme of ["light", "dark"] as const) {
@@ -23,6 +33,25 @@ async function shoot(page: Page, name: string): Promise<void> {
 
 test("課題の画面と設定の画面を撮る", async ({ page, request }) => {
   const project = "サンプル案件";
+  api = await fakeServices((req) => {
+    if (req.url.startsWith("/repos/org/screenshot/issues?")) {
+      return {
+        status: 200,
+        body: [
+          githubIssue("org/screenshot", 1, "スクリーンショットの課題"),
+          {
+            ...githubIssue("org/screenshot", 2, "スクリーンショットの PR"),
+            pull_request: { merged_at: null },
+            draft: false,
+          },
+        ],
+      };
+    }
+    if (req.url.startsWith("/repos/org/screenshot/issues/comments"))
+      return { status: 200, body: [] };
+    if (req.url === "/graphql") return NO_PULLS;
+    return undefined;
+  });
   const csv = writeCsv([
     {
       key: "DEMO-1",
@@ -50,7 +79,15 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   ]);
   await putProjects(
     request,
-    [{ name: project, sources: [{ url: "https://example.backlog.com/projects/DEMO", csv }] }],
+    [
+      {
+        name: project,
+        sources: [
+          "https://github.com/org/screenshot",
+          { url: "https://example.backlog.com/projects/DEMO", csv },
+        ],
+      },
+    ],
     [{ name: "山田 太郎", accounts: ["山田 太郎", "t-yamada"] }],
   );
   await openBoard(page, project);
@@ -61,6 +98,11 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await shoot(page, "board-gantt");
   await showList(page);
   await shoot(page, "board-list");
+  await page.getByRole("button", { name: "案件の一覧を閉じる", exact: true }).click();
+  await shoot(page, "board-nav-closed");
+  await page.getByRole("button", { name: "案件の一覧を開く", exact: true }).click();
+  await page.getByRole("link", { name: "PR/MR", exact: true }).click();
+  await shoot(page, "pr-mr-list");
   await page
     .getByRole("group", { name: "見せ方" })
     .getByRole("button", { name: "バーンダウン" })

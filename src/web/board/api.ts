@@ -6,6 +6,7 @@ export interface BoardQuery {
   project: string;
   service?: string;
   source?: string;
+  pulls?: "only";
 }
 
 export type StateOutcome =
@@ -45,6 +46,13 @@ export function queryString(query: BoardQuery): string {
   return params.toString();
 }
 
+/** 画面のリンク用のクエリ。PR/MRの絞り込みはサーバーAPIへ送らない。 */
+export function pageQueryString(query: BoardQuery): string {
+  const params = new URLSearchParams(queryString(query));
+  if (query.pulls === "only") params.set("pulls", "only");
+  return params.toString();
+}
+
 /** 画面の URL のクエリから、範囲を読む。`project` がなければ null */
 export function queryFromSearch(search: string): BoardQuery | null {
   const params = new URLSearchParams(search);
@@ -52,10 +60,12 @@ export function queryFromSearch(search: string): BoardQuery | null {
   if (project === null || project === "") return null;
   const service = params.get("service");
   const source = params.get("source");
+  const pulls = params.get("pulls");
   return {
     project,
     ...(service === null ? {} : { service }),
     ...(source === null ? {} : { source }),
+    ...(pulls === "only" ? { pulls: "only" as const } : {}),
   };
 }
 
@@ -81,7 +91,8 @@ export const httpBoardApi: BoardApi = {
       fetch("/api/refresh", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(query),
+        // PR/MR だけの絞り込みは画面の中だけのもので、更新の範囲には関係しないので送らない
+        body: JSON.stringify({ ...query, pulls: undefined }),
       }),
     );
   },

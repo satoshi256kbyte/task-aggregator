@@ -108,6 +108,7 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
     const root = await mount(
       "/",
       navApi(() => Promise.resolve(nav)),
+      { search: `?project=${encodeURIComponent(evil)}` },
     );
     const links = [...root.querySelectorAll("nav .project-list a")].map((a) => {
       const params = new URL(a.getAttribute("href") ?? "", "http://127.0.0.1").searchParams;
@@ -115,10 +116,10 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
     });
     expect(links).toEqual([
       [evil, evil, null, null],
+      ["統合ガントチャート", evil, null, null],
+      ["PR/MR", evil, null, null],
       ["GitHub", evil, "github", null],
-      ["o/r", evil, null, "github:github.com/o/r"],
       ["GitLab", evil, "gitlab", null],
-      ["g/p(gl.example)", evil, null, "gitlab:gl.example/g/p"],
     ]);
     expect(root.querySelector("img")).toBeNull();
   });
@@ -127,11 +128,12 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
     const root = await mount(
       "/",
       navApi(() => Promise.resolve(nav)),
+      { search: `?project=${encodeURIComponent(evil)}` },
     );
-    const source = [...root.querySelectorAll("nav .project-list a")].find(
-      (a) => a.textContent === "o/r",
+    const service = [...root.querySelectorAll("nav .project-list a")].find(
+      (a) => a.textContent === "GitHub",
     );
-    expect(source?.getAttribute("title")).toBe("https://github.com/o/r");
+    expect(service?.getAttribute("title")).toBe("https://github.com/o/r");
     expect(root.querySelectorAll("nav [aria-label='前回の取得が失敗しました']")).toHaveLength(1);
   });
 
