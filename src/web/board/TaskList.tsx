@@ -1,5 +1,8 @@
 // 課題の一覧(docs/画面構成.md「課題の画面」の「一覧」)。文字は Preact が文字として入れる(HTML として解釈しない)。
+import { useEffect, useRef } from "preact/hooks";
+import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
+import { listRelationships } from "../../core/branches";
 import { statusLabel } from "./labels";
 import { TaskIcons } from "./TaskIcons";
 import { PullTags } from "./PullTags";
@@ -14,8 +17,10 @@ export function rowKey(task: BoardTask): string {
 
 export interface TaskListProps {
   tasks: readonly BoardTask[];
+  links: readonly Link[];
   selected: ReadonlySet<string>;
   onToggle: (key: string) => void;
+  onToggleAll: (select: boolean) => void;
   onCopy: (task: BoardTask) => void;
 }
 
@@ -29,13 +34,54 @@ function Title({ task }: { task: BoardTask }) {
   );
 }
 
-export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
+function Relationship({ task }: { task: BoardTask }) {
+  // 関係の相手も、サーバーが検査した openUrl があるときだけ外部リンクにする
+  if (task.openUrl === undefined) return <span class="task-relationship-title">{task.title}</span>;
+  return (
+    <a
+      class="task-relationship-title"
+      href={task.openUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {task.title}
+    </a>
+  );
+}
+
+export function TaskList({ tasks, links, selected, onToggle, onToggleAll, onCopy }: TaskListProps) {
+  const relationships = listRelationships(tasks, links);
+  const visibleKeys = tasks.map(rowKey);
+  const selectedCount = visibleKeys.filter((key) => selected.has(key)).length;
+  const allSelected = visibleKeys.length > 0 && selectedCount === visibleKeys.length;
+  const partiallySelected = selectedCount > 0 && !allSelected;
+  const selectAllRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (selectAllRef.current !== null) selectAllRef.current.indeterminate = partiallySelected;
+  }, [partiallySelected]);
+
   return (
     <table class="task-list">
       <caption>課題の一覧</caption>
       <thead>
         <tr>
-          <th scope="col">選ぶ</th>
+          <th scope="col">
+            <label>
+              <span class="visually-hidden">選ぶ</span>
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                aria-label="見えている課題をすべて選ぶ"
+                aria-checked={partiallySelected ? "mixed" : allSelected ? "true" : "false"}
+                checked={allSelected}
+                disabled={visibleKeys.length === 0}
+                onChange={() => {
+                  onToggleAll(!allSelected);
+                }}
+              />
+            </label>
+          </th>
           <th scope="col">種類</th>
           <th scope="col">タスク</th>
           <th scope="col">取得元</th>
@@ -43,12 +89,12 @@ export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
           <th scope="col">担当</th>
           <th scope="col">開始日</th>
           <th scope="col">期限</th>
-          <th scope="col">リンク</th>
         </tr>
       </thead>
       <tbody>
         {tasks.map((task) => {
           const key = rowKey(task);
+          const related = relationships.get(key) ?? [];
           return (
             <tr key={key} class={task.closed ? "closed" : undefined}>
               <td>
@@ -65,29 +111,49 @@ export function TaskList({ tasks, selected, onToggle, onCopy }: TaskListProps) {
                 <TaskIcons task={task} />
               </td>
               <td>
-                <Title task={task} />
+                <div class="task-title-line">
+                  <Title task={task} />
+                  {/* 元のページを開けない課題には、リンクのコピーを出さない */}
+                  {task.openUrl !== undefined && (
+                    <button
+                      type="button"
+                      class="copy-link"
+                      title={`「${task.title}」のリンクをコピー`}
+                      aria-label={`「${task.title}」のリンクをコピー`}
+                      onClick={() => {
+                        onCopy(task);
+                      }}
+                    >
+                      ⧉
+                    </button>
+                  )}
+                </div>
                 <PullTags task={task} />
+                {related.length > 0 && (
+                  <div class="task-relationships" aria-label="つながった課題とPR/MR">
+                    {related.map((entry) => (
+                      <div
+                        class="task-relationship"
+                        key={`${entry.relatedTask.id}:${entry.strength}`}
+                        title={entry.strength === "comment" ? "コメントで言及" : undefined}
+                      >
+                        <span class="task-relationship-mark" aria-hidden="true">
+                          └
+                        </span>
+                        <Relationship task={entry.relatedTask} />
+                        {entry.strength === "comment" && (
+                          <span class="task-relationship-strength">コメントで言及</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </td>
               <td>{task.sourceLabel}</td>
               <td>{statusLabel(task)}</td>
               <td title={task.assigneeTip ?? undefined}>{task.assigneeNames.join("、")}</td>
               <td>{task.start ?? ""}</td>
               <td>{task.due ?? ""}</td>
-              <td>
-                {/* 元のページを開けない課題には、リンクのコピーを出さない */}
-                {task.openUrl !== undefined && (
-                  <button
-                    type="button"
-                    class="copy-link"
-                    aria-label={`「${task.title}」のリンクをコピー`}
-                    onClick={() => {
-                      onCopy(task);
-                    }}
-                  >
-                    コピー
-                  </button>
-                )}
-              </td>
             </tr>
           );
         })}

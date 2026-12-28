@@ -211,7 +211,43 @@ function Board({
       result.skipped > 0 ? `。リンクのない ${String(result.skipped)}件は入れていません` : "";
     write(result.text, `${String(result.copied)}件のリンクをコピーしました${skipped}`);
   };
-  const allSelected = visibleKeys.length > 0 && visibleKeys.every((key) => selected.has(key));
+  const openSelected = () => {
+    const openable = chosen.filter(
+      (task): task is BoardTask & { openUrl: string } => task.openUrl !== undefined,
+    );
+    const skipped = chosen.length - openable.length;
+    const targets = openable.slice(0, 10);
+    const overLimit = openable.length - targets.length;
+    let opened = 0;
+    let blocked = 0;
+    for (const task of targets) {
+      try {
+        const popup = typeof window !== "undefined" ? window.open(task.openUrl, "_blank") : null;
+        if (popup !== null) {
+          // noopenerを即座に設定し、元ページを参照できない新しいタブにする
+          popup.opener = null;
+          opened += 1;
+        } else {
+          blocked += 1;
+        }
+      } catch {
+        blocked += 1;
+      }
+    }
+    const note =
+      opened > 0
+        ? `${String(opened)}件の課題をブラウザーで開きました`
+        : "開ける課題がないため、ブラウザーで開きませんでした";
+    const skippedNote = skipped > 0 ? `。リンクのない ${String(skipped)}件は開いていません` : "";
+    const limitNote = overLimit > 0 ? `。上限を超えた ${String(overLimit)}件は開いていません` : "";
+    const blockedNote =
+      blocked > 0 ? `。ブラウザーに拒否された ${String(blocked)}件があります` : "";
+    const popupNote =
+      blocked > 0
+        ? "。このサイトのポップアップを許可すると、次から選んだ課題をまとめて開けます"
+        : "";
+    setCopyNote(`${note}${skippedNote}${limitNote}${blockedNote}${popupNote}`);
+  };
   const toggle = (key: string) => {
     setSelected((current) => {
       const next = new Set(current);
@@ -307,22 +343,26 @@ function Board({
       ) : (
         <>
           <div class="list-actions">
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(allSelected ? new Set() : new Set(visibleKeys));
-              }}
-            >
-              {allSelected ? "選択をすべて外す" : "見えている課題をすべて選ぶ"}
-            </button>
             <button type="button" disabled={chosen.length === 0} onClick={copySelected}>
               {`選んだ課題のリンクをコピー(${String(chosen.length)}件)`}
+            </button>
+            <button type="button" disabled={chosen.length === 0} onClick={openSelected}>
+              {`選んだ課題をブラウザで開く(${String(chosen.length)}件)`}
             </button>
             <p class="copy-note" role="status">
               {copyNote}
             </p>
           </div>
-          <TaskList tasks={listTasks} selected={selected} onToggle={toggle} onCopy={copyOne} />
+          <TaskList
+            tasks={listTasks}
+            links={state.links}
+            selected={selected}
+            onToggle={toggle}
+            onToggleAll={(select) => {
+              setSelected(select ? new Set(visibleKeys) : new Set());
+            }}
+            onCopy={copyOne}
+          />
         </>
       )}
     </section>

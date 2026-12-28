@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BoardState, BoardTask, SourceStatus } from "../../../../src/core/messages";
 import type { BoardApi, BoardQuery } from "../../../../src/web/board/api";
 import { BoardPage } from "../../../../src/web/board/BoardPage";
@@ -9,6 +9,7 @@ import { showList } from "./support";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
+  vi.restoreAllMocks();
   if (host !== undefined) render(null, host);
   host?.remove();
 });
@@ -108,11 +109,10 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
       "担当",
       "開始日",
       "期限",
-      "リンク",
     ]);
     expect(rows(root)).toEqual([
-      ["", "", "題名 1", "o/r", "open", "山田 太郎、zed", "", "2026-12-20", ""],
-      ["", "", "題名 2不明", "o/r", "open", "山田 太郎、zed", "", "", ""],
+      ["", "", "題名 1", "o/r", "open", "山田 太郎、zed", "", "2026-12-20"],
+      ["", "", "題名 2不明", "o/r", "open", "山田 太郎、zed", "", ""],
     ]);
   });
 
@@ -147,6 +147,87 @@ describe("課題の画面の一覧(docs/画面構成.md「一覧」)", () => {
     expect(root.querySelector(".last-refreshed")?.textContent).toBe(
       "最終更新: 2026-12-10T00:00:00Z",
     );
+  });
+
+  it("見出しのチェックで見えている行を全選択・全解除し、一部選択では途中状態を示す", async () => {
+    const root = await mount(stateOf({ tasks: [task("1"), task("2")] }));
+    const selectAll = root.querySelector<HTMLInputElement>(
+      'input[aria-label="見えている課題をすべて選ぶ"]',
+    );
+    expect(selectAll?.checked).toBe(false);
+    expect(selectAll?.indeterminate).toBe(false);
+    await act(() => selectAll?.click());
+    expect(
+      [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].every(
+        (input) => input.checked,
+      ),
+    ).toBe(true);
+    expect(selectAll?.checked).toBe(true);
+    await act(() => selectAll?.click());
+    expect(
+      [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].some(
+        (input) => input.checked,
+      ),
+    ).toBe(false);
+    const first = root.querySelector<HTMLInputElement>(
+      'tbody input[aria-label="「題名 1」を選ぶ"]',
+    );
+    await act(() => first?.click());
+    expect(selectAll?.indeterminate).toBe(true);
+    await act(() => selectAll?.click());
+    expect(
+      [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].every(
+        (input) => input.checked,
+      ),
+    ).toBe(true);
+  });
+
+  it("選んだ課題を新しいタブで開き、拒否時はポップアップの許可を案内する", async () => {
+    const open = vi.spyOn(window, "open");
+    open.mockReturnValueOnce(window).mockReturnValueOnce(null);
+    const root = await mount(
+      stateOf({
+        tasks: [
+          task("1", { openUrl: "https://github.com/o/r/issues/1" }),
+          task("2", { openUrl: "https://github.com/o/r/issues/2" }),
+        ],
+      }),
+    );
+    await act(() =>
+      root.querySelector<HTMLInputElement>('tbody input[aria-label="「題名 1」を選ぶ"]')?.click(),
+    );
+    await act(() =>
+      root.querySelector<HTMLInputElement>('tbody input[aria-label="「題名 2」を選ぶ"]')?.click(),
+    );
+    await act(() =>
+      [...root.querySelectorAll<HTMLButtonElement>(".list-actions button")]
+        .find((button) => button.textContent.startsWith("選んだ課題をブラウザで開く"))
+        ?.click(),
+    );
+    expect(open).toHaveBeenNthCalledWith(1, "https://github.com/o/r/issues/1", "_blank");
+    expect(root.querySelector(".copy-note")?.textContent).toContain("ポップアップを許可");
+    expect(
+      root.querySelector<HTMLInputElement>('tbody input[aria-label="「題名 1」を選ぶ"]')?.checked,
+    ).toBe(true);
+  });
+  it("一度に開く課題を10件に制限し、超えた件数を知らせる", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(window);
+    const tasks = Array.from({ length: 11 }, (_, index) =>
+      task(String(index), { openUrl: `https://github.com/o/r/issues/${String(index)}` }),
+    );
+    const root = await mount(stateOf({ tasks }));
+    await act(() =>
+      root
+        .querySelector<HTMLInputElement>('input[aria-label="見えている課題をすべて選ぶ"]')
+        ?.click(),
+    );
+    await act(() =>
+      [...root.querySelectorAll<HTMLButtonElement>(".list-actions button")]
+        .find((button) => button.textContent.startsWith("選んだ課題をブラウザで開く"))
+        ?.click(),
+    );
+    expect(open).toHaveBeenCalledTimes(10);
+    expect(root.querySelector(".copy-note")?.textContent).toContain("上限を超えた 1件");
   });
 
   it("知らない案件は、選び直すよう伝える", async () => {

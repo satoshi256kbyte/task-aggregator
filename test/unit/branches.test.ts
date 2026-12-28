@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ganttEntries } from "../../src/core/branches";
+import { ganttEntries, listRelationships } from "../../src/core/branches";
 import type { Link } from "../../src/core/links";
 import type { TaskView } from "../../src/core/messages";
 import type { ViewFilter } from "../../src/core/view-state";
@@ -107,5 +107,41 @@ describe("ganttEntries", () => {
     const result = ganttEntries(tasks, [], all);
     expect(result.entries).toEqual([]);
     expect(result.unlinked).toBe(2);
+  });
+});
+
+describe("listRelationships", () => {
+  it("課題からPR/MRへ、PR/MRから課題へ双方の関係を作る", () => {
+    const issue = view("i1", "issue");
+    const pull = view("p1", "pull_request");
+    const result = listRelationships([issue, pull], [link("i1", "p1")]);
+    expect(result.get("i1")).toEqual([
+      { taskId: "i1", relatedTask: pull, strength: "body", direction: "issue-to-branch" },
+    ]);
+    expect(result.get("p1")).toEqual([
+      { taskId: "p1", relatedTask: issue, strength: "body", direction: "branch-to-issue" },
+    ]);
+  });
+
+  it("一覧に見えていない相手は関係に出さない", () => {
+    const issue = view("i1", "issue");
+    const result = listRelationships([issue], [link("i1", "p1")]);
+    expect(result.get("i1")).toEqual([]);
+  });
+
+  it("同じPRが複数課題につながると、各課題とPRの両方に出す", () => {
+    const issue1 = view("i1", "issue");
+    const issue2 = view("i2", "issue");
+    const pull = view("p1", "pull_request");
+    const result = listRelationships(
+      [issue1, issue2, pull],
+      [link("i1", "p1"), { ...link("i2", "p1"), strength: "comment" }],
+    );
+    expect(result.get("i1")?.map((entry) => entry.relatedTask.id)).toEqual(["p1"]);
+    expect(result.get("i2")?.map((entry) => entry.relatedTask.id)).toEqual(["p1"]);
+    expect(result.get("p1")?.map((entry) => [entry.relatedTask.id, entry.strength])).toEqual([
+      ["i1", "body"],
+      ["i2", "comment"],
+    ]);
   });
 });

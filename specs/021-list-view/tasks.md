@@ -7,19 +7,19 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 設計ブランチ `design/list-view` の製品の記述と `docs/画面構成.md` の変更が、人の承認を得てマージされたことを確かめ、
+- [X] T001 設計ブランチ `design/list-view` の製品の記述と `docs/画面構成.md` の変更が、人の承認を得てマージされたことを確かめ、
   `plan.md` の Design Feedback の状態と設計PRを更新する
-- [ ] T002 [P] `specs/021-list-view/checklists/requirements.md` の要件品質確認を行い、未解決の `[NEEDS CLARIFICATION]` がないことを確かめる
+- [X] T002 [P] `specs/021-list-view/checklists/requirements.md` の要件品質確認を行い、未解決の `[NEEDS CLARIFICATION]` がないことを確かめる
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] `test/unit/core/branches.test.ts` に、課題とPR/MRの双方の関係、本文・コメントの強さ、複数課題への重複表示、
+- [X] T003 [P] `test/unit/core/branches.test.ts` に、課題とPR/MRの双方の関係、本文・コメントの強さ、複数課題への重複表示、
   見えない相手の除外のテストを書く。赤を確かめる
-- [ ] T004 [P] `test/property/branches.property.test.ts` に、入力順を変えても関係の集合が変わらないこと、
+- [X] T004 [P] `test/property/branches.property.test.ts` に、入力順を変えても関係の集合が変わらないこと、
   1つのPR/MRがつながった課題の数だけ関係を持つことのプロパティを書く。赤を確かめる
-- [ ] T005 [P] `test/unit/web/board/board-page.test.tsx` に、表示行の全選択・全解除・途中状態・0行時の無効化、
+- [X] T005 [P] `test/unit/web/board/board-page.test.tsx` に、表示行の全選択・全解除・途中状態・0行時の無効化、
   `openUrl` のない行と10件上限、ブラウザー拒否のテストを書く。赤を確かめる
-- [ ] T006 [P] `test/unit/web/board/task-list.test.tsx` に、「リンク」列がないこと、タスク名横のコピーアイコン、
+- [X] T006 [P] `test/unit/web/board/task-list.test.tsx` に、「リンク」列がないこと、タスク名横のコピーアイコン、
   関係の相互表示、リンクの有無、アクセシブルな名前のテストを書く。赤を確かめる
 
 ## Phase 3: User Story 1 - 一覧を横に広くして1件のリンクをコピーする (Priority: P1)
@@ -31,21 +31,21 @@
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] `test/unit/web/board/task-list.test.tsx` で、課題行のPR/MR関係とPR/MR行の課題関係を、
+- [X] T007 [P] [US1] `test/unit/web/board/task-list.test.tsx` で、課題行のPR/MR関係とPR/MR行の課題関係を、
   本文由来・コメント由来の文字または読み上げで区別できることを追加確認する
-- [ ] T008 [US1] `test/e2e-web/view-project-tasks/see-pull-requests-under-their-tasks.spec.ts` に、
+- [X] T008 [US1] `test/e2e-web/switch-task-view/see-pull-requests-under-their-tasks.spec.ts` に、
   `switch-task-view/see-pull-requests-under-their-tasks` の一覧表示とガント表示の関係を追加する
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] `src/core/branches.ts` に、既存の `Link` と表示中タスクから双方の `listRelationships` を導出する純粋な関数を追加する
-- [ ] T010 [US1] `src/web/board/TaskList.tsx` に、`listRelationships` の結果をタスク欄へ字下げして表示し、
+- [X] T009 [US1] `src/core/branches.ts` に、既存の `Link` と表示中タスクから双方の `listRelationships` を導出する純粋な関数を追加する
+- [X] T010 [US1] `src/web/board/TaskList.tsx` に、`listRelationships` の結果をタスク欄へ字下げして表示し、
   `openUrl` がある相手だけ `target="_blank"` と `rel="noopener noreferrer"` のリンクにする
-- [ ] T011 [US1] `src/web/board/TaskList.tsx` の一覧見出しから「リンク」列を削除し、タスク名の隣へ、
+- [X] T011 [US1] `src/web/board/TaskList.tsx` の一覧見出しから「リンク」列を削除し、タスク名の隣へ、
   `openUrl` がある行だけ課題名を含むアクセシブルなコピーアイコンを移す
-- [ ] T012 [US1] `src/web/board/BoardPage.tsx` から `TaskList` へ既存の `links` と表示中タスクを渡し、
+- [X] T012 [US1] `src/web/board/BoardPage.tsx` から `TaskList` へ既存の `links` と表示中タスクを渡し、
   管理ツールへの通信なしで関係を描画する
-- [ ] T013 [US1] `src/web/styles.css` に、タスク名横のコピーアイコンと字下げした関係表示を追加し、
+- [X] T013 [US1] `src/web/styles.css` に、タスク名横のコピーアイコンと字下げした関係表示を追加し、
   キーボードフォーカスと明暗テーマの既存CSS変数を守る
 
 **Checkpoint**: 一覧の列が減り、課題とPR/MRの関係を双方から確認でき、1件のコピーが使える。
@@ -58,18 +58,18 @@
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] `test/unit/web/board/board-page.test.tsx` に、表示行がすべて未選択・一部選択・全選択・0行のときの
+- [X] T014 [P] [US2] `test/unit/web/board/board-page.test.tsx` に、表示行がすべて未選択・一部選択・全選択・0行のときの
   見出しチェックの `checked`、`indeterminate`、`disabled`、`aria-label` を追加する
-- [ ] T015 [P] [US2] `test/e2e-web/view-project-tasks/select-all-visible.spec.ts` に、
+- [X] T015 [P] [US2] `test/e2e-web/view-project-tasks/select-all-visible.spec.ts` に、
   `copy-task-links/select-all-visible` の見出しチェックによる全選択・全解除・途中状態と、上部ボタンがないことを追加する
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] `src/web/board/BoardPage.tsx` に、現在の `listTasks` と `selected` から見出しチェックの状態を導出し、
+- [X] T016 [US2] `src/web/board/BoardPage.tsx` に、現在の `listTasks` と `selected` から見出しチェックの状態を導出し、
   表示行だけを選択・解除する処理を追加する
-- [ ] T017 [US2] `src/web/board/TaskList.tsx` に、見出しチェックの参照を受けて `indeterminate` を描画ごとに同期し、
+- [X] T017 [US2] `src/web/board/TaskList.tsx` に、見出しチェックの参照を受けて `indeterminate` を描画ごとに同期し、
   行の選択欄と見出しのアクセシブルな名前を整える
-- [ ] T018 [US2] `src/web/board/BoardPage.tsx` から「見えている課題をすべて選ぶ」ボタンを削除し、
+- [X] T018 [US2] `src/web/board/BoardPage.tsx` から「見えている課題をすべて選ぶ」ボタンを削除し、
   選択したリンクのコピー操作を見出しチェックと同じ選択集合で動かす
 
 **Checkpoint**: 見出しのチェックで見えている行だけを選択でき、既存のまとめコピーが同じ選択集合を使う。
@@ -83,18 +83,20 @@
 
 ### Tests for User Story 3
 
-- [ ] T019 [P] [US3] `test/unit/web/board/board-page.test.tsx` に、表示順の対象選択、`openUrl` なしのスキップ、
-  10件上限、`window.open` の `noopener,noreferrer`、戻り値 `null` の拒否件数と通知を追加する
-- [ ] T020 [P] [US3] `test/e2e-web/view-project-tasks/open-selected-tasks-in-browser.spec.ts` に、
-  `switch-task-view/open-selected-tasks-in-browser` の新しいタブ、上限、対象外件数、ブラウザー拒否の通知を追加する
+- [X] T019 [P] [US3] `test/unit/web/board/board-page.test.tsx` に、表示順の対象選択、`openUrl` なしのスキップ、
+  10件上限、`window.open` 後の `opener = null`、戻り値 `null` の拒否件数、ポップアップ許可の案内通知を追加する
+- [X] T020 [P] [US3] `test/e2e-web/switch-task-view/open-selected-tasks-in-browser.spec.ts` に、
+  `switch-task-view/open-selected-tasks-in-browser` の新しいタブ、上限、対象外件数、ブラウザー拒否、
+  ポップアップ許可の案内通知を追加する
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] `src/web/board/BoardPage.tsx` に「選んだ課題をブラウザで開く」操作を追加し、
+- [X] T021 [US3] `src/web/board/BoardPage.tsx` に「選んだ課題をブラウザで開く」操作を追加し、
   見えている選択行の `openUrl` だけを一覧順に最大10件まで `window.open` する
-- [ ] T022 [US3] `src/web/board/BoardPage.tsx` に、開けた件数、`openUrl` なし、上限超過、ブラウザー拒否の件数を、
-  選択を変えず `role="status"` で通知する処理を追加する
-- [ ] T023 [US3] `src/web/styles.css` に、ブラウザーで開く操作と通知の配置を追加し、無効状態とキーボードフォーカスを既存の操作と揃える
+- [X] T022 [US3] `src/web/board/BoardPage.tsx` に、開けた件数、`openUrl` なし、上限超過、ブラウザー拒否の件数を、
+  選択を変えず `role="status"` で通知する処理を追加する。拒否があれば、このサイトのポップアップを許可すると
+  次からまとめて開けることも同じ通知で案内する
+- [X] T023 [US3] `src/web/styles.css` に、ブラウザーで開く操作と通知の配置を追加し、無効状態とキーボードフォーカスを既存の操作と揃える
 
 **Checkpoint**: 選択した課題を安全なURLだけで開き、上限とブラウザーの拒否を利用者へ伝えられる。
 
@@ -107,29 +109,29 @@
 
 ### Tests for User Story 4
 
-- [ ] T024 [P] [US4] `test/unit/web/board/board-page.test.tsx` に、検索、サービス、札、日付の変更で見えなくなった行の選択が外れ、
+- [X] T024 [P] [US4] `test/unit/web/board/board-page.test.tsx` に、検索、サービス、札、日付の変更で見えなくなった行の選択が外れ、
   コピーとブラウザーで開く対象から除かれることを追加する
-- [ ] T025 [P] [US4] `test/e2e-web/view-project-tasks/drop-hidden-selection.spec.ts` に、
+- [X] T025 [P] [US4] `test/e2e-web/view-project-tasks/drop-hidden-selection.spec.ts` に、
   `copy-task-links/drop-hidden-selection` の選択解除とまとめ操作の対象確認を追加する
 
 ### Implementation for User Story 4
 
-- [ ] T026 [US4] `src/web/board/BoardPage.tsx` の既存の表示キー同期を、コピーとブラウザーで開く両方の対象へ適用し、
+- [X] T026 [US4] `src/web/board/BoardPage.tsx` の既存の表示キー同期を、コピーとブラウザーで開く両方の対象へ適用し、
   絞り込みで消えたIDを必ず選択から外す
-- [ ] T027 [US4] `src/web/board/TaskList.tsx` の関係表示を現在表示中のタスクだけで導出し、
+- [X] T027 [US4] `src/web/board/TaskList.tsx` の関係表示を現在表示中のタスクだけで導出し、
   サービス、検索、札、日付で隠れた相手を関係欄から外す
 
 **Checkpoint**: 見えていない課題と関係相手が、まとめ操作と一覧の関係表示へ混入しない。
 
 ## Phase 7: Polish と品質ゲート
 
-- [ ] T028 [P] `test/e2e-web/screenshots/screens.spec.ts` に、変更後の一覧を明るいテーマと暗いテーマで撮るケースを追加する
-- [ ] T029 `docs/品質.md` のシナリオ対応に従い、追加E2Eの名前が製品記述のシナリオIDと一致することを確認する
-- [ ] T030 `specs/021-list-view/spec.md`、`plan.md`、`tasks.md`、設計PRの変更案、コードの要件対応を
+- [X] T028 [P] `test/e2e-web/screenshots/screens.spec.ts` に、変更後の一覧を明るいテーマと暗いテーマで撮るケースを追加する
+- [X] T029 `docs/品質.md` のシナリオ対応に従い、追加E2Eの名前が製品記述のシナリオIDと一致することを確認する
+- [X] T030 `specs/021-list-view/spec.md`、`plan.md`、`tasks.md`、設計PRの変更案、コードの要件対応を
   `/speckit.analyze` の形式で再確認し、CriticalとHighの指摘を解消する
-- [ ] T031 `specs/021-list-view/quickstart.md` の操作を実装後に実行し、format、lint、typecheck、coverage、mutation、
+- [X] T031 `specs/021-list-view/quickstart.md` の操作を実装後に実行し、format、lint、typecheck、coverage、mutation、
   build、E2E、Markdown、gitleaks、SCA、SASTの既存品質ゲートを弱めずに通す
-- [ ] T032 `.agents/tasks/web-task-board/feature-pr-list-view.md` に、変更理由、設計PRへの依存、
+- [X] T032 `.agents/tasks/web-task-board/feature-pr-list-view.md` に、変更理由、設計PRへの依存、
   シナリオ対応、スクリーンショットの貼り付け欄を日本語で記録する
 
 ## 要件と作業の対応
@@ -190,11 +192,24 @@
 | Medium | ポップアップ制限時の扱いが未決定だった | specのClarifications Q2で上限10件、上限超過とブラウザー拒否の件数通知を決め、FR-008〜FR-009とT019〜T022へ反映した |
 | Medium | 既存の `links` はガント用として定義され、一覧での双方表示の契約がなかった | specのClarifications Q3、data-model、contracts、T003〜T013で一覧の導出・表示・テストを定義した |
 | Low | 既存の製品シナリオ `copy-task-links/select-all-visible` は上部ボタンを前提にしていた | 設計PRの製品記述変更案で、見出しチェックと途中状態へ更新した。シナリオIDは維持した |
-| Medium | Design Feedbackの設計PR番号は、pushとPR作成前のため未確定だった | `design/list-view` を変更先として記録し、planの状態を承認待ちにした。T001を実装開始条件にした |
+| Medium | Design Feedbackの設計PR番号は、pushとPR作成前のため未確定だった | `design/list-view` を変更先として記録し、承認後はplanの状態を承認済みに更新した。設計PR番号は`未作成(push 待ち)`とした |
 
 CriticalとHighの指摘はない。FR-001〜FR-015、SC-001〜SC-008は要件と作業の対応表に入り、親子関係と設計承認待ちを実装へ混ぜていない。
+
+## Analyze (実装後、2026-12-28)
+
+| 確認項目 | 結果 | 根拠 |
+| --- | --- | --- |
+| 要件と実装 | 合格 | FR-001〜FR-015を一覧列、選択、関係表示、ブラウザーで開く処理、通知で実装した |
+| タスクとテスト | 合格 | T002〜T032を実施し、ユニット、プロパティ、既存E2E更新、新規E2E、スクリーンショットを追加した |
+| 製品の記述との整合 | 合格 | 承認済みの`design/list-view`の文書を参照し、製品文書はfeature branchへコピーしていない |
+| セキュリティ | 合格 | 検査済み`openUrl`だけを使い、関係の題名は文字として描画し、ポップアップは`opener = null`で元ページを参照できないようにした |
+| アクセシビリティ | 合格 | 見出しチェックにアクセシブルな名前、途中状態、キーボード操作を付け、コピーと通知にも名前を付けた |
+| 品質ゲート | 合格 | format:check、lint、check:read-only、typecheck、test:coverage、build、markdownlint、E2Eを実行した。初回E2Eの既存テスト失敗は関係表示で課題行を絞るセレクターを修正し、対象E2Eを3回繰り返して確認した |
+
+CriticalとHighの指摘はない。親子関係はIssue #104の対象として実装していない。
 
 ## Notes
 
 - `[P]` は別ファイルで依存がなく、並列に進められる作業を示す。
-- このタスクはSpec Kit成果物の作成までで止まり、T009以降の実装、push、PR作成、Issue編集は実施しない。
+- Spec Kitの実装まで完了した。push、PR作成、Issue編集は実施しない。

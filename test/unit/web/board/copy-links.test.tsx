@@ -157,11 +157,11 @@ describe("課題のリンクのコピー(docs/機能-課題のリンクのコピ
 
   it("見えている課題をすべて選び、もう一度押すと、すべて外れる", async () => {
     const root = await mount(recorder().clipboard);
-    await click(button(root, "見えている課題をすべて選ぶ"));
+    await click(byLabel(root, "見えている課題をすべて選ぶ"));
     expect(button(root, "選んだ課題のリンクをコピー")?.textContent).toBe(
       "選んだ課題のリンクをコピー(3件)",
     );
-    await click(button(root, "選択をすべて外す"));
+    await click(byLabel(root, "見えている課題をすべて選ぶ"));
     expect(button(root, "選んだ課題のリンクをコピー")?.textContent).toBe(
       "選んだ課題のリンクをコピー(0件)",
     );
@@ -170,7 +170,7 @@ describe("課題のリンクのコピー(docs/機能-課題のリンクのコピ
   it("サービスの印で見えなくなった課題は、選択から外れ、もう一度見えても選ばれていない", async () => {
     const { written, clipboard } = recorder();
     const root = await mount(clipboard);
-    await click(button(root, "見えている課題をすべて選ぶ"));
+    await click(byLabel(root, "見えている課題をすべて選ぶ"));
     await click(button(root, "Backlog"));
     expect(button(root, "選んだ課題のリンクをコピー")?.textContent).toBe(
       "選んだ課題のリンクをコピー(2件)",

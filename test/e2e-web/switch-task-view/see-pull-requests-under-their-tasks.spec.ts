@@ -10,6 +10,7 @@ import {
   openBoard,
   putProjects,
   refreshAndRedraw,
+  showList,
 } from "../board-support";
 
 let api: FakeApi;
@@ -86,5 +87,20 @@ test.describe("switch-task-view/see-pull-requests-under-their-tasks", () => {
     await expect(page.locator(".branch-unlinked-note")).toHaveText(
       "ほかの PR と MR は一覧に出ています(2件)",
     );
+
+    await showList(page);
+    const issueRow = page
+      .locator("table.task-list tbody tr")
+      .filter({ has: page.locator("td:nth-child(3) .task-title", { hasText: "近い課題" }) });
+    await expect(issueRow.locator(".task-relationship-title")).toHaveText([
+      "近い PR",
+      "マージ済みの PR",
+      "両方の PR",
+    ]);
+    const pullRow = page
+      .locator("table.task-list tbody tr")
+      .filter({ has: page.locator("td:nth-child(3) .task-title", { hasText: "コメントの PR" }) });
+    await expect(pullRow.locator(".task-relationship-title")).toHaveText("遠い課題");
+    await expect(pullRow.locator(".task-relationship-strength")).toHaveText("コメントで言及");
   });
 });

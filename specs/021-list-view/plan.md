@@ -47,7 +47,7 @@
 | IV ユニットテストとE2Eテスト | 合格 | 関係整理と開く対象の判定を純粋なテストで、画面操作をシナリオ対応E2Eで確かめる |
 | V 品質ゲート | 合格 | 既存の型検査、lint、format、coverage、mutation、E2E、Markdown、SCA、SASTを弱めない |
 | VI シンプルさ | 合格 | 既存の `BoardState.links`、`openUrl`、選択状態、コピー関数を再利用し、新しいAPIや保存先を足さない |
-| 画面変更は製品の記述を先に直す | 要承認 | `design/list-view` に製品の記述と `docs/画面構成.md` の変更案を置き、人の承認を待つ |
+| 画面変更は製品の記述を先に直す | 合格 | `design/list-view` の変更が承認された。設計PRは未作成で、push待ち |
 
 ## Design Feedback
 
@@ -55,10 +55,10 @@
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/製品の画面.md(製品の記述) | 課題の画面、課題の画面のねらい | 列を減らしたコピー、見出しの全選択、選択した課題をブラウザーで開く、一覧のつながりを追加 | design/list-view | 承認待ち |
-| docs/機能-課題のリンクのコピー.md(製品の記述) | シナリオ | `copy-task-links/copy-one-link` と `copy-task-links/select-all-visible` の操作をアイコンと見出しチェックへ更新 | design/list-view | 承認待ち |
-| docs/機能-見せ方の切り替え.md(製品の記述) | シナリオ | `switch-task-view/see-pull-requests-under-their-tasks` を一覧にも広げ、新しいブラウザーで開くシナリオを追加 | design/list-view | 承認待ち |
-| docs/画面構成.md | 課題の画面の一覧 | 列、関係表示、全選択チェック、ブラウザーで開く上限と通知を追加 | design/list-view | 承認待ち |
+| docs/製品の画面.md(製品の記述) | 課題の画面、課題の画面のねらい | 列を減らしたコピー、見出しの全選択、選択した課題をブラウザーで開く、一覧のつながりを追加 | 未作成(push 待ち) | 承認済み |
+| docs/機能-課題のリンクのコピー.md(製品の記述) | シナリオ | `copy-task-links/copy-one-link` と `copy-task-links/select-all-visible` の操作をアイコンと見出しチェックへ更新 | 未作成(push 待ち) | 承認済み |
+| docs/機能-見せ方の切り替え.md(製品の記述) | シナリオ | `switch-task-view/see-pull-requests-under-their-tasks` を一覧にも広げ、新しいブラウザーで開くシナリオとポップアップ許可の案内を追加 | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | 課題の画面の一覧 | 列、関係表示、全選択チェック、ブラウザーで開く上限、拒否時のポップアップ許可案内と通知を追加 | 未作成(push 待ち) | 承認済み |
 | .specify/memory/constitution.md | なし | 変更しない | - | - |
 
 ## Project Structure
