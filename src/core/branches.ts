@@ -4,58 +4,6 @@ import type { TaskView } from "./messages";
 import { applyFilter } from "./view-state";
 import type { ViewFilter } from "./view-state";
 
-export interface ListRelationship {
-  taskId: string;
-  relatedTask: TaskView;
-  strength: LinkStrength;
-  direction: "issue-to-branch" | "branch-to-issue";
-}
-
-/**
- * 一覧の見えているタスク同士の関係を、課題側とPR/MR側の双方から引ける形にする。
- * 相手が一覧にいない関係は表示対象から外し、入力順に左右されないようID順にそろえる。
- */
-export function listRelationships(
-  tasks: readonly TaskView[],
-  links: readonly Link[],
-): ReadonlyMap<string, readonly ListRelationship[]> {
-  const byId = new Map(tasks.map((task) => [task.id, task]));
-  const result = new Map<string, ListRelationship[]>();
-  for (const task of [...tasks].sort((a, b) => compareId(a, b))) result.set(task.id, []);
-  for (const link of links) {
-    const issue = byId.get(link.issueId);
-    const branch = byId.get(link.branchId);
-    if (
-      issue === undefined ||
-      branch === undefined ||
-      issue.kind !== "issue" ||
-      branch.kind === "issue"
-    ) {
-      continue;
-    }
-    result.get(issue.id)?.push({
-      taskId: issue.id,
-      relatedTask: branch,
-      strength: link.strength,
-      direction: "issue-to-branch",
-    });
-    result.get(branch.id)?.push({
-      taskId: branch.id,
-      relatedTask: issue,
-      strength: link.strength,
-      direction: "branch-to-issue",
-    });
-  }
-  for (const entries of result.values()) {
-    entries.sort(
-      (a, b) =>
-        compareId(a.relatedTask, b.relatedTask) ||
-        (a.strength === b.strength ? 0 : a.strength === "body" ? -1 : 1),
-    );
-  }
-  return result;
-}
-
 export type GanttEntry =
   | { kind: "issue"; task: TaskView }
   | { kind: "branch"; task: TaskView; issueId: string; strength: LinkStrength };

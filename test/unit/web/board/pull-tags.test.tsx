@@ -202,15 +202,13 @@ describe("札で絞る、並べる(一覧だけ)", () => {
     expect(rowTitles(root)).toEqual(["題名 1", "PR 2", "PR 3", "PR 4"]);
   });
 
-  it("札の順にすると、困っているものから並べ、札のないものは最後", async () => {
+  it("状態の見出しを押すと、困っている札から並べる", async () => {
     const root = await mountList(tasks);
-    const select = root.querySelector<HTMLSelectElement>("select.sort-select");
-    expect(select?.value).toBe("due");
-    await act(() => {
-      if (select === null) return;
-      select.value = "tags";
-      select.dispatchEvent(new Event("change"));
-    });
+    const status = [...root.querySelectorAll<HTMLButtonElement>("thead th button")].find((button) =>
+      button.textContent.startsWith("状態"),
+    );
+    await act(() => status?.click());
+    expect(status?.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
     expect(rowTitles(root)).toEqual(["PR 3", "PR 2", "題名 1", "PR 4"]);
   });
 

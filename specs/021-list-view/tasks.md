@@ -60,7 +60,7 @@
 
 - [X] T014 [P] [US2] `test/unit/web/board/board-page.test.tsx` に、表示行がすべて未選択・一部選択・全選択・0行のときの
   見出しチェックの `checked`、`indeterminate`、`disabled`、`aria-label` を追加する
-- [X] T015 [P] [US2] `test/e2e-web/view-project-tasks/select-all-visible.spec.ts` に、
+- [X] T015 [P] [US2] `test/e2e-web/copy-task-links/select-all-visible.spec.ts` に、
   `copy-task-links/select-all-visible` の見出しチェックによる全選択・全解除・途中状態と、上部ボタンがないことを追加する
 
 ### Implementation for User Story 2
@@ -143,12 +143,14 @@
 | FR-005 既存のまとめコピーを残す | T018、T024、T026 |
 | FR-006、FR-007、FR-008、FR-009 ブラウザーで開く、上限、通知、選択維持 | T005、T019〜T023 |
 | FR-010 見えない選択を外す | T005、T024〜T027 |
-| FR-011、FR-012 課題とPR/MRの相互関係 | T003、T004、T007〜T013、T027 |
-| FR-013 管理ツールへ通信しない | T008、T015、T020、T025、T031 |
-| FR-014 文字表示、キーボード、読み上げ | T006、T007、T014、T017、T019、T023 |
-| FR-015 親子関係を対象外にする | T001、T030 |
+| FR-011、FR-012 課題を親、PR/MRを子とする表示 | T003、T004、T007〜T013、T033、T035、T037 |
+| FR-013 管理ツールへ通信しない | T008、T015、T020、T025、T031、T037 |
+| FR-014 文字表示、キーボード、読み上げ | T006、T007、T014、T017、T019、T023、T035、T039 |
+| FR-015 親子関係を対象外にする | T001、T030、T033 |
+| FR-016 列見出しの並び替えと平らな表示条件 | T034、T036、T038、T039 |
 | SC-001、SC-002、SC-003、SC-004 列、コピー、選択、ブラウザーで開く | T008、T015、T020、T028、T031 |
-| SC-005、SC-006、SC-007、SC-008 関係、非表示選択、通信なし、アクセシビリティ | T008、T015、T020、T025、T028、T031 |
+| SC-005、SC-006、SC-007、SC-008 関係、非表示選択、通信なし、アクセシビリティ | T008、T015、T020、T025、T028、T031、T035 |
+| SC-009 列見出しの並び替え | T034、T036、T038、T040 |
 
 ## Dependencies & Execution Order
 
@@ -156,7 +158,7 @@
 - T003とT004は同じ純粋な関係仕様を別の検査層で確認し、T009より先に赤を確かめる。
 - US1とUS2は `TaskList.tsx` と `BoardPage.tsx` を共有するため、US1の関係表示と列変更を先に行い、US2の見出し操作を続ける。
 - US3はUS2の選択集合を使うためUS2のあとに行う。US4は既存の絞り込み同期との統合を最後に行う。
-- T028〜T032は全ユーザーストーリーの実装後に行う。
+- T028〜T032とT033〜T040は全ユーザーストーリーの実装後に行う。人の承認による設計変更は、親行と列見出しを既存実装へ統合してから品質ゲートを再実行する。
 
 ## Parallel Opportunities
 
@@ -184,28 +186,50 @@
 4. US4で絞り込みとまとめ操作の境界を検証する。
 5. T028〜T032で品質ゲートとPR本文を整える。
 
+## Phase 8: 人の承認による設計変更 (2026-12-28)
+
+- [X] T033 [P] `src/core/list-tree.ts` と `test/property/list-tree.property.test.ts` に、課題を親行、PR/MRを子行、
+  見えない親と未接続PR/MRのトップレベル化、複数親への重複表示、平らな表示、深さを追加する
+- [X] T034 [P] `src/core/list-sort.ts`、`test/unit/core/list-sort.test.ts`、`test/property/list-sort.property.test.ts` に、
+  種類、タスク、取得元、状態、担当、開始日、期限の比較、空欄、既定順、昇順・降順・既定順の循環を追加する
+- [X] T035 [US1] `src/web/board/TaskList.tsx` と `src/web/styles.css` を親行・子行の構造へ更新し、
+  子行自身のアイコン、題名、札、状態、担当、日付、選択欄、コピーアイコン、`aria-level`、コメント由来表示を出す
+- [X] T036 [US2] `src/web/board/BoardPage.tsx` と `src/web/board/PullTags.tsx` から上部の並び選択をなくし、
+  列見出しのボタンと `aria-sort` の状態を一覧へ渡す。PR/MR札絞り込み中と`pulls=only`は平らに表示する
+- [X] T037 [US1] `test/e2e-web/switch-task-view/see-pull-requests-under-their-tasks.spec.ts` を、
+  Backlogの課題キーからGitHub PR本文、GitLab MR説明、GitLab MRコメントへつながる子行とガント枝を確かめる内容へ更新する
+- [X] T038 [US3] `test/e2e-web/switch-task-view/filter-and-sort-by-pull-request-states.spec.ts` と
+  `test/e2e-web/switch-task-view/sort-list-by-column.spec.ts` に、状態見出しと列見出しの並び替えを追加する
+- [X] T039 [P] `test/unit/web/board/task-list.test.tsx`、`test/unit/web/board/pull-tags.test.tsx`、
+  `test/unit/web/board/board-page.test.tsx` を新しい子行と見出しボタンの契約へ更新する
+- [X] T040 [P] `test/e2e-web/screenshots/screens.spec.ts` の作り物データをBacklog課題とGitHub PRの子行へ更新し、
+  一覧とガントのスクリーンショットを撮り直す
+
+**Checkpoint**: 承認済み設計の親子行と列見出しの並び替えが、ユニット、プロパティ、E2E、スクリーンショットで確認できる。
+
 ## Analyze (2026-12-28)
 
 | 重要度 | 指摘 | 対応 |
 | --- | --- | --- |
 | Medium | Issue #120の本文には親子関係も含まれていたが、Issue #104が親子関係のデータと表示を担当するため、範囲が衝突しうる | specのClarifications Q4、FR-015、Edge Cases、planのDesign Feedbackで親子関係を明示的に対象外にした |
 | Medium | ポップアップ制限時の扱いが未決定だった | specのClarifications Q2で上限10件、上限超過とブラウザー拒否の件数通知を決め、FR-008〜FR-009とT019〜T022へ反映した |
-| Medium | 既存の `links` はガント用として定義され、一覧での双方表示の契約がなかった | specのClarifications Q3、data-model、contracts、T003〜T013で一覧の導出・表示・テストを定義した |
-| Low | 既存の製品シナリオ `copy-task-links/select-all-visible` は上部ボタンを前提にしていた | 設計PRの製品記述変更案で、見出しチェックと途中状態へ更新した。シナリオIDは維持した |
-| Medium | Design Feedbackの設計PR番号は、pushとPR作成前のため未確定だった | `design/list-view` を変更先として記録し、承認後はplanの状態を承認済みに更新した。設計PR番号は`未作成(push 待ち)`とした |
+| Medium | 既存の `links` はガント用として定義され、一覧での親子行契約がなかった | 人の承認で、課題を親、PR/MRを子とする`list-tree.ts`へ分離し、data-model、contract、T033〜T037で定義した |
+| Medium | 列並びと札絞り込み時の平らな表示が未決定だった | 人の承認で、`list-sort.ts`の列比較、見出し循環、子行ID順、札絞り込み・`pulls=only`の平坦化を決め、T034〜T038へ反映した |
+| Low | 既存の製品シナリオ `copy-task-links/select-all-visible` は上部ボタンを前提にしていた | 設計変更後も見出しチェックと途中状態へ更新した。シナリオIDは維持した |
+| Medium | 設計変更の承認後に、既存実装の相手題名表示が新しい親子行仕様と食い違った | `TaskList`の相手題名表示を削除し、子行自身の情報と選択・コピー操作へ置き換えた |
 
-CriticalとHighの指摘はない。FR-001〜FR-015、SC-001〜SC-008は要件と作業の対応表に入り、親子関係と設計承認待ちを実装へ混ぜていない。
+CriticalとHighの指摘はない。FR-001〜FR-016、SC-001〜SC-009は要件と作業の対応表に入り、親子関係と設計変更を承認済みの範囲で実装した。
 
 ## Analyze (実装後、2026-12-28)
 
 | 確認項目 | 結果 | 根拠 |
 | --- | --- | --- |
-| 要件と実装 | 合格 | FR-001〜FR-015を一覧列、選択、関係表示、ブラウザーで開く処理、通知で実装した |
-| タスクとテスト | 合格 | T002〜T032を実施し、ユニット、プロパティ、既存E2E更新、新規E2E、スクリーンショットを追加した |
-| 製品の記述との整合 | 合格 | 承認済みの`design/list-view`の文書を参照し、製品文書はfeature branchへコピーしていない |
-| セキュリティ | 合格 | 検査済み`openUrl`だけを使い、関係の題名は文字として描画し、ポップアップは`opener = null`で元ページを参照できないようにした |
-| アクセシビリティ | 合格 | 見出しチェックにアクセシブルな名前、途中状態、キーボード操作を付け、コピーと通知にも名前を付けた |
-| 品質ゲート | 合格 | format:check、lint、check:read-only、typecheck、test:coverage、build、markdownlint、E2Eを実行した。初回E2Eの既存テスト失敗は関係表示で課題行を絞るセレクターを修正し、対象E2Eを3回繰り返して確認した |
+| 要件と実装 | 合格 | FR-001〜FR-016を一覧列、親子行、列見出しの並び、選択、関係表示、ブラウザーで開く処理、通知で実装した |
+| タスクとテスト | 合格 | T002〜T040を実施し、純粋な木・比較関数のユニット・プロパティ、既存E2E更新、新規クロスサービスE2E、スクリーンショットを追加した |
+| 製品の記述との整合 | 合格 | 承認済みの`design/list-view`の親子行・列見出し仕様を参照し、製品文書はfeature branchへコピーしていない |
+| セキュリティ | 合格 | 検査済み`openUrl`だけを使い、子行の題名は文字として描画し、ポップアップは`opener = null`で元ページを参照できないようにした |
+| アクセシビリティ | 合格 | 見出しチェック、子行の`aria-level`、列見出しの`aria-sort`、キーボード操作、コピーと通知の名前を付けた |
+| 品質ゲート | 合格 | format:check、lint、check:read-only、typecheck、test:coverage(1,272件)、build、markdownlint、E2E(76件)、screenshotsを実行した。クロスサービス関係を含むE2Eが成功した |
 
 CriticalとHighの指摘はない。親子関係はIssue #104の対象として実装していない。
 

@@ -301,23 +301,25 @@ tr.closed td {
 .copy-link:hover {
   text-decoration: underline;
 }
-.task-relationships {
-  margin-top: 3px;
+.task-list-child .task-title-line,
+.task-list-child .tags,
+.task-list-child .task-relationship-strength {
   margin-left: 1.5em;
-  font-size: 0.9em;
 }
-.task-relationship {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.task-relationship-mark {
+.task-child-mark {
   color: var(--muted);
+  margin-right: 4px;
 }
-.task-relationship-strength {
-  color: var(--muted);
-  font-size: 0.9em;
+.sort-header {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: inherit;
+}
+.sort-header:hover {
+  text-decoration: underline;
 }
 .service-mark {
   border-left: 4px solid;

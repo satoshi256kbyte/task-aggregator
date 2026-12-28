@@ -65,7 +65,7 @@ export function startSearchFake(): Promise<FakeApi> {
   });
 }
 
-export const ALL_TITLES = ["ログインを直す", "一覧を速く", "設定を足す", "ログインの PR"];
+export const ALL_TITLES = ["ログインを直す", "ログインの PR", "一覧を速く", "設定を足す"];
 
 /** 案件を入れ、一覧で開いて、控えを作る。案件の名前を返す */
 export async function openSearchProject(

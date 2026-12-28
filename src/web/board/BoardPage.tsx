@@ -22,10 +22,11 @@ import { rowKey, TaskList } from "./TaskList";
 import type { BoardView } from "./ViewSwitch";
 import { INITIAL_VIEW, ViewSwitch } from "./ViewSwitch";
 import { linkList, markdownLink } from "../../core/task-links";
-import { sortTasksByTags } from "../../core/sort";
+import { listEntries } from "../../core/list-tree";
+import { nextListSort, sortListTasks } from "../../core/list-sort";
+import type { ListSort, ListSortColumn } from "../../core/list-sort";
 import { countTags, matchesTags } from "../../core/tags";
 import type { Tag } from "../../core/tags";
-import type { SortMode } from "./PullTags";
 import { TagControls } from "./PullTags";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
@@ -158,16 +159,21 @@ function Board({
   const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
   const shown = pullScope.filter((task) => matchesKeywords(task, keywords));
   const tasks = shown.filter((task) => inRange(task, range));
-  // 札で絞る操作と並びは、一覧だけに効く。ページを開くたびに、絞り込みなし、期限の順に戻す
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
-  const [sortMode, setSortMode] = useState<SortMode>("due");
+  const [listSort, setListSort] = useState<ListSort | null>(null);
   const tagged = tasks.filter((task) => matchesTags(task, selectedTags));
-  const listTasks = sortMode === "tags" ? sortTasksByTags(tagged) : tagged;
+  const sortedListTasks = sortListTasks(tagged, listSort);
+  // PR/MRだけの画面と札で絞った画面は、親課題を隠して平らにする(docs/画面構成.md)。
+  const listEntriesForView = listEntries(
+    sortedListTasks,
+    state.links,
+    pullOnly || selectedTags.size > 0,
+  );
   const fetchedAt = lastRefreshed(sources);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [copyNote, setCopyNote] = useState("");
-  const visibleKeys = listTasks.map(rowKey);
+  const visibleKeys = [...new Set(listEntriesForView.map((entry) => rowKey(entry.task)))];
   const visibleKey = visibleKeys.join("\u0000");
   // 見えなくなった課題は、選択から外す。見えない課題のリンクを、知らないうちに渡さないため
   useEffect(() => {
@@ -198,7 +204,11 @@ function Board({
     if (task.openUrl === undefined) return;
     write(markdownLink(task.title, task.openUrl), "リンクをコピーしました");
   };
-  const chosen = listTasks.filter((task) => selected.has(rowKey(task)));
+  const chosen = (() => {
+    const byId = new Map<string, BoardTask>();
+    for (const entry of listEntriesForView) byId.set(rowKey(entry.task), entry.task);
+    return [...byId.values()].filter((task) => selected.has(rowKey(task)));
+  })();
   const copySelected = () => {
     const result = linkList(chosen);
     if (result.copied === 0) {
@@ -311,8 +321,6 @@ function Board({
                 return next;
               });
             }}
-            sort={sortMode}
-            onSort={setSortMode}
           />
         )}
         <p class="last-refreshed">
@@ -354,9 +362,12 @@ function Board({
             </p>
           </div>
           <TaskList
-            tasks={listTasks}
-            links={state.links}
+            entries={listEntriesForView}
             selected={selected}
+            sort={listSort}
+            onSort={(column: ListSortColumn) => {
+              setListSort((current) => nextListSort(current, column));
+            }}
             onToggle={toggle}
             onToggleAll={(select) => {
               setSelected(select ? new Set(visibleKeys) : new Set());

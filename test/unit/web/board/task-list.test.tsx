@@ -3,7 +3,7 @@ import { render } from "preact";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BoardTask } from "../../../../src/core/messages";
 import { TaskList } from "../../../../src/web/board/TaskList";
-import type { Link } from "../../../../src/core/links";
+import type { ListEntry } from "../../../../src/core/list-tree";
 
 let host: HTMLElement | undefined;
 afterEach(() => {
@@ -34,14 +34,15 @@ function task(id: string, kind: BoardTask["kind"], title: string, openUrl?: stri
   };
 }
 
-function mount(tasks: readonly BoardTask[], links: readonly Link[] = []) {
+function mount(entries: readonly ListEntry<BoardTask>[], selected = new Set<string>()) {
   host = document.createElement("div");
   document.body.append(host);
   render(
     <TaskList
-      tasks={tasks}
-      links={links}
-      selected={new Set()}
+      entries={entries}
+      selected={selected}
+      sort={null}
+      onSort={() => undefined}
       onToggle={() => undefined}
       onToggleAll={() => undefined}
       onCopy={() => undefined}
@@ -54,8 +55,8 @@ function mount(tasks: readonly BoardTask[], links: readonly Link[] = []) {
 describe("TaskList", () => {
   it("リンク列を持たず、タスク名横のコピーアイコンを出す", () => {
     const root = mount([
-      task("i1", "issue", "課題", "https://github.com/o/r/issues/1"),
-      task("i2", "issue", "開けない課題"),
+      { task: task("i1", "issue", "課題", "https://github.com/o/r/issues/1"), depth: 1 },
+      { task: task("i2", "issue", "開けない課題"), depth: 1 },
     ]);
     expect([...root.querySelectorAll("thead th")].map((th) => th.textContent)).not.toContain(
       "リンク",
@@ -64,14 +65,37 @@ describe("TaskList", () => {
     expect(root.querySelector('button[aria-label="「開けない課題」のリンクをコピー"]')).toBeNull();
   });
 
-  it("課題とPR/MRの双方に、見えている相手の関係をリンクで出す", () => {
+  it("課題の下にPR/MRの子行を出し、コメント由来の関係を知らせる", () => {
     const issue = task("i1", "issue", "課題", "https://github.com/o/r/issues/1");
     const pull = task("p1", "pull_request", "PR", "https://github.com/o/r/pulls/1");
-    const root = mount([issue, pull], [{ issueId: "i1", branchId: "p1", strength: "comment" }]);
-    expect(root.querySelectorAll(".task-relationship-title")).toHaveLength(2);
-    expect(
-      root.querySelectorAll('.task-relationship-title[rel="noopener noreferrer"]'),
-    ).toHaveLength(2);
-    expect(root.textContent).toContain("コメントで言及");
+    const root = mount([
+      { task: issue, depth: 1 },
+      { task: pull, depth: 2, strength: "comment" },
+    ]);
+    const rows = root.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.getAttribute("aria-level")).toBe("2");
+    expect(rows[1]?.className).toContain("task-list-child");
+    expect(rows[1]?.textContent).toContain("PR");
+    expect(rows[1]?.textContent).toContain("コメントで言及");
+  });
+
+  it("同じPRが複数の親にあると、IDの選択が両方の子行に反映される", () => {
+    const pull = task("p1", "pull_request", "PR", "https://github.com/o/r/pulls/1");
+    const root = mount(
+      [
+        { task: task("i1", "issue", "課題1"), depth: 1 },
+        { task: pull, depth: 2, strength: "body" },
+        { task: task("i2", "issue", "課題2"), depth: 1 },
+        { task: pull, depth: 2, strength: "body" },
+      ],
+      new Set(["p1"]),
+    );
+    const checks = [...root.querySelectorAll<HTMLInputElement>("tbody input[type=checkbox]")];
+    const pullChecks = checks.filter(
+      (input) => input.getAttribute("aria-label") === "「PR」を選ぶ",
+    );
+    expect(pullChecks).toHaveLength(2);
+    expect(pullChecks.every((input) => input.checked)).toBe(true);
   });
 });

@@ -1,16 +1,22 @@
 import { expect, test } from "@playwright/test";
 import type { FakeApi } from "../../fake-api/server";
 import { unique } from "../edit-settings/support";
+import { FAKE_PORTS } from "../env";
 import {
   daysFromToday,
   fakeServices,
   ganttTitles,
+  gitlabCommentsReply,
+  gitlabMergeRequest,
+  gitlabReviewNode,
+  gitlabReviewsReply,
   githubIssue,
   NO_PULLS,
   openBoard,
   putProjects,
   refreshAndRedraw,
   showList,
+  writeCsv,
 } from "../board-support";
 
 let api: FakeApi;
@@ -89,18 +95,112 @@ test.describe("switch-task-view/see-pull-requests-under-their-tasks", () => {
     );
 
     await showList(page);
-    const issueRow = page
-      .locator("table.task-list tbody tr")
-      .filter({ has: page.locator("td:nth-child(3) .task-title", { hasText: "近い課題" }) });
-    await expect(issueRow.locator(".task-relationship-title")).toHaveText([
+    await expect(page.locator("table.task-list tbody tr.task-list-child .task-title")).toHaveText([
       "近い PR",
       "マージ済みの PR",
       "両方の PR",
+      "両方の PR",
+      "コメントの PR",
     ]);
-    const pullRow = page
-      .locator("table.task-list tbody tr")
-      .filter({ has: page.locator("td:nth-child(3) .task-title", { hasText: "コメントの PR" }) });
-    await expect(pullRow.locator(".task-relationship-title")).toHaveText("遠い課題");
-    await expect(pullRow.locator(".task-relationship-strength")).toHaveText("コメントで言及");
+    await expect(
+      page.locator("table.task-list tbody tr.task-list-child").filter({ hasText: "コメントの PR" }),
+    ).toContainText("コメントで言及");
+  });
+
+  test("Backlog課題とGitHub PR、GitLab MRの本文・コメントのつながりを一覧とガントで示す", async ({
+    page,
+    request,
+  }) => {
+    const project = unique("横断関係");
+    const csv = writeCsv([{ key: "XL-1", title: "Backlogの課題", due: daysFromToday(3) }]);
+    const gitlabPath = "org/cross";
+    api = await fakeServices((req) => {
+      if (req.port === FAKE_PORTS.github && req.url.startsWith("/repos/org/cross/issues?")) {
+        return {
+          status: 200,
+          body: [
+            githubIssue("org/cross", 1, "GitHub PR", {
+              body: "XL-1 を直す",
+              pull_request: { merged_at: null },
+              draft: false,
+            }),
+          ],
+        };
+      }
+      if (req.port === FAKE_PORTS.github && req.url.includes("/issues/comments")) {
+        return { status: 200, body: [] };
+      }
+      if (req.port === FAKE_PORTS.github && req.url === "/graphql") return NO_PULLS;
+      if (
+        req.port === FAKE_PORTS.gitlab &&
+        req.url.startsWith("/api/v4/projects/org%2Fcross/issues?")
+      ) {
+        return { status: 200, body: [] };
+      }
+      if (
+        req.port === FAKE_PORTS.gitlab &&
+        req.url.startsWith("/api/v4/projects/org%2Fcross/merge_requests?")
+      ) {
+        return {
+          status: 200,
+          body: [
+            gitlabMergeRequest(gitlabPath, 1, "GitLab MR", "XL-1 を対応"),
+            gitlabMergeRequest(gitlabPath, 2, "コメントだけのGitLab MR"),
+          ],
+        };
+      }
+      if (req.port === FAKE_PORTS.gitlab && req.url === "/api/graphql") {
+        if (req.body.includes("notes(first")) {
+          return gitlabCommentsReply([], [{ iid: 2, notes: ["XL-1 を確認"] }]);
+        }
+        if (req.body.includes("mergeRequests(state: opened")) {
+          return gitlabReviewsReply([gitlabReviewNode(1), gitlabReviewNode(2)]);
+        }
+      }
+      return undefined;
+    });
+    await putProjects(request, [
+      {
+        name: project,
+        sources: [
+          "https://github.com/org/cross",
+          "https://gitlab.com/org/cross",
+          { url: "https://example.backlog.com/projects/XL", csv },
+        ],
+      },
+    ]);
+    await openBoard(page, project);
+    await refreshAndRedraw(page);
+
+    expect(await ganttTitles(page)).toEqual([
+      "Backlogの課題",
+      "└ GitHub PR",
+      "└ GitLab MR",
+      "└ コメントだけのGitLab MR",
+    ]);
+
+    await showList(page);
+    const row = (title: string) =>
+      page.locator("table.task-list tbody tr").filter({
+        has: page.locator("td:nth-child(3) .task-title").filter({
+          hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}$`),
+        }),
+      });
+    const childRows = page.locator("table.task-list tbody tr.task-list-child");
+    await expect(childRows.locator(".task-title")).toHaveText([
+      "GitHub PR",
+      "GitLab MR",
+      "コメントだけのGitLab MR",
+    ]);
+    await expect(row("Backlogの課題")).not.toHaveClass(/task-list-child/);
+    await expect(row("GitHub PR")).toHaveClass(/task-list-child/);
+    await expect(row("GitHub PR").locator(".task-title")).toHaveText("GitHub PR");
+    await expect(row("GitLab MR").locator(".task-title")).toHaveText("GitLab MR");
+    await expect(row("コメントだけのGitLab MR").locator(".task-title")).toHaveText(
+      "コメントだけのGitLab MR",
+    );
+    await expect(row("コメントだけのGitLab MR").locator(".task-relationship-strength")).toHaveText(
+      "コメントで言及",
+    );
   });
 });

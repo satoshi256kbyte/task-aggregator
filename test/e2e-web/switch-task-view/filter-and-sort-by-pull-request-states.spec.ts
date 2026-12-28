@@ -37,13 +37,13 @@ test.describe("switch-task-view/filter-and-sort-by-pull-request-states", () => {
 
     await tagButton("競合").click();
     await tagButton("不明").click();
-    await page.locator("select.sort-select").selectOption("tags");
+    await page.getByRole("button", { name: "状態を昇順に並べる" }).click();
     expect(await titles(page)).toEqual([
-      "困っている PR",
       "読めなかった PR",
       "下書きの PR",
       "承認済みの PR",
       "課題",
+      "困っている PR",
       "マージ済みの PR",
     ]);
     expect(api.count()).toBe(before);
@@ -51,7 +51,9 @@ test.describe("switch-task-view/filter-and-sort-by-pull-request-states", () => {
     await page.reload();
     await page.getByRole("heading", { level: 2, name: project }).waitFor();
     await showList(page);
-    await expect(page.locator("select.sort-select")).toHaveValue("due");
+    await expect(
+      page.locator('thead th[aria-sort="none"] button', { hasText: "状態" }),
+    ).toHaveCount(1);
     expect(await titles(page)).toHaveLength(6);
     await expect(page.locator(".tag-filter button[aria-pressed='true']")).toHaveCount(0);
   });
