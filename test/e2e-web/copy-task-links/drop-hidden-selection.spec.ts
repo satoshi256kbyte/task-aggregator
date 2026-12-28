@@ -15,7 +15,7 @@ test.describe("copy-task-links/drop-hidden-selection", () => {
     request,
   }) => {
     ({ api } = await prepareBoard(page, context, request));
-    await page.getByRole("button", { name: "見えている課題をすべて選ぶ" }).click();
+    await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
     await page.getByRole("button", { name: "Backlog", exact: true }).click();
     await page.getByRole("button", { name: "Backlog", exact: true }).click();
     await expect(

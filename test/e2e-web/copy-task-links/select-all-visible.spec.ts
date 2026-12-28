@@ -15,11 +15,11 @@ test.describe("copy-task-links/select-all-visible", () => {
   }) => {
     ({ api } = await prepareBoard(page, context, request));
     await page.getByRole("button", { name: "Backlog", exact: true }).click();
-    await page.getByRole("button", { name: "見えている課題をすべて選ぶ" }).click();
+    await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
     await expect(page.getByRole("button", { name: /選んだ課題のリンクをコピー/ })).toHaveText(
       "選んだ課題のリンクをコピー(2件)",
     );
-    await page.getByRole("button", { name: "選択をすべて外す" }).click();
+    await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).uncheck();
     await expect(page.getByRole("button", { name: /選んだ課題のリンクをコピー/ })).toHaveText(
       "選んだ課題のリンクをコピー(0件)",
     );

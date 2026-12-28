@@ -22,7 +22,7 @@ test.describe("filter-tasks/combine-keywords", () => {
 
     // 同じ種類(タグ)を足すと、どれかに当てはまるもの
     await pickKeyword(page, "bug", "タグ: bug");
-    expect(await titles(page)).toEqual(["ログインを直す", "一覧を速く", "ログインの PR"]);
+    expect(await titles(page)).toEqual(["ログインを直す", "ログインの PR", "一覧を速く"]);
 
     // 一覧の札の絞り込み(状態を読めなかった PR の「不明」)とも、すべてに当てはまるもの
     await page

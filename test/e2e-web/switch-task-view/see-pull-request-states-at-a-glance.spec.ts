@@ -20,7 +20,10 @@ test.describe("switch-task-view/see-pull-request-states-at-a-glance", () => {
     await openList(page, project);
     await refreshAndRedraw(page);
 
-    const row = (title: string) => page.locator("table.task-list tbody tr", { hasText: title });
+    const row = (title: string) =>
+      page
+        .locator("table.task-list tbody tr")
+        .filter({ has: page.locator("td:nth-child(3) .task-title", { hasText: title }) });
     const tags = (title: string) => row(title).locator(".tag");
     // サービスと種類はアイコンで分かり、重ねると名前が出る
     const icons = (title: string) => row(title).locator("[role='img']");

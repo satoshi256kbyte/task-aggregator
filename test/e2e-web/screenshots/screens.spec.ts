@@ -48,6 +48,7 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
           }),
           {
             ...githubIssue("org/screenshot", 3, "スクリーンショットの PR"),
+            body: "DEMO-1 を直す",
             pull_request: { merged_at: null },
             draft: false,
           },
@@ -106,7 +107,20 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await page.getByRole("dialog").getByRole("button", { name: "やめる", exact: true }).click();
   await refreshAndRedraw(page);
   await shoot(page, "board-gantt-progress");
+  await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).fill("山田");
+  await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).press("Enter");
+  await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
+  await shoot(page, "saved-search-save-form");
+  await page.getByLabel("保存する名前").fill("保存条件");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await shoot(page, "saved-search-nav");
+  await page.getByRole("button", { name: "保存した検索「保存条件」を消す" }).click();
+  await shoot(page, "saved-search-undo");
+  await page.getByRole("button", { name: "元に戻す", exact: true }).click();
+  await shoot(page, "board-gantt");
   await showList(page);
+  await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
+  await page.getByRole("button", { name: "期限を昇順に並べる" }).click();
   await shoot(page, "board-list");
   await page.getByRole("button", { name: "案件の一覧を閉じる", exact: true }).click();
   await shoot(page, "board-nav-closed");

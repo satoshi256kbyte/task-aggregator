@@ -16,6 +16,6 @@ test.describe("filter-tasks/filter-by-assignee", () => {
     api = await startSearchFake();
     await openSearchProject(page, request, "担当者");
     await pickKeyword(page, "山田", "担当者: 山田 太郎");
-    expect(await titles(page)).toEqual(["ログインを直す", "一覧を速く", "ログインの PR"]);
+    expect(await titles(page)).toEqual(["ログインを直す", "ログインの PR", "一覧を速く"]);
   });
 });

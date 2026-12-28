@@ -5,7 +5,11 @@ import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { ApiMember, ApiProject } from "../../src/core/messages";
-import { startFakeApi } from "../fake-api/server";
+import {
+  gitlabReviewNode as fakeGitlabReviewNode,
+  gitlabReviewsReply as fakeGitlabReviewsReply,
+  startFakeApi,
+} from "../fake-api/server";
 import type { FakeApi, FakeHandler } from "../fake-api/server";
 import { FAKE_PORTS } from "./env";
 
@@ -146,6 +150,81 @@ export function githubIssue(
     html_url: `https://github.com/${repo}/issues/${String(number)}`,
     updated_at: "2026-12-10T05:00:00Z",
     ...over,
+  };
+}
+
+export function gitlabIssue(
+  path: string,
+  iid: number,
+  title: string,
+  description = "",
+): Record<string, unknown> {
+  return {
+    iid,
+    title,
+    description,
+    state: "opened",
+    assignees: [],
+    labels: [],
+    milestone: null,
+    due_date: null,
+    web_url: `https://gitlab.com/${path}/-/issues/${String(iid)}`,
+    updated_at: "2026-12-20T05:00:00Z",
+  };
+}
+
+export function gitlabMergeRequest(
+  path: string,
+  iid: number,
+  title: string,
+  description = "",
+): Record<string, unknown> {
+  return {
+    iid,
+    title,
+    description,
+    source_branch: `feature-${String(iid)}`,
+    state: "opened",
+    draft: false,
+    assignees: [],
+    web_url: `https://gitlab.com/${path}/-/merge_requests/${String(iid)}`,
+    updated_at: "2026-12-20T05:00:00Z",
+  };
+}
+
+export function gitlabReviewsReply(nodes: unknown[]) {
+  return fakeGitlabReviewsReply(nodes);
+}
+
+export function gitlabReviewNode(iid: number) {
+  return fakeGitlabReviewNode(iid);
+}
+
+export function gitlabCommentsReply(
+  issues: readonly { iid: number; notes?: readonly string[] }[],
+  mergeRequests: readonly { iid: number; notes?: readonly string[] }[],
+) {
+  const nodes = (items: readonly { iid: number; notes?: readonly string[] }[]) =>
+    items.map((item) => ({
+      iid: String(item.iid),
+      updatedAt: "2026-12-20T06:00:00Z",
+      notes: {
+        nodes: (item.notes ?? []).map((body) => ({ body, system: false })),
+      },
+    }));
+  return {
+    status: 200,
+    body: {
+      data: {
+        project: {
+          issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: nodes(issues) },
+          mergeRequests: {
+            pageInfo: { hasNextPage: false, endCursor: null },
+            nodes: nodes(mergeRequests),
+          },
+        },
+      },
+    },
   };
 }
 

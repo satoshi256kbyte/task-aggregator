@@ -2,12 +2,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { defaultRange, inRange } from "../../core/date-range";
 import type { DateRange as Range } from "../../core/date-range";
-import type { BoardState, BoardTask, RefreshStatus as Status } from "../../core/messages";
+import type {
+  BoardState,
+  BoardTask,
+  RefreshStatus as Status,
+  SavedSearchSummary,
+} from "../../core/messages";
 import type { Service } from "../../core/types";
 import { pullRequestsOnly } from "../../core/pull-requests";
 import { initialFilter, lastRefreshed, visibleSources } from "../../core/view-state";
 import type { ViewFilter } from "../../core/view-state";
-import type { BoardApi, BoardQuery } from "./api";
+import type { BoardApi, BoardQuery, SavedSearchSaveOutcome } from "./api";
 import { httpBoardApi, pageQueryString, queryString } from "./api";
 import { DateRange } from "./DateRange";
 import { BurndownView } from "./BurndownView";
@@ -22,10 +27,11 @@ import { rowKey, TaskList } from "./TaskList";
 import type { BoardView } from "./ViewSwitch";
 import { INITIAL_VIEW, ViewSwitch } from "./ViewSwitch";
 import { linkList, markdownLink } from "../../core/task-links";
-import { sortTasksByTags } from "../../core/sort";
+import { listEntries } from "../../core/list-tree";
+import { nextListSort, sortListTasks } from "../../core/list-sort";
+import type { ListSort, ListSortColumn } from "../../core/list-sort";
 import { countTags, matchesTags } from "../../core/tags";
 import type { Tag } from "../../core/tags";
-import type { SortMode } from "./PullTags";
 import { TagControls } from "./PullTags";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
@@ -38,6 +44,8 @@ type Loaded =
 
 export interface BoardPageProps {
   query: BoardQuery;
+  /** URL の savedSearch に対応する保存条件。null は存在しない識別子 */
+  savedSearch?: SavedSearchSummary | null | undefined;
   /** ブラウザーの地域の今日(YYYY-MM-DD) */
   today: string;
   api?: BoardApi;
@@ -126,6 +134,9 @@ interface BoardProps {
   onRedraw: () => void;
   onPostpone: () => void;
   clipboard: Clipboard | null;
+  initialKeywords: Keyword[];
+  onSaveSearch?:
+    ((name: string, keywords: readonly Keyword[]) => Promise<SavedSearchSaveOutcome>) | undefined;
 }
 
 function Board({
@@ -139,6 +150,8 @@ function Board({
   onRedraw,
   onPostpone,
   clipboard,
+  initialKeywords,
+  onSaveSearch,
 }: BoardProps) {
   const initial = useMemo(() => defaultRange(today), [today]);
   const [range, setRange] = useState<Range>(initial);
@@ -151,23 +164,28 @@ function Board({
   const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
-  // 検索のキーワードも保存しない。描き直しでは Board を作り直さないので、残る
-  const [keywords, setKeywords] = useState<Keyword[]>([]);
+  // 保存条件を開いたときだけ初期値にし、以後の札変更は画面内だけにする
+  const [keywords, setKeywords] = useState<Keyword[]>(() => [...initialKeywords]);
   // PR/MRの絞り込みは画面内だけで行い、/api/stateのクエリには含めない。
   const inScope = state.tasks.filter((task) => inFilter(task, filter));
   const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
   const shown = pullScope.filter((task) => matchesKeywords(task, keywords));
   const tasks = shown.filter((task) => inRange(task, range));
-  // 札で絞る操作と並びは、一覧だけに効く。ページを開くたびに、絞り込みなし、期限の順に戻す
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
-  const [sortMode, setSortMode] = useState<SortMode>("due");
+  const [listSort, setListSort] = useState<ListSort | null>(null);
   const tagged = tasks.filter((task) => matchesTags(task, selectedTags));
-  const listTasks = sortMode === "tags" ? sortTasksByTags(tagged) : tagged;
+  const sortedListTasks = sortListTasks(tagged, listSort);
+  // PR/MRだけの画面と札で絞った画面は、親課題を隠して平らにする(docs/画面構成.md)。
+  const listEntriesForView = listEntries(
+    sortedListTasks,
+    state.links,
+    pullOnly || selectedTags.size > 0,
+  );
   const fetchedAt = lastRefreshed(sources);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [copyNote, setCopyNote] = useState("");
-  const visibleKeys = listTasks.map(rowKey);
+  const visibleKeys = [...new Set(listEntriesForView.map((entry) => rowKey(entry.task)))];
   const visibleKey = visibleKeys.join("\u0000");
   // 見えなくなった課題は、選択から外す。見えない課題のリンクを、知らないうちに渡さないため
   useEffect(() => {
@@ -198,7 +216,11 @@ function Board({
     if (task.openUrl === undefined) return;
     write(markdownLink(task.title, task.openUrl), "リンクをコピーしました");
   };
-  const chosen = listTasks.filter((task) => selected.has(rowKey(task)));
+  const chosen = (() => {
+    const byId = new Map<string, BoardTask>();
+    for (const entry of listEntriesForView) byId.set(rowKey(entry.task), entry.task);
+    return [...byId.values()].filter((task) => selected.has(rowKey(task)));
+  })();
   const copySelected = () => {
     const result = linkList(chosen);
     if (result.copied === 0) {
@@ -211,7 +233,43 @@ function Board({
       result.skipped > 0 ? `。リンクのない ${String(result.skipped)}件は入れていません` : "";
     write(result.text, `${String(result.copied)}件のリンクをコピーしました${skipped}`);
   };
-  const allSelected = visibleKeys.length > 0 && visibleKeys.every((key) => selected.has(key));
+  const openSelected = () => {
+    const openable = chosen.filter(
+      (task): task is BoardTask & { openUrl: string } => task.openUrl !== undefined,
+    );
+    const skipped = chosen.length - openable.length;
+    const targets = openable.slice(0, 10);
+    const overLimit = openable.length - targets.length;
+    let opened = 0;
+    let blocked = 0;
+    for (const task of targets) {
+      try {
+        const popup = typeof window !== "undefined" ? window.open(task.openUrl, "_blank") : null;
+        if (popup !== null) {
+          // noopenerを即座に設定し、元ページを参照できない新しいタブにする
+          popup.opener = null;
+          opened += 1;
+        } else {
+          blocked += 1;
+        }
+      } catch {
+        blocked += 1;
+      }
+    }
+    const note =
+      opened > 0
+        ? `${String(opened)}件の課題をブラウザーで開きました`
+        : "開ける課題がないため、ブラウザーで開きませんでした";
+    const skippedNote = skipped > 0 ? `。リンクのない ${String(skipped)}件は開いていません` : "";
+    const limitNote = overLimit > 0 ? `。上限を超えた ${String(overLimit)}件は開いていません` : "";
+    const blockedNote =
+      blocked > 0 ? `。ブラウザーに拒否された ${String(blocked)}件があります` : "";
+    const popupNote =
+      blocked > 0
+        ? "。このサイトのポップアップを許可すると、次から選んだ課題をまとめて開けます"
+        : "";
+    setCopyNote(`${note}${skippedNote}${limitNote}${blockedNote}${popupNote}`);
+  };
   const toggle = (key: string) => {
     setSelected((current) => {
       const next = new Set(current);
@@ -237,7 +295,12 @@ function Board({
           onRedraw={onRedraw}
           onPostpone={onPostpone}
         />
-        <SearchBox tasks={pullScope} keywords={keywords} onChange={setKeywords} />
+        <SearchBox
+          tasks={pullScope}
+          keywords={keywords}
+          onChange={setKeywords}
+          onSave={onSaveSearch}
+        />
         <ViewSwitch
           view={view}
           onChange={(next) => {
@@ -275,8 +338,6 @@ function Board({
                 return next;
               });
             }}
-            sort={sortMode}
-            onSort={setSortMode}
           />
         )}
         <p class="last-refreshed">
@@ -308,22 +369,29 @@ function Board({
       ) : (
         <>
           <div class="list-actions">
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(allSelected ? new Set() : new Set(visibleKeys));
-              }}
-            >
-              {allSelected ? "選択をすべて外す" : "見えている課題をすべて選ぶ"}
-            </button>
             <button type="button" disabled={chosen.length === 0} onClick={copySelected}>
               {`選んだ課題のリンクをコピー(${String(chosen.length)}件)`}
+            </button>
+            <button type="button" disabled={chosen.length === 0} onClick={openSelected}>
+              {`選んだ課題をブラウザで開く(${String(chosen.length)}件)`}
             </button>
             <p class="copy-note" role="status">
               {copyNote}
             </p>
           </div>
-          <TaskList tasks={listTasks} selected={selected} onToggle={toggle} onCopy={copyOne} />
+          <TaskList
+            entries={listEntriesForView}
+            selected={selected}
+            sort={listSort}
+            onSort={(column: ListSortColumn) => {
+              setListSort((current) => nextListSort(current, column));
+            }}
+            onToggle={toggle}
+            onToggleAll={(select) => {
+              setSelected(select ? new Set(visibleKeys) : new Set());
+            }}
+            onCopy={copyOne}
+          />
         </>
       )}
     </section>
@@ -332,6 +400,7 @@ function Board({
 
 export function BoardPage({
   query,
+  savedSearch,
   today,
   api = httpBoardApi,
   pollMs = POLL_MS,
@@ -349,7 +418,7 @@ export function BoardPage({
   const externalStatusHandled = useRef<Status | null>(null);
   // 範囲は key(クエリの文字)で比べる。query のオブジェクトは描くたびに作り直されるため
   const key = queryString(query);
-  const pageKey = pageQueryString(query);
+  const pageKey = `${pageQueryString(query)}:${String(savedSearch?.id ?? "pending")}`;
 
   const load = useCallback(
     (onReady?: (state: BoardState) => void) => {
@@ -446,7 +515,14 @@ export function BoardPage({
       return <p role="alert">案件か取得元が見つかりません。案件の一覧から選び直してください。</p>;
     case "failed":
       return <p role="alert">課題を読めませんでした。ページを開き直してください。</p>;
-    case "ready":
+    case "ready": {
+      const saveSearch = api.saveSearch;
+      if (query.savedSearch !== undefined && savedSearch === undefined) {
+        return <p>読み込んでいます。</p>;
+      }
+      if (query.savedSearch !== undefined && savedSearch === null) {
+        return <p role="alert">保存した検索条件がありません。案件の一覧から選び直してください。</p>;
+      }
       return (
         <Board
           key={pageKey}
@@ -464,7 +540,18 @@ export function BoardPage({
             setPostponed(true);
           }}
           clipboard={clipboard}
+          initialKeywords={savedSearch?.keywords ?? []}
+          onSaveSearch={
+            saveSearch === undefined
+              ? undefined
+              : async (name, keywords) => {
+                  const outcome = await saveSearch(loaded.state.projectName, name, keywords);
+                  if (outcome.kind === "saved") onReloaded?.();
+                  return outcome;
+                }
+          }
         />
       );
+    }
   }
 }

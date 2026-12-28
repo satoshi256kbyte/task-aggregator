@@ -27,7 +27,7 @@ test.describe("filter-tasks/remove-a-keyword", () => {
 
     await page.getByRole("button", { name: "キーワード「タグ: ui」を外す" }).click();
     expect(await keywordTexts(page)).toEqual(["担当者: 山田 太郎"]);
-    expect(await titles(page)).toEqual(["ログインを直す", "一覧を速く", "ログインの PR"]);
+    expect(await titles(page)).toEqual(["ログインを直す", "ログインの PR", "一覧を速く"]);
 
     await page.getByRole("button", { name: "キーワード「担当者: 山田 太郎」を外す" }).click();
     expect(await keywordTexts(page)).toEqual([]);

@@ -10,6 +10,7 @@ export interface NavTreeProps {
   nav: NavResponse;
   currentProject: string | undefined;
   onMove: (move: ProjectMove) => void;
+  onDeleteSavedSearch?: (project: string, id: number) => void;
   focusRequest?: FocusRequest;
 }
 
@@ -18,6 +19,7 @@ function href(query: {
   service?: string;
   source?: string;
   pulls?: "only";
+  savedSearch?: string;
 }): string {
   return `/?${pageQueryString(query)}`;
 }
@@ -27,7 +29,13 @@ function serviceTitle(service: NavProject["services"][number]): string | undefin
   return service.sources[0]?.url;
 }
 
-export function NavTree({ nav, currentProject, onMove, focusRequest = null }: NavTreeProps) {
+export function NavTree({
+  nav,
+  currentProject,
+  onMove,
+  onDeleteSavedSearch,
+  focusRequest = null,
+}: NavTreeProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
       nav.projects.map((project) => [project.name, project.name === currentProject]),
@@ -161,6 +169,29 @@ export function NavTree({ nav, currentProject, onMove, focusRequest = null }: Na
                     </li>
                   );
                 })}
+                {(project.savedSearches?.length ?? 0) > 0 && (
+                  <li class="saved-search-group">
+                    <span>保存した検索</span>
+                    <ul>
+                      {(project.savedSearches ?? []).map((saved) => (
+                        <li key={saved.id} class="saved-search-item">
+                          <a href={href({ project: project.name, savedSearch: String(saved.id) })}>
+                            {saved.name}
+                          </a>
+                          <button
+                            type="button"
+                            aria-label={`保存した検索「${saved.name}」を消す`}
+                            onClick={() => {
+                              onDeleteSavedSearch?.(project.name, saved.id);
+                            }}
+                          >
+                            ×
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
               </ul>
             )}
           </li>

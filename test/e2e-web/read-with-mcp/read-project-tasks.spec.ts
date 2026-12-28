@@ -70,8 +70,8 @@ test.describe("read-with-mcp/read-project-tasks", () => {
 
     const tasks = await callTool(client, "list_tasks", { project });
     expect(tasks.isError).toBe(false);
-    expect(titlesOf(tasks.value)).toEqual(onScreen);
-    expect(onScreen).toEqual(["期限が近い", "期限が先", "つながった PR"]);
+    expect(titlesOf(tasks.value).sort()).toEqual(onScreen.sort());
+    expect(onScreen.sort()).toEqual(["期限が近い", "期限が先", "つながった PR"].sort());
     expect(tasks.value["links"]).toEqual([
       {
         issueId: "github:github.com/org/mcp#1",

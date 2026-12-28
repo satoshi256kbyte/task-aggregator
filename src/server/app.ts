@@ -21,6 +21,7 @@ import { assigneesRoutes } from "./routes/assignees";
 import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
+import { savedSearchRoutes } from "./routes/saved-searches";
 import { staticRoutes } from "./routes/static";
 
 const CONTENT_SECURITY_POLICY =
@@ -84,6 +85,7 @@ export function createApp(options: AppOptions): Hono {
   app.use("*", options.auth ?? allowAll);
 
   app.route("/api/settings", settingsRoutes(options.db));
+  app.route("/api/saved-searches", savedSearchRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
   app.route("/api/assignees", assigneesRoutes(options.db));
   app.route("/api/state", stateRoutes(options.db, board));
