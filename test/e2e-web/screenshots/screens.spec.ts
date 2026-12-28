@@ -97,7 +97,7 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await refreshAndRedraw(page);
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).fill("山田");
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).press("Enter");
-  await page.getByRole("button", { name: "保存した検索", exact: true }).click();
+  await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
   await shoot(page, "saved-search-save-form");
   await page.getByLabel("保存する名前").fill("保存条件");
   await page.getByRole("button", { name: "保存", exact: true }).click();

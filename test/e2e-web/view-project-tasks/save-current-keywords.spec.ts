@@ -12,7 +12,7 @@ test("saved-searches/save-current-keywords", async ({ page, request }) => {
   ]);
   await openBoard(page, project);
   await refreshAndRedraw(page);
-  await page.getByRole("button", { name: "保存した検索", exact: true }).click();
+  await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
   await page.getByLabel("保存する名前").fill("担当分");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByRole("link", { name: "担当分", exact: true })).toBeVisible();

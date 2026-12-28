@@ -146,7 +146,7 @@ export function SearchBox({ tasks, keywords, onChange, onSave }: SearchBoxProps)
             setSaveOpen(true);
           }}
         >
-          保存した検索
+          この条件を保存
         </button>
       )}
       {onSave !== undefined && saveOpen && (

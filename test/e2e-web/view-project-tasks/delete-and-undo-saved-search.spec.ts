@@ -9,7 +9,7 @@ test("saved-searches/delete-and-undo-saved-search", async ({ page, request }) =>
   ]);
   await openBoard(page, project);
   await refreshAndRedraw(page);
-  await page.getByRole("button", { name: "保存した検索", exact: true }).click();
+  await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
   await page.getByLabel("保存する名前").fill("あとで戻す");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.getByRole("button", { name: "保存した検索「あとで戻す」を消す" }).click();

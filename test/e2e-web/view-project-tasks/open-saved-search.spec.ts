@@ -15,7 +15,7 @@ test("saved-searches/open-saved-search", async ({ page, request }) => {
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).fill("山田");
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).press("Enter");
   await expect(page.locator(".keyword-text")).toContainText("担当者: 山田 太郎");
-  await page.getByRole("button", { name: "保存した検索", exact: true }).click();
+  await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
   await page.getByLabel("保存する名前").fill("山田だけ");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   const nav = (await page.request.get("/api/state").then((response) => response.json())) as {
