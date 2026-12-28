@@ -9,19 +9,17 @@ E2E の名前は、製品の記述にあるシナリオの id にそろえる。
 
 ## Phase 1: Setup
 
-- [ ] T001 設計 PR `design/saved-searches` を作成し、`docs/製品の画面.md`、`docs/機能-課題の絞り込み.md`、`docs/製品のデータ.md`、
-  `docs/画面構成.md`、`docs/データ構造.md` の変更について人の承認とマージを得る。`plan.md` の Design Feedback を承認済みに更新する
-- [ ] T002 設計 PR のマージ後、`feature/saved-searches` を `origin/main` と設計変更へ追随させ、`specs/022-saved-searches/` の仕様と基本設計が
-  マージされた文書と一致することを確認する
+- [X] T001 承認済みの設計ブランチ `design/saved-searches`（設計 PR は未作成・push 待ち）を確認し、`plan.md` の Design Feedback を承認済みに更新する
+- [X] T002 承認済み設計文書を読み、`feature/saved-searches` の仕様・計画・契約が一致することを確認する。製品の記述は指定どおり feature ブランチへコピーしない
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] `test/unit/db/migrations.test.ts` に、空の DB と既存の設定・控えの DB へ `0004_saved_searches.sql` を適用でき、
+- [X] T003 [P] `test/unit/db/migrations.test.ts` に、空の DB と既存の設定・控えの DB へ `0004_saved_searches.sql` を適用でき、
   再適用しても変わらないことのテストを書く。赤を確かめる
-- [ ] T004 [P] `test/unit/server/board-nav.test.ts` に、案件ごとの保存条件を作成順で `GET /api/state` のナビゲーション応答へ含め、
+- [X] T004 [P] `test/unit/server/board-nav.test.ts` に、案件ごとの保存条件を作成順で `GET /api/state` のナビゲーション応答へ含め、
   MCP の読み取り応答へ含めないことのテストを書く。赤を確かめる
-- [ ] T005 [P] `test/unit/web/board/api.test.ts` に、`savedSearch` をページ URL にだけ含め、`GET /api/state` と更新要求へ送らないことのテストを書く。赤を確かめる
-- [ ] T006 [P] `src/core/messages.ts`、`src/db/migrations/0004_saved_searches.sql`、`src/db/saved-searches-read.ts` に、
+- [X] T005 [P] `test/unit/web/board/api.test.ts` に、`savedSearch` をページ URL にだけ含め、`GET /api/state` と更新要求へ送らないことのテストを書く。赤を確かめる
+- [X] T006 [P] `src/core/messages.ts`、`src/db/migrations/0004_saved_searches.sql`、`src/db/saved-searches-read.ts` に、
   保存条件の共有型、案件との外部キーを持つ表、検査済みの読み取りを追加する。T003〜T005 を通す
 
 ## Phase 3: User Story 1 - 現在のキーワードを名前付きで保存する (Priority: P1) 🎯 MVP
@@ -33,28 +31,28 @@ E2E の名前は、製品の記述にあるシナリオの id にそろえる。
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] `test/unit/core/saved-search.test.ts` に、名前の trim と1〜100文字、同じ案件での大文字小文字を区別しない重複、
+- [X] T007 [P] [US1] `test/unit/core/saved-search.test.ts` に、名前の trim と1〜100文字、同じ案件での大文字小文字を区別しない重複、
   許可したキーワードの種類、空値、種類内重複、種類ごとの10件上限、空のキーワード配列の検査を書く。赤を確かめる
-- [ ] T008 [P] [US1] `test/property/saved-search.property.test.ts` に、検査を通った保存条件を読み戻してキーワードと名前が失われないこと、
+- [X] T008 [P] [US1] `test/property/saved-search.property.test.ts` に、検査を通った保存条件を読み戻してキーワードと名前が失われないこと、
   同じ種類と値の重複を正規化しても検索結果の意味が変わらないことのプロパティを書く。赤を確かめる
-- [ ] T009 [P] [US1] `test/unit/db/saved-searches.test.ts` に、案件ごとの作成順、空のキーワード配列、保存と読み戻し、同名の拒否、
+- [X] T009 [P] [US1] `test/unit/db/saved-searches.test.ts` に、案件ごとの作成順、空のキーワード配列、保存と読み戻し、同名の拒否、
   案件削除時の連動削除を確かめるテストを書く。赤を確かめる
-- [ ] T010 [P] [US1] `test/unit/server/saved-searches-route.test.ts` に、`POST /api/saved-searches` の201、404、422、入力値を含めないエラー、
+- [X] T010 [P] [US1] `test/unit/server/saved-searches-route.test.ts` に、`POST /api/saved-searches` の201、404、422、入力値を含めないエラー、
   管理ツールへの要求0件を確かめる契約テストを書く。赤を確かめる
-- [ ] T011 [P] [US1] `test/unit/web/board/search-box.test.tsx` に、現在の札を保存する操作、名前の入力検査、保存成功後の通知とナビゲーション再取得、
+- [X] T011 [P] [US1] `test/unit/web/board/search-box.test.tsx` に、現在の札を保存する操作、名前の入力検査、保存成功後の通知とナビゲーション再取得、
   キーボード操作と読み上げ名を確かめるテストを書く。赤を確かめる
-- [ ] T012 [P] [US1] `test/e2e-web/view-project-tasks/save-current-keywords.spec.ts` に、
+- [X] T012 [P] [US1] `test/e2e-web/view-project-tasks/save-current-keywords.spec.ts` に、
   `saved-searches/save-current-keywords` のシナリオを実装し、保存後のナビゲーション表示、再表示、
   外部偽サーバーへの要求0件を確かめる。赤を確かめる
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `src/core/saved-search.ts` に、保存条件の名前とキーワードの検査、正規化、エラー種別を実装し、T007〜T008 を通す
-- [ ] T014 [US1] `src/db/saved-searches-write.ts` と `src/server/routes/saved-searches.ts` に、Web API からだけ使う保存処理と
+- [X] T013 [US1] `src/core/saved-search.ts` に、保存条件の名前とキーワードの検査、正規化、エラー種別を実装し、T007〜T008 を通す
+- [X] T014 [US1] `src/db/saved-searches-write.ts` と `src/server/routes/saved-searches.ts` に、Web API からだけ使う保存処理と
   `POST /api/saved-searches` を実装する。案件ごとの作成順、トランザクション、既存の422/404/500方針を守り、T009〜T010 を通す
-- [ ] T015 [US1] `src/server/app.ts`、`src/server/board.ts`、`src/web/NavTree.tsx` に、保存条件をナビゲーションへ出す契約と、
+- [X] T015 [US1] `src/server/app.ts`、`src/server/board.ts`、`src/web/NavTree.tsx` に、保存条件をナビゲーションへ出す契約と、
   サービス・取得元の行の後に作成順で表示する部分を実装する。名前とキーワードは文字として描く
-- [ ] T016 [US1] `src/web/board/api.ts`、`src/web/board/SearchBox.tsx`、`src/web/App.tsx` に、現在の札を名前付きで保存し、
+- [X] T016 [US1] `src/web/board/api.ts`、`src/web/board/SearchBox.tsx`、`src/web/App.tsx` に、現在の札を名前付きで保存し、
   成功後にナビゲーションを作り直す操作を実装する。T011〜T012 を通す
 
 **Checkpoint**: 保存した条件が同じ案件のナビゲーションに残り、管理ツールへ通信しない。
@@ -68,22 +66,22 @@ E2E の名前は、製品の記述にあるシナリオの id にそろえる。
 
 ### Tests for User Story 2
 
-- [ ] T017 [P] [US2] `test/unit/web/board/api.test.ts` に、`project` と `savedSearch` のページ URL の読み書き、サービス・取得元・PR/MRを
+- [X] T017 [P] [US2] `test/unit/web/board/api.test.ts` に、`project` と `savedSearch` のページ URL の読み書き、サービス・取得元・PR/MRを
   保存条件 URL に付けないこと、未知の値を画面側で検出できることのテストを書く。赤を確かめる
-- [ ] T018 [P] [US2] `test/unit/web/board/board-page.test.tsx` に、保存条件のキーワードを初期札へ反映し、札を足し外しても保存条件を変更せず、
+- [X] T018 [P] [US2] `test/unit/web/board/board-page.test.tsx` に、保存条件のキーワードを初期札へ反映し、札を足し外しても保存条件を変更せず、
   ガント、一覧、バーンダウンのすべてで一致判定を使うことのテストを書く。赤を確かめる
-- [ ] T019 [P] [US2] `test/unit/web/nav-tree.test.tsx` に、保存条件の名前のリンク先、案件全体を開く URL、文字表示、キーボードと読み上げ名を確かめるテストを書く。
+- [X] T019 [P] [US2] `test/unit/web/nav-tree.test.tsx` に、保存条件の名前のリンク先、案件全体を開く URL、文字表示、キーボードと読み上げ名を確かめるテストを書く。
   赤を確かめる
-- [ ] T020 [P] [US2] `test/e2e-web/view-project-tasks/open-saved-search.spec.ts` に、`saved-searches/open-saved-search` のシナリオを実装し、
+- [X] T020 [P] [US2] `test/e2e-web/view-project-tasks/open-saved-search.spec.ts` に、`saved-searches/open-saved-search` のシナリオを実装し、
   保存条件の適用、ブックマーク相当の再表示、見せ方の切り替え、外部偽サーバーへの要求0件を確かめる。赤を確かめる
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] `src/web/board/api.ts` と `src/web/App.tsx` に、`savedSearch` のページ URL の読み書きと、ナビゲーション応答から
+- [X] T021 [US2] `src/web/board/api.ts` と `src/web/App.tsx` に、`savedSearch` のページ URL の読み書きと、ナビゲーション応答から
   案件に属する保存条件を解決する処理を実装する。`savedSearch` をサーバーの課題取得や更新要求へ送らない
-- [ ] T022 [US2] `src/web/NavTree.tsx` と `src/web/board/BoardPage.tsx` に、保存条件を選ぶと案件全体を開き、保存条件のキーワードを
+- [X] T022 [US2] `src/web/NavTree.tsx` と `src/web/board/BoardPage.tsx` に、保存条件を選ぶと案件全体を開き、保存条件のキーワードを
   現在の札へ初期化する処理を実装する。条件がない URL は alert を出し、未絞り込み表示へフォールバックしない
-- [ ] T023 [US2] `src/web/board/SearchBox.tsx`、`src/web/board/BoardPage.tsx`、`src/web/styles.css` に、保存条件を開いた後の
+- [X] T023 [US2] `src/web/board/SearchBox.tsx`、`src/web/board/BoardPage.tsx`、`src/web/styles.css` に、保存条件を開いた後の
   ローカルな札の変更と、既存の3つの見せ方への適用を実装する。T017〜T020 を通す
 
 **Checkpoint**: 保存条件の URL を開き直しても同じ条件が復元され、保存内容は画面上の編集で変わらない。
@@ -96,34 +94,34 @@ E2E の名前は、製品の記述にあるシナリオの id にそろえる。
 
 ### Tests for User Story 3
 
-- [ ] T024 [P] [US3] `test/unit/server/saved-searches-route.test.ts` に、`DELETE /api/saved-searches/<id>` の成功、404、別案件の識別子の秘匿、
+- [X] T024 [P] [US3] `test/unit/server/saved-searches-route.test.ts` に、`DELETE /api/saved-searches/<id>` の成功、404、別案件の識別子の秘匿、
   削除値の応答、管理ツールへの要求0件を確かめるテストを追加する。赤を確かめる
-- [ ] T025 [P] [US3] `test/unit/web/nav-tree.test.tsx` と `test/unit/web/app.test.tsx` に、確認なしの削除、×の読み上げ名、元に戻す通知、
+- [X] T025 [P] [US3] `test/unit/web/nav-tree.test.tsx` と `test/unit/web/app.test.tsx` に、確認なしの削除、×の読み上げ名、元に戻す通知、
   元に戻す成功、同名の復元失敗、削除・復元失敗後のナビゲーション再取得とフォーカスを確かめるテストを書く。赤を確かめる
-- [ ] T026 [P] [US3] `test/e2e-web/view-project-tasks/delete-and-undo-saved-search.spec.ts` に、
+- [X] T026 [P] [US3] `test/e2e-web/view-project-tasks/delete-and-undo-saved-search.spec.ts` に、
   `saved-searches/delete-and-undo-saved-search` のシナリオを実装し、確認なしの削除、通知からの復元、キーボード操作、外部偽サーバーへの要求0件を確かめる。赤を確かめる
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] `src/server/routes/saved-searches.ts` と `src/db/saved-searches-write.ts` に、案件を確認して保存条件を削除し、
+- [X] T027 [US3] `src/server/routes/saved-searches.ts` と `src/db/saved-searches-write.ts` に、案件を確認して保存条件を削除し、
   復元に必要な値を返す処理を実装する。別案件の存在を明らかにせず、T024 を通す
-- [ ] T028 [US3] `src/web/NavTree.tsx` と `src/web/App.tsx` に、名前リンクと分離した削除ボタン、確認なしの削除、
+- [X] T028 [US3] `src/web/NavTree.tsx` と `src/web/App.tsx` に、名前リンクと分離した削除ボタン、確認なしの削除、
   `role="status"` の元に戻す通知、通常の作成 API を使う復元、失敗時の再取得を実装する。T025〜T026 を通す
-- [ ] T029 [US3] `src/web/styles.css` と `src/web/board/api.ts` に、保存条件の削除・復元通知とフォーカス移動を実装し、
+- [X] T029 [US3] `src/web/styles.css` と `src/web/board/api.ts` に、保存条件の削除・復元通知とフォーカス移動を実装し、
   CSP、キーボード、読み上げの既存方針を守る
 
 **Checkpoint**: 保存条件を確認なしで削除でき、通知がある間だけ同じ条件を元に戻せる。
 
 ## Phase 6: Polish と品質ゲート
 
-- [ ] T030 [P] `test/e2e-web/screenshots/screens.spec.ts` に、保存条件を表示した案件の木と、保存条件で絞った課題の画面を追加し、
+- [X] T030 [P] `test/e2e-web/screenshots/screens.spec.ts` に、保存条件を表示した案件の木と、保存条件で絞った課題の画面を追加し、
   明るいテーマと暗いテーマで撮る
-- [ ] T031 [P] `test/unit/core/search.test.ts`、`test/unit/web/nav-tree.test.tsx`、
+- [X] T031 [P] `test/unit/core/search.test.ts`、`test/unit/web/nav-tree.test.tsx`、
   `test/unit/web/board/board-page.test.tsx` の既存テストを、保存条件 URL と初期札の追加後も既存の検索、
   サービス、PR/MR、日付範囲の契約が保たれるよう更新する
-- [ ] T032 `CONTRIBUTING.md` と `docs/品質.md` に従い、品質ゲート(format:check、lint、check:read-only、typecheck、test:coverage、build、test:e2e、markdownlint)を通す。検査を弱めない
-- [ ] T033 実装後、`spec.md`、`plan.md`、`tasks.md`、設計 PR の文書、コードの食い違いを `/speckit.analyze` の形で確かめ、結果を `tasks.md` に記録する
-- [ ] T034 `.agents/tasks/web-task-board/feature-pr-saved-searches.md` に機能 PR の本文を日本語で書き、設計 PR `FEATURE_PR` への依存、保存・削除・復元、画面のスクリーンショットを記載する
+- [X] T032 `CONTRIBUTING.md` と `docs/品質.md` に従い、品質ゲート(format:check、lint、check:read-only、typecheck、test:coverage、build、test:e2e、markdownlint)を通す。検査を弱めない
+- [X] T033 実装後、`spec.md`、`plan.md`、`tasks.md`、設計 PR の文書、コードの食い違いを `/speckit.analyze` の形で確かめ、結果を `tasks.md` に記録する
+- [X] T034 `.agents/tasks/web-task-board/feature-pr-saved-searches.md` に機能 PR の本文を日本語で書き、設計 PR `FEATURE_PR` への依存、保存・削除・復元、画面のスクリーンショットを記載する
 
 ## 要件と作業の対応
 
@@ -173,6 +171,25 @@ E2E の名前は、製品の記述にあるシナリオの id にそろえる。
 2. US2で保存条件を URL から開けるようにする。
 3. US3で削除と元に戻すを追加する。
 4. T030〜T034 で画面証跡と品質ゲートを通す。
+
+## Analyze（実装後、2026-12-28）
+
+| 確認項目 | 結果 | 根拠 |
+| --- | --- | --- |
+| 要件と実装 | 合格 | 保存、案件ごとのナビゲーション、URL 復元、削除、元に戻すを実装した |
+| タスクとテスト | 合格 | ユニット、プロパティ、API、画面、E2E の保存条件シナリオ3件を実施した |
+| 製品の記述との整合 | 合格 | 承認済み設計ブランチの5文書を参照し、feature ブランチへコピーしていない |
+| セキュリティ | 合格 | 入力値をエラー本文へ出さず、SQL をパラメーター化し、文字の `style` 属性と MCP 書き込みを追加していない |
+| 品質ゲート | 合格 | format、lint、read-only、typecheck、coverage、build、全 E2E、Markdownlint を実施した |
+
+実装中に確認した指摘と対応:
+
+- Medium: ナビゲーション取得前に保存条件 URL の課題画面が描かれると、未絞り込み状態が一瞬出る可能性があった。
+  保存条件が解決するまで待ち、解決後に Board を作り直すようにした。
+- Medium: 動的な保存条件削除 URL が read-only 検査の固定 API パス判定に合わなかった。
+  `/api/` 配下の固定パスと識別子を許可する判定へ拡張し、外部 URL は引き続き拒否する。
+
+Critical と High の指摘はない。
 
 ## Notes
 

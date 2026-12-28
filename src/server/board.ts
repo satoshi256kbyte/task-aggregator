@@ -8,6 +8,7 @@ import type {
   NavResponse,
   RefreshStatus,
   RefetchSummary,
+  SavedSearchSummary,
   ViewScope,
 } from "../core/messages";
 import { openableUrl } from "../core/open-url";
@@ -15,6 +16,7 @@ import type { CacheFile, Service } from "../core/types";
 import { buildState } from "../core/view-state";
 import type { SourceErrors } from "../core/view-state";
 import { readCache } from "../db/cache-read";
+import { projectIdByName, readSavedSearches } from "../db/saved-searches";
 import type { Db } from "../db/open";
 import { projectsWithoutSources, readSettings } from "../db/settings-read";
 
@@ -72,11 +74,18 @@ export function loadBoardSettings(db: Db): LoadedBoardSettings {
   return { projects, credentials, members: settings.members };
 }
 
+function savedSearchesForProject(db: Db, projectName: string): SavedSearchSummary[] {
+  const projectId = projectIdByName(db, projectName);
+  if (projectId === null) return [];
+  return readSavedSearches(db, projectId).map(({ id, name, keywords }) => ({ id, name, keywords }));
+}
+
 export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavResponse {
   const { projects } = loadBoardSettings(db);
   return {
     projects: projects.map((project) => ({
       name: project.name,
+      savedSearches: savedSearchesForProject(db, project.name),
       services: SERVICE_ORDER.filter((service) =>
         project.sources.some((s) => s.service === service),
       ).map((service) => ({

@@ -45,7 +45,7 @@
 | IV ビジネスロジックのユニットテストと E2E テスト | 合格 | キーワード保存・検査をユニットとプロパティで、画面の3シナリオを E2E で確かめる |
 | V 品質ゲート | 合格 | 既存の型検査、lint、format、coverage、build、E2E、markdownlint、read-only 検査を弱めない |
 | VI シンプルさ、設定を変えるのは Web 画面だけ | 合格 | SQLite に1表を足し、Web API だけが書く。MCP は既存の読み取り専用契約のままにする |
-| 画面の変更は製品の記述を先に直す | 承認待ち | `design/saved-searches` の設計 PR で製品の記述と基本設計を変更し、人の承認・マージ後に実装する |
+| 画面の変更は製品の記述を先に直す | 合格 | 承認済みの設計文書を参照し、製品の記述は feature ブランチへコピーせず、実装の前提だけを反映する |
 
 ## Design Feedback
 
@@ -53,11 +53,11 @@
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方、課題の画面 | 案件ごとの保存条件の表示、保存、開く、削除、元に戻す | FEATURE_PR の依存先 `design/saved-searches` | 承認待ち |
-| docs/機能-課題の絞り込み.md(製品の記述) | シナリオ、ページ再表示 | `saved-searches/*` の3シナリオと、保存条件 URL の復元 | FEATURE_PR の依存先 `design/saved-searches` | 承認待ち |
-| docs/製品のデータ.md(製品の記述) | 保存した検索条件、Web 画面だけの変更 | 案件に属する保存条件の意味と MCP 非変更 | FEATURE_PR の依存先 `design/saved-searches` | 承認待ち |
-| docs/画面構成.md | ナビゲーション、URL、HTTP API | `savedSearch`、ナビゲーション応答、作成・削除 API、元に戻す通知 | FEATURE_PR の依存先 `design/saved-searches` | 承認待ち |
-| docs/データ構造.md | 設定(SQLite)、マイグレーション | `saved_searches` 表と `0004_saved_searches.sql` | FEATURE_PR の依存先 `design/saved-searches` | 承認待ち |
+| docs/製品の画面.md(製品の記述) | ダッシュボードの案件の選び方、課題の画面 | 案件ごとの保存条件の表示、保存、開く、削除、元に戻す | 未作成(push 待ち) | 承認済み |
+| docs/機能-課題の絞り込み.md(製品の記述) | シナリオ、ページ再表示 | `saved-searches/*` の3シナリオと、保存条件 URL の復元 | 未作成(push 待ち) | 承認済み |
+| docs/製品のデータ.md(製品の記述) | 保存した検索条件、Web 画面だけの変更 | 案件に属する保存条件の意味と MCP 非変更 | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | ナビゲーション、URL、HTTP API | `savedSearch`、ナビゲーション応答、作成・削除 API、元に戻す通知 | 未作成(push 待ち) | 承認済み |
+| docs/データ構造.md | 設定(SQLite)、マイグレーション | `saved_searches` 表と `0004_saved_searches.sql` | 未作成(push 待ち) | 承認済み |
 | .specify/memory/constitution.md | なし | 原則は変更しない | なし | - |
 
 ## Project Structure
@@ -160,7 +160,7 @@ test/
 | 原則 | 判定 | 根拠 |
 | --- | --- | --- |
 | I〜VI | 合格 | トークンと本文を保存せず、管理ツールを変更せず、Web API だけで SQLite を変更し、既存の品質ゲートと MCP 読み取り専用境界を維持する |
-| 製品の記述を先に直す | 承認待ち | 設計 PR `design/saved-searches` の5文書を人が承認・マージしてから機能 PR を進める |
+| 製品の記述を先に直す | 合格 | 設計文書の人による承認済み内容を実装へ反映し、製品の記述自体は feature ブランチへコピーしない |
 
 ## Complexity Tracking
 

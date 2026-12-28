@@ -2,12 +2,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { defaultRange, inRange } from "../../core/date-range";
 import type { DateRange as Range } from "../../core/date-range";
-import type { BoardState, BoardTask, RefreshStatus as Status } from "../../core/messages";
+import type {
+  BoardState,
+  BoardTask,
+  RefreshStatus as Status,
+  SavedSearchSummary,
+} from "../../core/messages";
 import type { Service } from "../../core/types";
 import { pullRequestsOnly } from "../../core/pull-requests";
 import { initialFilter, lastRefreshed, visibleSources } from "../../core/view-state";
 import type { ViewFilter } from "../../core/view-state";
-import type { BoardApi, BoardQuery } from "./api";
+import type { BoardApi, BoardQuery, SavedSearchSaveOutcome } from "./api";
 import { httpBoardApi, pageQueryString, queryString } from "./api";
 import { DateRange } from "./DateRange";
 import { BurndownView } from "./BurndownView";
@@ -38,6 +43,8 @@ type Loaded =
 
 export interface BoardPageProps {
   query: BoardQuery;
+  /** URL の savedSearch に対応する保存条件。null は存在しない識別子 */
+  savedSearch?: SavedSearchSummary | null | undefined;
   /** ブラウザーの地域の今日(YYYY-MM-DD) */
   today: string;
   api?: BoardApi;
@@ -126,6 +133,9 @@ interface BoardProps {
   onRedraw: () => void;
   onPostpone: () => void;
   clipboard: Clipboard | null;
+  initialKeywords: Keyword[];
+  onSaveSearch?:
+    ((name: string, keywords: readonly Keyword[]) => Promise<SavedSearchSaveOutcome>) | undefined;
 }
 
 function Board({
@@ -139,6 +149,8 @@ function Board({
   onRedraw,
   onPostpone,
   clipboard,
+  initialKeywords,
+  onSaveSearch,
 }: BoardProps) {
   const initial = useMemo(() => defaultRange(today), [today]);
   const [range, setRange] = useState<Range>(initial);
@@ -151,8 +163,8 @@ function Board({
   const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
-  // 検索のキーワードも保存しない。描き直しでは Board を作り直さないので、残る
-  const [keywords, setKeywords] = useState<Keyword[]>([]);
+  // 保存条件を開いたときだけ初期値にし、以後の札変更は画面内だけにする
+  const [keywords, setKeywords] = useState<Keyword[]>(() => [...initialKeywords]);
   // PR/MRの絞り込みは画面内だけで行い、/api/stateのクエリには含めない。
   const inScope = state.tasks.filter((task) => inFilter(task, filter));
   const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
@@ -237,7 +249,12 @@ function Board({
           onRedraw={onRedraw}
           onPostpone={onPostpone}
         />
-        <SearchBox tasks={pullScope} keywords={keywords} onChange={setKeywords} />
+        <SearchBox
+          tasks={pullScope}
+          keywords={keywords}
+          onChange={setKeywords}
+          onSave={onSaveSearch}
+        />
         <ViewSwitch
           view={view}
           onChange={(next) => {
@@ -331,6 +348,7 @@ function Board({
 
 export function BoardPage({
   query,
+  savedSearch,
   today,
   api = httpBoardApi,
   pollMs = POLL_MS,
@@ -348,7 +366,7 @@ export function BoardPage({
   const externalStatusHandled = useRef<Status | null>(null);
   // 範囲は key(クエリの文字)で比べる。query のオブジェクトは描くたびに作り直されるため
   const key = queryString(query);
-  const pageKey = pageQueryString(query);
+  const pageKey = `${pageQueryString(query)}:${String(savedSearch?.id ?? "pending")}`;
 
   const load = useCallback(
     (onReady?: (state: BoardState) => void) => {
@@ -445,7 +463,14 @@ export function BoardPage({
       return <p role="alert">案件か取得元が見つかりません。案件の一覧から選び直してください。</p>;
     case "failed":
       return <p role="alert">課題を読めませんでした。ページを開き直してください。</p>;
-    case "ready":
+    case "ready": {
+      const saveSearch = api.saveSearch;
+      if (query.savedSearch !== undefined && savedSearch === undefined) {
+        return <p>読み込んでいます。</p>;
+      }
+      if (query.savedSearch !== undefined && savedSearch === null) {
+        return <p role="alert">保存した検索条件がありません。案件の一覧から選び直してください。</p>;
+      }
       return (
         <Board
           key={pageKey}
@@ -463,7 +488,18 @@ export function BoardPage({
             setPostponed(true);
           }}
           clipboard={clipboard}
+          initialKeywords={savedSearch?.keywords ?? []}
+          onSaveSearch={
+            saveSearch === undefined
+              ? undefined
+              : async (name, keywords) => {
+                  const outcome = await saveSearch(loaded.state.projectName, name, keywords);
+                  if (outcome.kind === "saved") onReloaded?.();
+                  return outcome;
+                }
+          }
         />
       );
+    }
   }
 }
