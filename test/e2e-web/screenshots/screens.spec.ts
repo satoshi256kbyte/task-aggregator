@@ -41,6 +41,7 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
           githubIssue("org/screenshot", 1, "スクリーンショットの課題"),
           {
             ...githubIssue("org/screenshot", 2, "スクリーンショットの PR"),
+            body: "DEMO-1 を直す",
             pull_request: { merged_at: null },
             draft: false,
           },
@@ -97,6 +98,8 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await refreshAndRedraw(page);
   await shoot(page, "board-gantt");
   await showList(page);
+  await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
+  await page.getByRole("button", { name: "期限を昇順に並べる" }).click();
   await shoot(page, "board-list");
   await page.getByRole("button", { name: "案件の一覧を閉じる", exact: true }).click();
   await shoot(page, "board-nav-closed");
