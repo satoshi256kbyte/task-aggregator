@@ -4,14 +4,15 @@ import { ganttEntries } from "../../core/branches";
 import type { GanttEntry } from "../../core/branches";
 import { makeGanttCalendar } from "../../core/gantt-calendar";
 import type { GanttCalendar, GanttCalendarDay } from "../../core/gantt-calendar";
-import { ganttLayoutIn } from "../../core/gantt";
+import { ganttLayoutIn, dayNumber } from "../../core/gantt";
 import type { GanttRow } from "../../core/gantt";
-import { lightning } from "../../core/lightning";
-import type { LightningPoint } from "../../core/lightning";
+import type { ProgressInput } from "../../core/progress-gauge";
+import { computeProgressGroups } from "../../core/progress-gauge";
 import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
+import { ProgressGauge } from "./ProgressGauge";
 import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
@@ -21,25 +22,17 @@ export interface GanttViewProps {
   range: DateRange;
   /** ブラウザーの地域の今日(YYYY-MM-DD) */
   today: string;
-  /** イナズマ線と「遅れ n 日」を出すか */
-  showLine: boolean;
-  /** イナズマ線のスイッチが切り替えられた */
-  onShowLineChange: (showLine: boolean) => void;
+  /** 日付範囲で絞る前の課題。全体の進捗横棒に使う */
+  progressTasks?: readonly ProgressInput[];
 }
 
 // tasks は絞り込み済みなので、ganttEntries にはどれも外さない絞り込みを渡す
 const ALL: ViewFilter = { services: ["backlog", "github", "gitlab"], sourceKey: null };
 
-const MAX_LATE_DAYS = 9999;
-
 /** 属性や文字に使うので、0〜100 に収め、小数の端数(0.55 * 100 など)を丸める */
 function percent(value: number): number {
   const inside = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
   return Math.round(inside * 1000) / 1000;
-}
-
-function lateText(days: number): string {
-  return days > MAX_LATE_DAYS ? `遅れ ${String(MAX_LATE_DAYS)} 日以上` : `遅れ ${String(days)} 日`;
 }
 
 function calendarDayClass(day: GanttCalendarDay): string {
@@ -128,26 +121,13 @@ function Title({ task }: { task: BoardTask }) {
 function Track({
   task,
   place,
-  point,
-  showLine,
   calendar,
 }: {
   task: BoardTask;
   place: GanttRow | undefined;
-  point: LightningPoint | undefined;
-  showLine: boolean;
   calendar: GanttCalendar | null;
 }) {
   const shown = place !== undefined && place.kind !== "none" ? place : null;
-  const late = showLine && point?.kind === "late";
-  // 棒の右に出す。右端に近いときと棒がないときは、はみ出さないよう棒の左か始まりの端に寄せる
-  const end = shown === null ? 0 : shown.left + shown.width;
-  const lateStyle =
-    shown === null
-      ? { left: "0%" }
-      : end > 70
-        ? { right: `${String(percent(100 - shown.left))}%` }
-        : { left: `${String(percent(end))}%` };
   return (
     <span class="gantt-track">
       {calendar?.days.map((day, index) => (
@@ -170,11 +150,6 @@ function Track({
           }}
           title={`${task.start ?? ""} 〜 ${task.due ?? ""}`}
         />
-      )}
-      {late && (
-        <span class="lightning-late" style={lateStyle}>
-          {lateText(point.lateDays)}
-        </span>
       )}
     </span>
   );
@@ -201,14 +176,7 @@ function Branch({
   );
 }
 
-export function GanttView({
-  tasks,
-  links,
-  range,
-  today,
-  showLine,
-  onShowLineChange,
-}: GanttViewProps) {
+export function GanttView({ tasks, progressTasks = tasks, links, range, today }: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
   const { entries, unlinked } = ganttEntries(tasks, links, ALL);
   const byId = new Map(tasks.map((task) => [task.id, task]));
@@ -218,44 +186,40 @@ export function GanttView({
     layout.from === null || layout.to === null
       ? null
       : makeGanttCalendar({ start: layout.from, end: layout.to }, today);
-  const line = lightning(today, issues, layout);
+  const overall = computeProgressGroups(progressTasks, today)[0];
+  const todayPercent =
+    layout.from === null || layout.to === null
+      ? null
+      : (() => {
+          const start = dayNumber(layout.from);
+          const end = dayNumber(layout.to);
+          const current = dayNumber(today);
+          const total = end - start + 1;
+          return percent(((Math.min(end, Math.max(start, current)) - start + 0.5) / total) * 100);
+        })();
 
-  // イナズマ線の縦の位置は、枝の行も数えた行の番号で測る
-  const coords: { x: number; row: number }[] = [];
   let index = 0;
-  const rows = entries.map((entry, rowNumber) => {
+  const rows = entries.map((entry) => {
     const task = byId.get(entry.task.id) ?? entry.task;
     if (entry.kind === "branch") {
       return <Branch key={`${entry.issueId}\u0000${task.id}`} entry={entry} task={task} />;
     }
     const place = layout.rows[index];
-    const point = line.points[index];
     index += 1;
-    if (point !== undefined && point.kind !== "none")
-      coords.push({ x: point.percent, row: rowNumber });
     return (
       <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
         <Title task={task} />
         <span class="gantt-source">{task.sourceLabel}</span>
-        <Track task={task} place={place} point={point} showLine={showLine} calendar={calendar} />
+        <Track task={task} place={place} calendar={calendar} />
       </div>
     );
   });
 
   return (
     <section class="gantt" aria-label="ガントチャート">
-      {/* 見せ方の切り替えではなく、線を出すか出さないかのオンとオフなので、ガントの上のスイッチにする(docs/画面構成.md) */}
-      <label class="lightning-switch">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={showLine}
-          onChange={(event) => {
-            onShowLineChange(event.currentTarget.checked);
-          }}
-        />
-        イナズマ線
-      </label>
+      {overall !== undefined && overall.metrics.total > 0 && (
+        <ProgressGauge group={overall} dialogId="progress-dialog-overall-gantt" />
+      )}
       {unlinked > 0 && (
         <p class="branch-unlinked-note">{`ほかの PR と MR は一覧に出ています(${String(unlinked)}件)`}</p>
       )}
@@ -266,25 +230,8 @@ export function GanttView({
       <div class="gantt-body">
         {rows}
         <div class="gantt-overlay">
-          {layout.from !== null && (
-            <div class="gantt-today" style={{ left: `${String(percent(line.todayPercent))}%` }} />
-          )}
-          {layout.from !== null && showLine && coords.length > 0 && (
-            // 横は 0〜100、縦は行の番号(行の高さは同じ)。ガントに出ている課題の行だけを結ぶ
-            <svg
-              class="lightning-line"
-              viewBox={`0 0 100 ${String(entries.length)}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <polyline
-                points={coords
-                  .map((c) => `${String(percent(c.x))},${String(c.row + 0.5)}`)
-                  .join(" ")}
-                fill="none"
-                vector-effect="non-scaling-stroke"
-              />
-            </svg>
+          {todayPercent !== null && (
+            <div class="gantt-today" style={{ left: `${String(todayPercent)}%` }} />
           )}
         </div>
       </div>

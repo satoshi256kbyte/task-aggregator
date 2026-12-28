@@ -47,9 +47,9 @@
 | IV ビジネスロジックのユニットテストと E2E テスト | 合格 | 計算を `src/core/` の純粋な関数へ置き、ユニット・プロパティ・画面 E2E で確認する |
 | V 品質ゲート | 合格 | 既存の品質ゲートを弱めず、変更後に全ゲートを実行する |
 | VI シンプルさ | 合格 | 新しい API、DB、依存、設定を追加せず、既存バーンダウンを拡張する |
-| 製品の記述を先に直す | 承認待ち | `design/progress-gauge` に製品の記述と画面構成の変更をコミットし、人の承認後に実装する |
+| 製品の記述を先に直す | 合格 | 設計ブランチ `design/progress-gauge` のコミットを人が承認した。feature ブランチでは製品の記述を変更していない |
 
-設計後の再判定: 原則 I〜VI は合格。製品の記述の変更は承認待ちのため、実装は開始しない。
+設計後の再判定: 原則 I〜VI は合格。設計ブランチの製品の記述変更は承認済みで、feature ブランチにはコピーしていない。
 
 ## Design Feedback
 
@@ -57,13 +57,13 @@
 
 | Target | Section | Change | Design PR | Status |
 | --- | --- | --- | --- | --- |
-| docs/機能-見せ方の切り替え.md | シナリオ | `switch-task-view/see-delays-with-lightning-line` を削除し、`switch-task-view/see-progress-gauges` を追加 | `FEATURE_PR` | 承認待ち |
-| docs/製品の画面.md | 課題の画面 | 全体横棒、全体チャート、分類別横棒、詳細チャートを追加 | `FEATURE_PR` | 承認待ち |
-| docs/画面構成.md | 課題の画面、バーンダウン | 値の定義、目盛り、集計、期間、並び、ダイアログのフォーカス、CSP、通信なしを追加 | `FEATURE_PR` | 承認待ち |
-| docs/画面構成.md | イナズマ線 | イナズマ線、「遅れ n 日」、スイッチの決まりを削除し、今日の縦線を残す | `FEATURE_PR` | 承認待ち |
+| docs/機能-見せ方の切り替え.md | シナリオ | `switch-task-view/see-delays-with-lightning-line` を削除し、`switch-task-view/see-progress-gauges` を追加 | 未作成(push 待ち) | 承認済み |
+| docs/製品の画面.md | 課題の画面 | 全体横棒、全体チャート、分類別横棒、詳細チャートを追加 | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | 課題の画面、バーンダウン | 値の定義、目盛り、集計、期間、並び、ダイアログのフォーカス、CSP、通信なしを追加 | 未作成(push 待ち) | 承認済み |
+| docs/画面構成.md | イナズマ線 | イナズマ線、「遅れ n 日」、スイッチの決まりを削除し、今日の縦線を残す | 未作成(push 待ち) | 承認済み |
 | .specify/memory/constitution.md | なし | 原則は変えない | - | - |
 
-設計ブランチのコミットは `a025a19`。人が push して設計 PR を作成し、製品の記述を承認する。
+設計ブランチのコミットは `a025a19`。人の承認を確認済みで、push と設計 PR 作成は人が行う。
 設計 PR の本文は、作業リポジトリの `.agents/tasks/web-task-board/design-pr-progress-gauge.md` にある。
 
 ## Project Structure
@@ -115,4 +115,4 @@ src/core/lightning.ts                       # 利用箇所がなくなったら�
 
 ## 実装停止条件
 
-この Spec は specify、clarify、plan、tasks、analyze までを行う。製品の記述変更には人の承認が必要なため、承認されるまで implement は開始しない。
+この Spec は specify、clarify、plan、tasks、analyze、implement と品質ゲートまで完了した。製品の記述は承認済みの設計ブランチを正とし、feature ブランチへコピーしていない。

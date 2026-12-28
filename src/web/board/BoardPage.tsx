@@ -147,8 +147,6 @@ function Board({
   const [view, setView] = useState<BoardView>(() =>
     query.pulls === "only" ? "list" : INITIAL_VIEW,
   );
-  // イナズマ線は、ページを開くたびに出す(状態は保存しない)
-  const [showLine, setShowLine] = useState(true);
 
   const sources = visibleSources(state.sources, filter);
   // 検索のキーワードも保存しない。描き直しでは Board を作り直さないので、残る
@@ -298,11 +296,10 @@ function Board({
       ) : view === "gantt" ? (
         <GanttView
           tasks={tasks}
+          progressTasks={shown}
           links={state.links}
           range={range}
           today={today}
-          showLine={showLine}
-          onShowLineChange={setShowLine}
         />
       ) : (
         <>

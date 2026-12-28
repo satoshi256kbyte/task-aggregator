@@ -12,24 +12,24 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 画面は Preact のユニットテストと Playwright の `switch-task-view/see-progress-gauges` で確かめる。
 ダイアログのフォーカス、CSP、外部通信なしも E2E で確認する。
 
-**Gate**: 設計ブランチ `design/progress-gauge` の製品の記述変更が人に承認されるまで、実装タスクを開始しない。
+**Gate**: 設計ブランチ `design/progress-gauge` の製品の記述変更は人に承認された。feature ブランチでは製品の記述を変更しない。
 
 ## Phase 1: Setup
 
-- [ ] T001 設計ブランチ `design/progress-gauge` のコミット `d863735` を人が push し、設計 PR を作成したことを確認する。
-  `plan.md` の Design Feedback の設計 PR 欄を実際の PR 番号へ更新し、すべての行を「承認済み」にする
-- [ ] T002 設計 PR がマージされ、feature ブランチが `origin/main` に追いついていることを確認する。
-  製品の記述に `switch-task-view/see-progress-gauges` があり、旧 `switch-task-view/see-delays-with-lightning-line` がないことを確認する
+- [X] T001 設計ブランチ `design/progress-gauge` のコミット `a025a19` が人に承認されたことを確認する。
+  `plan.md` の Design Feedback は設計 PR 番号「未作成(push 待ち)」、状態「承認済み」とする
+- [X] T002 承認済み設計ブランチの製品の記述と画面構成を読み、feature ブランチへコピーせずに実装方針へ反映したことを確認する。
+  旧シナリオを削除し、新シナリオを実装・テストする
 
 **Checkpoint**: 製品の振る舞いと画面構成の変更が承認・反映される。
 
 ## Phase 2: Foundational の計算とテスト
 
-- [ ] T003 [P] `test/unit/burndown.test.ts` に、理想・計画・実績の値、今日が期間の前後にある場合、期限なし課題、完了日推定、
+- [X] T003 [P] `test/unit/burndown.test.ts` に、理想・計画・実績の値、今日が期間の前後にある場合、期限なし課題、完了日推定、
   期間が決まらない場合の「算出不可」、3,660日上限のテストを書く。実装前に失敗を確認する
-- [ ] T004 [P] `test/property/burndown.property.test.ts` に、値が0から総件数に収まること、実績と計画の対象が同じ入力で決まること、課題の順序を変えても結果が変わらないことのプロパティテストを書く。実装前に失敗を確認する
-- [ ] T005 [P] `test/unit/core/progress-gauge.test.ts` に、全体・マイルストーン別・担当者別の分類、複数所属の重複計上、未所属の除外、辞書順の並びを確認するテストを書く。必要な場合にファイルを作り、実装前に失敗を確認する
-- [ ] T006 `src/core/burndown.ts` または必要最小限の `src/core/progress-gauge.ts` に、既存の期間・完了日推定を共有する3つの値と分類の純粋な計算を実装し、T003〜T005を通す
+- [X] T004 [P] `test/property/burndown.property.test.ts` に、値が0から総件数に収まること、実績と計画の対象が同じ入力で決まること、課題の順序を変えても結果が変わらないことのプロパティテストを書く。実装前に失敗を確認する
+- [X] T005 [P] `test/unit/core/progress-gauge.test.ts` に、全体・マイルストーン別・担当者別の分類、複数所属の重複計上、未所属の除外、辞書順の並びを確認するテストを書く。必要な場合にファイルを作り、実装前に失敗を確認する
+- [X] T006 `src/core/burndown.ts` または必要最小限の `src/core/progress-gauge.ts` に、既存の期間・完了日推定を共有する3つの値と分類の純粋な計算を実装し、T003〜T005を通す
 
 **Checkpoint**: 画面なしで、全体と分類別の値・期間・並びが決まる。
 
@@ -41,17 +41,17 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] `test/unit/web/board/gantt-view.test.tsx` に、全体横棒の位置とラベル、日付範囲を使わない入力、今日の縦線の維持、イナズマ線・「遅れ n 日」・スイッチの削除を確認するテストを書く。赤を確認する
-- [ ] T008 [P] [US1] `test/unit/web/board/board-page.test.tsx` に、Gantt と gauge が同じ画面の絞り込みを使い、Gantt の日付範囲だけが横棒の入力から除かれることを確認するテストを書く。赤を確認する
-- [ ] T009 [P] [US1] `test/e2e-web/switch-task-view/see-progress-gauges.spec.ts` に、
+- [X] T007 [P] [US1] `test/unit/web/board/gantt-view.test.tsx` に、全体横棒の位置とラベル、日付範囲を使わない入力、今日の縦線の維持、イナズマ線・「遅れ n 日」・スイッチの削除を確認するテストを書く。赤を確認する
+- [X] T008 [P] [US1] `test/unit/web/board/board-page.test.tsx` に、Gantt と gauge が同じ画面の絞り込みを使い、Gantt の日付範囲だけが横棒の入力から除かれることを確認するテストを書く。赤を確認する
+- [X] T009 [P] [US1] `test/e2e-web/switch-task-view/see-progress-gauges.spec.ts` に、
   `switch-task-view/see-progress-gauges` のシナリオを、作り物の課題で追加する。
   ガント上の横棒、ラベル、ダイアログ、外部通信なしを確認する
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] `src/web/board/GanttView.tsx` から `lightning`、遅れ文字、イナズマ線、表示スイッチを削除し、今日の縦線と日付見出しを残す。全体横棒を日付見出しの上に置く
-- [ ] T011 [US1] `src/web/board/BoardPage.tsx` から `showLine` の状態とコールバックを削除し、日付範囲前の `shown` をガントの横棒へ渡す。既存の一覧とバーンダウンの絞り込みを壊さない
-- [ ] T012 [US1] `src/web/styles.css` に横棒の目盛り、印の形、文字ラベルを追加する。動的な位置と幅は Preact の object style で指定し、明るいテーマと暗いテーマで文字を読めるようにする
+- [X] T010 [US1] `src/web/board/GanttView.tsx` から `lightning`、遅れ文字、イナズマ線、表示スイッチを削除し、今日の縦線と日付見出しを残す。全体横棒を日付見出しの上に置く
+- [X] T011 [US1] `src/web/board/BoardPage.tsx` から `showLine` の状態とコールバックを削除し、日付範囲前の `shown` をガントの横棒へ渡す。既存の一覧とバーンダウンの絞り込みを壊さない
+- [X] T012 [US1] `src/web/styles.css` に横棒の目盛り、印の形、文字ラベルを追加する。動的な位置と幅は Preact の object style で指定し、明るいテーマと暗いテーマで文字を読めるようにする
 
 **Checkpoint**: ガントで全体の残り件数を確認でき、旧イナズマ線 UI がない。
 
@@ -63,35 +63,35 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 ### Tests for User Story 2
 
-- [ ] T013 [P] [US2] `test/unit/web/board/burndown-view.test.tsx` に、全体チャートが最初から出ること、マイルストーン別・担当者別の順と辞書順、横棒のラベル、分類別チャートの内容を確認するテストを書く。赤を確認する
-- [ ] T014 [P] [US2] `test/unit/web/board/progress-dialog.test.tsx` に、`role="dialog"`、`aria-modal`、初期フォーカス、Escape、Tab、Shift+Tab、閉じた後の起点フォーカスを確認するテストを書く。必要な場合にファイルを作り、赤を確認する
-- [ ] T015 [P] [US2] `test/e2e-web/switch-task-view/see-progress-gauges.spec.ts` に、全体チャート、分類別横棒の並び、分類別ダイアログ、キーボード操作を追加する
+- [X] T013 [P] [US2] `test/unit/web/board/burndown-view.test.tsx` に、全体チャートが最初から出ること、マイルストーン別・担当者別の順と辞書順、横棒のラベル、分類別チャートの内容を確認するテストを書く。赤を確認する
+- [X] T014 [P] [US2] `test/unit/web/board/progress-dialog.test.tsx` に、`role="dialog"`、`aria-modal`、初期フォーカス、Escape、Tab、Shift+Tab、閉じた後の起点フォーカスを確認するテストを書く。必要な場合にファイルを作り、赤を確認する
+- [X] T015 [P] [US2] `test/e2e-web/switch-task-view/see-progress-gauges.spec.ts` に、全体チャート、分類別横棒の並び、分類別ダイアログ、キーボード操作を追加する
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] `src/web/board/BurndownView.tsx` を全体チャート、分類別横棒、分類別チャートのダイアログに拡張する。対象課題は日付範囲前の `shown` を使う
-- [ ] T017 [US2] `src/web/board/ProgressGauge.tsx` と `src/web/board/ProgressDialog.tsx` を必要最小限で追加する。横棒は button とし、ラベル、値、期間、チャートを安全な文字として出す
-- [ ] T018 [US2] `src/web/board/BoardPage.tsx` または共通部品に、現在の絞り込みを横棒とバーンダウンへ渡す経路を整える。`/api` と管理ツールへの追加通信を発生させない
-- [ ] T019 [US2] `src/web/styles.css` に分類別横棒、ダイアログ、グラフ周辺のスタイルを追加する。CSP、キーボードフォーカス、明暗テーマを確認する
+- [X] T016 [US2] `src/web/board/BurndownView.tsx` を全体チャート、分類別横棒、分類別チャートのダイアログに拡張する。対象課題は日付範囲前の `shown` を使う
+- [X] T017 [US2] `src/web/board/ProgressGauge.tsx` と `src/web/board/ProgressDialog.tsx` を必要最小限で追加する。横棒は button とし、ラベル、値、期間、チャートを安全な文字として出す
+- [X] T018 [US2] `src/web/board/BoardPage.tsx` または共通部品に、現在の絞り込みを横棒とバーンダウンへ渡す経路を整える。`/api` と管理ツールへの追加通信を発生させない
+- [X] T019 [US2] `src/web/styles.css` に分類別横棒、ダイアログ、グラフ周辺のスタイルを追加する。CSP、キーボードフォーカス、明暗テーマを確認する
 
 **Checkpoint**: 全体と分類別の進み具合を、チャートと横棒から行き来できる。
 
 ## Phase 5: 既存イナズマ線経路の撤去
 
-- [ ] T020 `src/core/lightning.ts` と `test/unit/lightning.test.ts`、`test/property/lightning.property.test.ts` を、
+- [X] T020 `src/core/lightning.ts` と `test/unit/lightning.test.ts`、`test/property/lightning.property.test.ts` を、
   利用箇所がなくなったことを確認して削除する。共有される関数があれば削除せず、今回の表示契約から外す
-- [ ] T021 `test/unit/web/board/gantt-view.test.tsx` の旧イナズマ線テストと
+- [X] T021 `test/unit/web/board/gantt-view.test.tsx` の旧イナズマ線テストと
   `test/e2e-web/switch-task-view/see-delays-with-lightning-line.spec.ts` を、
   `switch-task-view/see-progress-gauges` の契約へ置き換える。既存の今日の縦線と日付見出しのテストは残す
-- [ ] T022 `src/web/styles.css` からイナズマ線、遅れ文字、表示スイッチ専用の CSS を削除する。ほかのガントやバーンダウンのスタイルを削除しない
+- [X] T022 `src/web/styles.css` からイナズマ線、遅れ文字、表示スイッチ専用の CSS を削除する。ほかのガントやバーンダウンのスタイルを削除しない
 
 ## Phase 6: Polish と品質ゲート
 
-- [ ] T023 [P] `test/e2e-web/screenshots/screens.spec.ts` に、ガント上の全体横棒、バーンダウン全体チャートと分類別横棒、開いたダイアログを足す。変更前と変更後を明るいテーマと暗いテーマで撮る
-- [ ] T024 `/speckit.analyze` の形で spec、plan、tasks、設計 PR の docs、コード、テストの整合性を確認し、Critical/High を解消する。設計 PR が未承認なら実装を停止する
-- [ ] T025 品質ゲート `format:check`、`lint`、`check:read-only`、`typecheck`、`test:coverage`、`build`、`test:e2e`、
+- [X] T023 [P] `test/e2e-web/screenshots/screens.spec.ts` に、ガント上の全体横棒、バーンダウン全体チャートと分類別横棒、開いたダイアログを足す。変更前と変更後を明るいテーマと暗いテーマで撮る
+- [X] T024 `/speckit.analyze` の形で spec、plan、tasks、設計 PR の docs、コード、テストの整合性を確認し、Critical/High を解消する。設計 PR が未承認なら実装を停止する
+- [X] T025 品質ゲート `format:check`、`lint`、`check:read-only`、`typecheck`、`test:coverage`、`build`、`test:e2e`、
   変更 Markdown の markdownlint、SCA を通す。検査を弱めない
-- [ ] T026 `.agents/tasks/web-task-board/feature-pr-progress-gauge.md` に、設計 PR への依存、値の定義、
+- [X] T026 `.agents/tasks/web-task-board/feature-pr-progress-gauge.md` に、設計 PR への依存、値の定義、
   イナズマ線削除、ゲート、スクリーンショットを日本語で記録する
 
 ## 要件と作業の対応
@@ -129,4 +129,17 @@ description: "バーンダウン進捗の横棒表示の設計・実装タスク
 
 ## 実装停止条件
 
-このタスクでは実装を行わない。T001、T002 の設計 PR 承認待ちで停止する。
+実装と品質ゲート、スクリーンショットを完了した。設計 PR は「未作成(push 待ち)」で、feature ブランチからは push しない。
+
+## Analyze (2026-12-28)
+
+| 重要度 | 指摘 | 対応 |
+| --- | --- | --- |
+| Medium | 期間が決まらない分類のダイアログで同じ理由が二重表示された | `ProgressDialog` から重複表示を削除し、`BurndownChart` の理由表示だけを残した |
+| Medium | 小数の理想値をそのまま表示すると長くなり、横棒のラベルが読みにくかった | 理想値の表示を小数2桁までに丸め、末尾の0を省略した |
+| Medium | 既存のビルド成果物を使ったE2Eでは削除前のイナズマ線が表示された | 実装後に `pnpm run build` を実行してから、固定ポートでE2Eを再実行した |
+| Low | GitHub fixture のマイルストーン別チャートが期間なしになった | スクリーンショット fixture のマイルストーンに期限を追加し、ポップアップのチャートを表示した |
+
+Critical と High の指摘はない。旧イナズマ線のコード、CSS、unit、property、E2E は削除した。
+
+フルE2Eは `TMT_E2E_PORT_BASE=23080 pnpm run test:e2e` で73件すべて通過した。既知のIssue #116の症状による失敗は発生していない。

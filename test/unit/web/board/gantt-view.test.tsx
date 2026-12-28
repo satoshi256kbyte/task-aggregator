@@ -3,9 +3,7 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Link } from "../../../../src/core/links";
-import type { BoardState, BoardTask } from "../../../../src/core/messages";
-import type { BoardApi } from "../../../../src/web/board/api";
-import { BoardPage } from "../../../../src/web/board/BoardPage";
+import type { BoardTask } from "../../../../src/core/messages";
 import { GanttView } from "../../../../src/web/board/GanttView";
 
 let host: HTMLElement | undefined;
@@ -48,10 +46,10 @@ async function mount(
   tasks: BoardTask[],
   links: Link[] = [],
   {
-    showLine = true,
+    progressTasks,
     range = RANGE,
     today = TODAY,
-  }: { showLine?: boolean; range?: typeof RANGE; today?: string } = {},
+  }: { progressTasks?: BoardTask[]; range?: typeof RANGE; today?: string } = {},
 ) {
   host = document.createElement("div");
   document.body.append(host);
@@ -59,11 +57,10 @@ async function mount(
     render(
       <GanttView
         tasks={tasks}
+        progressTasks={progressTasks ?? tasks}
         links={links}
         range={range}
         today={today}
-        showLine={showLine}
-        onShowLineChange={() => undefined}
       />,
       host as HTMLElement,
     );
@@ -178,51 +175,17 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect(root.querySelector<HTMLElement>(".gantt-today")?.style.left).toBe("55%");
   });
 
-  it("イナズマ線は、遅れている未完了の課題で期限の日へ曲がり、「遅れ n 日」を出す。完了と期限が先のものは今日の上を通る", async () => {
-    const root = await mount([
-      task("1", { due: "2026-12-08" }),
-      task("2", { due: "2026-12-03" }),
-      task("3", { due: "2026-12-02", closed: true, status: "closed" }),
-      task("4"),
-    ]);
-    // 縦は行の真ん中。期限のない課題(4行目)は線に入れない
-    expect(root.querySelector(".lightning-line polyline")?.getAttribute("points")).toBe(
-      "55,0.5 25,1.5 55,2.5",
-    );
-    expect(root.querySelector(".lightning-line")?.getAttribute("viewBox")).toBe("0 0 100 4");
-    expect([...root.querySelectorAll(".lightning-late")].map((l) => l.textContent)).toEqual([
-      "遅れ 3 日",
-    ]);
+  it("日付範囲の外の課題も含めた全体の進捗横棒を出す", async () => {
+    const root = await mount([task("1", { start: "2026-12-05", due: "2026-12-06" })], [], {
+      progressTasks: [
+        task("1", { start: "2026-12-05", due: "2026-12-06" }),
+        task("2", { start: "2026-11-01", due: "2026-11-10" }),
+      ],
+    });
+    const gauge = root.querySelector(".progress-gauge");
+    expect(gauge?.getAttribute("aria-label")).toContain("理想");
+    expect(gauge?.textContent).toContain("実績 2件");
   });
-
-  it("枝の行は線の点を持たず、縦の位置は枝の行も数える", async () => {
-    const root = await mount(
-      [task("1", { due: "2026-12-08" }), task("2", { due: "2026-12-03" }), pull("p1")],
-      [{ issueId: "1", branchId: "p1", strength: "body" }],
-    );
-    expect(root.querySelector(".lightning-line polyline")?.getAttribute("points")).toBe(
-      "55,0.5 25,2.5",
-    );
-  });
-
-  it("範囲より前に期限がある遅れは、始まりの端に置き、日数は実際の期限から数える", async () => {
-    const root = await mount([task("1", { due: "2026-11-26" })]);
-    expect(root.querySelector(".lightning-line polyline")?.getAttribute("points")).toBe("0,0.5");
-    expect(root.querySelector(".lightning-late")?.textContent).toBe("遅れ 10 日");
-  });
-
-  it("遅れは 9999 日を上限に出す", async () => {
-    const root = await mount([task("1", { start: "1990-01-01", due: "1990-01-02" })]);
-    expect(root.querySelector(".lightning-late")?.textContent).toBe("遅れ 9999 日以上");
-  });
-
-  it("線を隠すと、線と「遅れ n 日」を消し、今日の縦線は残す", async () => {
-    const root = await mount([task("1", { due: "2026-12-03" })], [], { showLine: false });
-    expect(root.querySelector(".lightning-line")).toBeNull();
-    expect(root.querySelector(".lightning-late")).toBeNull();
-    expect(root.querySelector(".gantt-today")).not.toBeNull();
-  });
-
   it("文字は HTML として解釈しない", async () => {
     const root = await mount([task("1", { title: "<b>太字</b>" })]);
     expect(root.querySelector(".gantt-name b")).toBeNull();
@@ -262,73 +225,5 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect(body[0]?.className).toContain("gantt-calendar-holiday");
     expect(body[2]?.className).toContain("gantt-calendar-weekend");
     expect(root.querySelector(".gantt-today")).not.toBeNull();
-  });
-});
-
-describe("イナズマ線のスイッチ(docs/画面構成.md「ガント」)", () => {
-  const state: BoardState = {
-    projectName: "案件A",
-    scope: { kind: "project" },
-    tasks: [task("1", { due: "2026-12-20" })],
-    sources: [
-      {
-        sourceKey: "github:github.com/o/r",
-        sourceLabel: "o/r",
-        service: "github",
-        fetchedAt: "2026-12-10T00:00:00Z",
-        error: null,
-      },
-    ],
-    links: [],
-    refresh: { running: false, done: 0, total: 0, generation: 0, finishedAt: null, failed: [] },
-  };
-  const api: BoardApi = {
-    nav: () =>
-      Promise.resolve({
-        projects: [],
-        missingConnections: [],
-        cacheRebuilt: false,
-        refetch: { api: { backlog: 0, github: 0, gitlab: 0 }, csv: 0 },
-      }),
-    state: () => Promise.resolve({ kind: "ok", state }),
-    refresh: () => Promise.resolve({ kind: "failed" }),
-    refetch: () => Promise.resolve({ kind: "failed" }),
-    status: () => Promise.resolve(null),
-  };
-  const button = (root: HTMLElement, name: string) =>
-    [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === name);
-  const lightningSwitch = (root: HTMLElement) =>
-    root.querySelector<HTMLInputElement>("input[role='switch']");
-
-  it("ガントの上のスイッチで、線を出すか出さないかを切り替える。開いたときは出す。ガントのときだけ出し、上の帯のボタンにはしない", async () => {
-    host = document.createElement("div");
-    document.body.append(host);
-    await act(() => {
-      render(
-        <BoardPage query={{ project: "案件A" }} today="2026-12-26" api={api} />,
-        host as HTMLElement,
-      );
-    });
-    await act(() => Promise.resolve());
-    const root = host;
-    expect(button(root, "イナズマ線")).toBeUndefined();
-    expect(root.querySelector(".board-bar input[role='switch']")).toBeNull();
-    const toggle = lightningSwitch(root);
-    expect(toggle?.closest(".gantt")).not.toBeNull();
-    expect(toggle?.closest("label")?.textContent).toBe("イナズマ線");
-    expect(toggle?.checked).toBe(true);
-    expect(root.querySelector(".lightning-line")).not.toBeNull();
-
-    await act(() => {
-      toggle?.click();
-    });
-    expect(lightningSwitch(root)?.checked).toBe(false);
-    expect(root.querySelector(".lightning-line")).toBeNull();
-    expect(root.querySelector(".gantt-today")).not.toBeNull();
-
-    await act(() => {
-      button(root, "一覧")?.click();
-    });
-    expect(lightningSwitch(root)).toBeNull();
   });
 });
