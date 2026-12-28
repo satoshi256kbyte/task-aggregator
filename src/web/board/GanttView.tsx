@@ -6,12 +6,15 @@ import { makeGanttCalendar } from "../../core/gantt-calendar";
 import type { GanttCalendar, GanttCalendarDay } from "../../core/gantt-calendar";
 import { ganttLayoutIn } from "../../core/gantt";
 import type { GanttRow } from "../../core/gantt";
+import type { ProgressInput } from "../../core/progress-gauge";
+import { computeProgressGroups } from "../../core/progress-gauge";
 import { lightning } from "../../core/lightning";
 import type { LightningPoint } from "../../core/lightning";
 import type { Link } from "../../core/links";
 import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
+import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
 import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
@@ -21,6 +24,8 @@ export interface GanttViewProps {
   range: DateRange;
   /** ブラウザーの地域の今日(YYYY-MM-DD) */
   today: string;
+  /** 日付範囲で絞る前の課題。全体の進捗横棒に使う */
+  progressTasks?: readonly ProgressInput[];
   /** イナズマ線と「遅れ n 日」を出すか */
   showLine: boolean;
   /** イナズマ線のスイッチが切り替えられた */
@@ -129,25 +134,17 @@ function Track({
   task,
   place,
   point,
-  showLine,
   calendar,
 }: {
   task: BoardTask;
   place: GanttRow | undefined;
   point: LightningPoint | undefined;
-  showLine: boolean;
   calendar: GanttCalendar | null;
 }) {
   const shown = place !== undefined && place.kind !== "none" ? place : null;
-  const late = showLine && point?.kind === "late";
-  // 棒の右に出す。右端に近いときと棒がないときは、はみ出さないよう棒の左か始まりの端に寄せる
-  const end = shown === null ? 0 : shown.left + shown.width;
-  const lateStyle =
-    shown === null
-      ? { left: "0%" }
-      : end > 70
-        ? { right: `${String(percent(100 - shown.left))}%` }
-        : { left: `${String(percent(end))}%` };
+  const late = point?.kind === "late";
+  const lateTextValue = late ? lateText(point.lateDays) : undefined;
+  const barTitle = `${task.start ?? ""} 〜 ${task.due ?? ""}${lateTextValue === undefined ? "" : `、${lateTextValue}`}`;
   return (
     <span class="gantt-track">
       {calendar?.days.map((day, index) => (
@@ -168,13 +165,9 @@ function Track({
             left: `${String(percent(shown.left))}%`,
             width: `${String(percent(shown.width))}%`,
           }}
-          title={`${task.start ?? ""} 〜 ${task.due ?? ""}`}
+          title={barTitle}
+          {...(lateTextValue === undefined ? {} : { role: "img", "aria-label": lateTextValue })}
         />
-      )}
-      {late && (
-        <span class="lightning-late" style={lateStyle}>
-          {lateText(point.lateDays)}
-        </span>
       )}
     </span>
   );
@@ -203,6 +196,7 @@ function Branch({
 
 export function GanttView({
   tasks,
+  progressTasks = tasks,
   links,
   range,
   today,
@@ -219,6 +213,7 @@ export function GanttView({
       ? null
       : makeGanttCalendar({ start: layout.from, end: layout.to }, today);
   const line = lightning(today, issues, layout);
+  const overall = computeProgressGroups(progressTasks, today)[0];
 
   // イナズマ線の縦の位置は、枝の行も数えた行の番号で測る
   const coords: { x: number; row: number }[] = [];
@@ -237,13 +232,19 @@ export function GanttView({
       <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
         <Title task={task} />
         <span class="gantt-source">{task.sourceLabel}</span>
-        <Track task={task} place={place} point={point} showLine={showLine} calendar={calendar} />
+        <Track task={task} place={place} point={point} calendar={calendar} />
       </div>
     );
   });
 
   return (
     <section class="gantt" aria-label="ガントチャート">
+      {overall !== undefined && overall.metrics.total > 0 && (
+        <>
+          <ProgressGaugeLegend />
+          <ProgressGauge group={overall} dialogId="progress-dialog-overall-gantt" />
+        </>
+      )}
       {/* 見せ方の切り替えではなく、線を出すか出さないかのオンとオフなので、ガントの上のスイッチにする(docs/画面構成.md) */}
       <label class="lightning-switch">
         <input

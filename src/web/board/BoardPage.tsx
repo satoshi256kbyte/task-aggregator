@@ -359,6 +359,7 @@ function Board({
       ) : view === "gantt" ? (
         <GanttView
           tasks={tasks}
+          progressTasks={shown}
           links={state.links}
           range={range}
           today={today}

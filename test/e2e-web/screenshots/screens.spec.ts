@@ -38,9 +38,16 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
       return {
         status: 200,
         body: [
-          githubIssue("org/screenshot", 1, "スクリーンショットの課題"),
+          githubIssue("org/screenshot", 1, "スクリーンショットの課題", {
+            assignees: [{ login: "yamada" }, { login: "sato" }],
+            milestone: { title: "v1", due_on: daysFromToday(3) },
+          }),
+          githubIssue("org/screenshot", 2, "スクリーンショットの別課題", {
+            assignees: [{ login: "sato" }],
+            milestone: { title: "v2", due_on: daysFromToday(10) },
+          }),
           {
-            ...githubIssue("org/screenshot", 2, "スクリーンショットの PR"),
+            ...githubIssue("org/screenshot", 3, "スクリーンショットの PR"),
             body: "DEMO-1 を直す",
             pull_request: { merged_at: null },
             draft: false,
@@ -89,13 +96,17 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
         ],
       },
     ],
-    [{ name: "山田 太郎", accounts: ["山田 太郎", "t-yamada"] }],
+    [
+      { name: "山田 太郎", accounts: ["山田 太郎", "t-yamada", "yamada"] },
+      { name: "佐藤 花子", accounts: ["sato"] },
+    ],
   );
   await openBoard(page, project);
   await page.getByRole("button", { name: "全部の案件を取り直す", exact: true }).click();
   await shoot(page, "refetch-dialog");
   await page.getByRole("dialog").getByRole("button", { name: "やめる", exact: true }).click();
   await refreshAndRedraw(page);
+  await shoot(page, "board-gantt-progress");
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).fill("山田");
   await page.getByRole("combobox", { name: "担当者、マイルストーン、タグで絞る" }).press("Enter");
   await page.getByRole("button", { name: "この条件を保存", exact: true }).click();
@@ -121,6 +132,9 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
     .getByRole("button", { name: "バーンダウン" })
     .click();
   await shoot(page, "board-burndown");
+  await page.locator(".progress-gauge").first().click();
+  await shoot(page, "board-progress-dialog");
+  await page.getByRole("dialog").getByRole("button", { name: "閉じる", exact: true }).click();
 
   await page.goto("/settings");
   await page.getByRole("button", { name: "保存", exact: true }).waitFor();

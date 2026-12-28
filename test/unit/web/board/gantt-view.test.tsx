@@ -190,9 +190,11 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
       "55,0.5 25,1.5 55,2.5",
     );
     expect(root.querySelector(".lightning-line")?.getAttribute("viewBox")).toBe("0 0 100 4");
-    expect([...root.querySelectorAll(".lightning-late")].map((l) => l.textContent)).toEqual([
-      "遅れ 3 日",
-    ]);
+    expect(root.querySelectorAll(".lightning-late")).toHaveLength(0);
+    const lateBar = [...root.querySelectorAll<HTMLElement>(".gantt-bar, .gantt-due-only")].find(
+      (bar) => bar.getAttribute("title")?.includes("遅れ 3 日"),
+    );
+    expect(lateBar?.getAttribute("aria-label")).toBe("遅れ 3 日");
   });
 
   it("枝の行は線の点を持たず、縦の位置は枝の行も数える", async () => {
@@ -206,14 +208,30 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
   });
 
   it("範囲より前に期限がある遅れは、始まりの端に置き、日数は実際の期限から数える", async () => {
-    const root = await mount([task("1", { due: "2026-11-26" })]);
-    expect(root.querySelector(".lightning-line polyline")?.getAttribute("points")).toBe("0,0.5");
-    expect(root.querySelector(".lightning-late")?.textContent).toBe("遅れ 10 日");
+    const root = await mount([task("1", { due: "2026-11-26" })], [], {
+      range: { start: "2026-11-26", end: "2026-12-01" },
+    });
+    expect(root.querySelector(".lightning-line polyline")?.getAttribute("points")).toBe(
+      "8.333,0.5",
+    );
+    expect(root.querySelector(".lightning-late")).toBeNull();
+    expect(root.querySelector(".gantt-row .gantt-due-only")?.getAttribute("title")).toContain(
+      "遅れ 10 日",
+    );
+    expect(root.querySelector(".gantt-row .gantt-due-only")?.getAttribute("aria-label")).toBe(
+      "遅れ 10 日",
+    );
   });
 
   it("遅れは 9999 日を上限に出す", async () => {
-    const root = await mount([task("1", { start: "1990-01-01", due: "1990-01-02" })]);
-    expect(root.querySelector(".lightning-late")?.textContent).toBe("遅れ 9999 日以上");
+    const root = await mount([task("1", { start: "1990-01-01", due: "1990-01-02" })], [], {
+      range: { start: "1990-01-01", end: "1990-01-10" },
+      today: "2026-12-06",
+    });
+    expect(root.querySelector(".lightning-late")).toBeNull();
+    expect(root.querySelector(".gantt-row .gantt-bar")?.getAttribute("aria-label")).toBe(
+      "遅れ 9999 日以上",
+    );
   });
 
   it("線を隠すと、線と「遅れ n 日」を消し、今日の縦線は残す", async () => {
@@ -221,6 +239,20 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect(root.querySelector(".lightning-line")).toBeNull();
     expect(root.querySelector(".lightning-late")).toBeNull();
     expect(root.querySelector(".gantt-today")).not.toBeNull();
+  });
+
+  it("進捗横棒をイナズマ線のスイッチより上に出す", async () => {
+    const root = await mount([task("1", { start: "2026-12-01", due: "2026-12-08" })]);
+    const gauge = root.querySelector(".progress-gauge");
+    const switchLabel = root.querySelector(".lightning-switch");
+    if (gauge === null || switchLabel === null)
+      throw new Error("進捗横棒またはスイッチがありません");
+    expect(
+      gauge.compareDocumentPosition(switchLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(root.querySelectorAll(".progress-gauge-lane")).toHaveLength(3);
+    expect(root.querySelector(".progress-gauge-scale-end")?.textContent).toBe("1件");
+    expect(root.querySelector(".lightning-line")).not.toBeNull();
   });
 
   it("文字は HTML として解釈しない", async () => {

@@ -10,7 +10,7 @@ import {
 } from "../board-support";
 
 test.describe("switch-task-view/see-delays-with-lightning-line", () => {
-  test("今日の縦線とイナズマ線が出て、遅れている未完了の課題にだけ「遅れ n 日」が出る。線は切り替えられ、今日の縦線は残る", async ({
+  test("今日の縦線とイナズマ線が出て、遅れている棒の属性に「遅れ n 日」が出る。線は切り替えられ、今日の縦線は残る", async ({
     page,
     request,
   }) => {
@@ -34,8 +34,15 @@ test.describe("switch-task-view/see-delays-with-lightning-line", () => {
     // 期限のない課題は線に入れない。点は3つ
     const points = await page.locator(".lightning-line polyline").getAttribute("points");
     expect(points?.split(" ")).toHaveLength(3);
-    await expect(page.locator(".lightning-late")).toHaveText(["遅れ 5 日"]);
-    await expect(page.locator(".gantt-row", { hasText: "遅れている" })).toContainText("遅れ 5 日");
+    const lateBar = page
+      .locator(".gantt-row", { hasText: "遅れている" })
+      .locator(".gantt-due-only");
+    await expect(page.locator(".lightning-late")).toHaveCount(0);
+    await expect(lateBar).toHaveAttribute("title", /遅れ 5 日/);
+    await expect(lateBar).toHaveAttribute("aria-label", "遅れ 5 日");
+    await expect(page.locator(".gantt-row", { hasText: "遅れている" })).not.toContainText(
+      "遅れ 5 日",
+    );
 
     // 見せ方の切り替えとは別の、オンとオフのスイッチ。ガントの上にある
     const toggle = page.locator(".gantt").getByRole("switch", { name: "イナズマ線" });
@@ -43,6 +50,7 @@ test.describe("switch-task-view/see-delays-with-lightning-line", () => {
     await toggle.click();
     await expect(page.locator(".lightning-line")).toHaveCount(0);
     await expect(page.locator(".lightning-late")).toHaveCount(0);
+    await expect(lateBar).toHaveAttribute("aria-label", "遅れ 5 日");
     await expect(page.locator(".gantt-today")).toHaveCount(1);
 
     // 状態は保存しない。開き直すと線が出る
