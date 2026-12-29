@@ -48,3 +48,7 @@
 - 進め方と品質ゲートは、`CONTRIBUTING.md` に従う。
 - 変更は作業ブランチで行い、PR で取り込む。main へ直接 push しない。
 - Markdown は、コミットの前に markdownlint-cli2 を通す。
+- E2E は、変えた機能のシナリオだけを動かす(`playwright test <spec のパス>`)。
+  全部の E2E は、エージェントが動かさず、CI に任せる。
+- スクリーンショットは、撮らない。PR の本文にも貼らない。
+- 詳しくは `CONTRIBUTING.md` の「AI エージェントが動かす検査」を見る。
