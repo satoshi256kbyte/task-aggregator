@@ -95,6 +95,7 @@ E2E で偽のサーバーに向けるため、API の呼び先は環境変数で
 | `start` | `startDate` の日付の部分 |
 | `due` | `dueDate` の日付の部分 |
 | `closedAt` | 取れない(`null`)。課題の応答に完了日の項目がない([公式](https://developer.nulab.com/docs/backlog/api/2/get-issue/))。履歴を読むための呼び出しは増やさない |
+| `parentId` | `parentIssueId` を同じプロジェクトの課題IDとして扱う。`null` は親なし。親の詳細を取る追加呼び出しはしない |
 | `url` | `https://{ホスト}/view/{issueKey}` |
 | `updatedAt` | `updated` |
 
@@ -129,6 +130,7 @@ Backlog の API キーは、権限を細かく絞れない。そのため、API 
 | `updatedAt` | `更新日`(`YYYY/MM/DD HH:MM`)。時差の印がないので、PC の時差の時刻として読む |
 | `refs` | `件名` と `詳細` |
 | `commentRefs` | `コメントN` のすべて |
+| `parentId` | `親課題` または `親課題キー` の値を同じ CSV にある課題キーとして扱う。列がない、空、形式が違う、同じプロジェクトの課題に解決できないときは親なし。親列がなくても CSV 全体は読み込む |
 
 - `カテゴリー名` と `マイルストーン` に複数の値があるときの区切りは、公式で確かめられていない。実装の最初に、実物の書き出しで確かめ、この文書に足す。
   確かめるまでは、列の値を、そのまま1つのタグ(マイルストーン)として扱う。
@@ -172,11 +174,23 @@ Backlog の API キーは、権限を細かく絞れない。そのため、API 
 | `start` | Projects の開始日の項目。リポジトリの URL のときは空 | 空 |
 | `due` | Projects の期限の項目。リポジトリの URL のときは `milestone.due_on` の日付の部分 | 空 |
 | `closedAt` | `closed` が true のとき `closed_at` の日付の部分。ほかは `null` | 空 |
+| `parentId` | `parent_issue_url` の課題番号から作る([下](#github-の親子課題)) | 空(`null`) |
 | `url` | `html_url` | `html_url` |
 | `updatedAt` | `updated_at` | `updated_at` |
 
 プルリクエストは、マイルストーンや Projects に日付があっても、`start` と `due` を空にする。期限の考えがないためで、
 ガントチャートには自分の棒を出さない。つながった課題の下に枝として出す([画面構成.md](画面構成.md#課題の画面))。
+
+### GitHub の親子課題
+
+リポジトリの課題の応答には、親課題を指す `parent_issue_url`(親がなければ `null`)がある
+([公式](https://docs.github.com/en/rest/issues/issues))。課題の一覧を取るときの応答だけで親が分かるので、親子関係のための呼び出しは足さない。
+`parent_issue_url` の末尾の課題番号を、同じリポジトリの `Task.id` に直して `parentId` にする。
+URL が同じリポジトリの課題を指していないとき、形が読めないときは親なしにする。親を取る専用の `GET /repos/{owner}/{repo}/issues/{issue_number}/parent` と、
+子を読む `.../sub_issues` は、課題ごとの呼び出しが増えるため使わない([公式](https://docs.github.com/en/rest/issues/sub-issues))。
+GraphQL にも親と子の関係があるが、既存の取得は REST で課題とプルリクエストを同時に取っているため、使わない。
+Projects だけから来た課題は親なしにする。リポジトリの URL と Projects の URL の両方から来た課題は、リポジトリの応答の親を使う。
+親だけを付け替えたとき、課題の `updated_at` が変わるかは公式に書かれていない。差分の更新で親の変更が届かないときは、全部取り直しで直る。
 
 ### GitHub Projects の URL のとき
 
@@ -240,6 +254,15 @@ GitLab は、課題とマージリクエストを別の API で返す
 
 ページの上限(20ページ)は、課題とマージリクエストを合わせて数える。上限に届いたときの続きの位置には、
 どちらの途中かも覚える([データ構造.md](データ構造.md#控えsqlite))。
+
+### GitLab の親子関係
+
+GitLabのエピックはPremiumとUltimateで使え、エピックどうしの階層はUltimateだけである([公式](https://docs.gitlab.com/user/group/epics/))。
+現在の取得元はプロジェクトの課題とマージリクエストなので、グループのエピックを同じ課題の木へ混ぜない。
+GitLabのタスクはFree、Premium、Ultimateで使えるが、課題の子項目として別のWork Itemであり、現在の課題一覧と同じ`Task`の種類ではない
+([公式](https://docs.gitlab.com/user/tasks/))。Work Item GraphQLの階層ウィジェットは利用できるが、APIは実験的で、現在のREST取得に課題ごとのGraphQL呼び出しを足すと更新の呼び出し数が増える。
+課題リンクの`relates_to`、`blocks`、`is_blocked_by`は親子ではない([公式](https://docs.gitlab.com/api/issue_links/))。
+この機能ではGitLabのエピック、タスク、課題リンクを親子関係として取得しない。将来、Work Itemを共通のタスクとして扱う設計を別に決めたときに、GraphQLの階層ウィジェットを再評価する。
 
 ## 開いているプルリクエストとマージリクエストの状態(承認、CI、競合)
 
