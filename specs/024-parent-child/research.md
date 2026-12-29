@@ -16,10 +16,12 @@
 
 ## R-03 GitHubの親子課題取得
 
-- Decision: GitHub RESTの親課題取得を使い、同じリポジトリの課題だけに親IDを付ける。子一覧を別に取らず、取得した課題の親IDから子の索引を作る。
-- Rationale: 既存のGitHubアダプターはRESTで課題とPRを同じ一覧から取得している。親IDを正本にすれば、親ごとの子一覧呼び出しを重ねずに済み、同じ取得元の課題へ限定できる。
-- Alternatives considered: GraphQLで親と子をまとめて取る方法は、既存のREST経路と別の認証・ヘッダー・エラー処理を増やすため、初回は採用しない。RESTの子一覧を各課題で取る方法は呼び出し数が多いため採用しない。
-- Source: [GitHub REST API endpoints for sub-issues](https://docs.github.com/en/rest/issues/sub-issues)
+- Decision: 既存の課題一覧の応答にある`parent_issue_url`から、同じリポジトリの課題だけに親IDを付ける。追加の呼び出しは足さない。
+- Rationale: 公式のIssueの応答に`parent_issue_url`(親なしは`null`)があり、既存のGitHubアダプターが取る一覧だけで親が分かる。呼び出し数も失敗の境界も増えない。
+- Alternatives considered: `GET .../issues/{n}/parent`を課題ごとに呼ぶ方法と、`.../sub_issues`を課題ごとに呼ぶ方法は、呼び出し数が課題数に比例するため採用しない。GraphQLは既存のREST経路と別の認証・エラー処理を増やすため採用しない。
+- Risk: 親だけの付け替えで`updated_at`が変わるかは公式に書かれていない。差分更新で届かないときは全部取り直しで直る。
+  応答に値が入ることは、実装の最初に実物で確かめる。
+- Source: [GitHub REST API endpoints for issues](https://docs.github.com/en/rest/issues/issues)、[GitHub REST API endpoints for sub-issues](https://docs.github.com/en/rest/issues/sub-issues)
 
 ## R-04 GitLabの親子候補
 
@@ -33,13 +35,13 @@
 
 ## R-05 保存の形と再取得
 
-- Decision: `Task.parentId`とSQLiteの`tasks.parent_id`を追加し、キャッシュを作り直すマイグレーションを入れる。親子関係取得は課題取得の更新・全部取り直しの中だけで行う。
+- Decision: `Task.parentId`とSQLiteの`tasks.parent_id`を追加し、キャッシュを作り直すマイグレーションを入れる。親子関係は課題取得の更新・全部取り直しの中だけで取る。
 - Rationale: 親子関係はガント、一覧、集計の入力に必要な課題属性であり、画面を開くたびの外部通信を避けるため控えに保存する。既存キャッシュに親IDがない状態を差分更新だけで埋めると、未変更課題の関係が残るため、全件取り直しを案内する。
 - Alternatives considered: 親子関係を毎回本文やコメントから推測する方法は正式な関係を失い、画面表示で通信する方法はconstitution IIIに反するため採用しない。
 
 ## R-06 表示木と不完全な入力
 
-- Decision: 親課題の表示範囲内でだけ木を作り、親がない・見えない・不正な課題は最上位に置く。循環は表示時に関係を外し、ID順で決定する。表示深さは親課題、子課題、PR/MRの3階層に固定する。
+- Decision: 親課題の表示範囲内でだけ木を作り、親がない・見えない・不正な課題は最上位に置く。循環は表示時に関係を外し、ID順で決定する。表示深さは親課題、子課題、PR/MRの3階層に固定し、孫にあたる課題は最上位に置く。「子課題を隠す」は親課題の下に並ぶ子課題だけに効く。
 - Rationale: 絞り込みや取得上限で親が見えない状況でも課題を隠さず、入力順に左右されない有限の表示にするため。
 - Alternatives considered: 親が見えない子を隠す方法は課題を失わせるため採用しない。無制限に深く表示する方法は既存の`aria-level`と画面の高さを保証できないため採用しない。
 

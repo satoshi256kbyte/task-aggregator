@@ -24,8 +24,9 @@ description: "課題の親子関係の設計・実装タスク"
 
 - [ ] T005 [P] `test/unit/backlog-csv.test.ts`に、`親課題`列、`親課題キー`列、親列なし、空値、別プロジェクト、未知キーを確認するテストを追加し、実装前に失敗を確認する
 - [ ] T006 [P] `test/unit/backlog-csv-adapter.test.ts`に、親列を含むCSV取得結果へ同じ取得元の`parentId`が入ることを確認するテストを追加し、実装前に失敗を確認する
-- [ ] T007 [P] `test/unit/cache-store.test.ts`に、`parent_id`の保存・読み取り・不正な親IDの扱いを確認するテストを追加し、実装前に失敗を確認する
-- [ ] T008 [P] `test/unit/migrate.test.ts`に、`0005_cache_parent.sql`で親列を追加し、設定を残したままキャッシュ再構築の通知対象になることを確認するテストを追加し、実装前に失敗を確認する
+- [ ] T007 [P] `test/unit/db/cache.test.ts`に、`parent_id`の保存・読み取り・不正な親IDの扱いを確認するテストを追加し、実装前に失敗を確認する
+- [ ] T008 [P] `test/unit/db/migrate.test.ts`に、`0005_cache_parent.sql`で親列を追加し、設定を残したままキャッシュ再構築の通知対象になることを確認するテストを追加し、実装前に失敗を確認する
+- [ ] T008a [P] `test/unit/adapters/backlog.test.ts`に、`parentIssueId`が同じ取得元の`parentId`になること、`null`は親なしになることを確認するテストを追加し、実装前に失敗を確認する
 - [ ] T009 `src/core/types.ts`に`Task.parentId`を追加し、キャッシュ版を更新する。Backlog、GitHub、GitLabの既存タスク生成が親なしで型を満たす形を整える
 - [ ] T010 `src/adapters/backlog.ts`に`parentIssueId`から同じBacklog取得元の`parentId`を作る処理を追加する。親課題の詳細取得は追加しない
 - [ ] T011 `src/core/backlog-csv.ts`と`src/adapters/backlog-csv.ts`に、任意の`親課題`または`親課題キー`を索引へ解決する処理を追加する。列がないCSVは親なしで成功させる
@@ -42,20 +43,19 @@ description: "課題の親子関係の設計・実装タスク"
 
 ### Tests for User Story 3
 
-- [ ] T014 [P] [US3] `test/unit/github-adapter.test.ts`に、GitHub親課題RESTの成功、404親なし、同一リポジトリ限定、関係取得失敗時の扱いを確認するテストを追加し、実装前に失敗を確認する
-- [ ] T015 [P] [US3] `test/unit/refresh.test.ts`に、差分更新で取得した課題の親子関係を保存し、関係取得の失敗時に前回キャッシュを残すテストを追加し、実装前に失敗を確認する
-- [ ] T016 [P] [US3] `test/unit/refetch.test.ts`に、全部取り直しで親子関係を取得し、途中停止と再開で親IDを失わないテストを追加し、実装前に失敗を確認する
-- [ ] T017 [P] [US3] `test/unit/gitlab-adapter.test.ts`に、エピック、タスク、`relates_to`、`blocks`、`is_blocked_by`を親子として保存しないことを確認するテストを追加し、実装前に失敗を確認する
+- [ ] T014 [P] [US3] `test/unit/adapters/github.test.ts`に、課題の応答の`parent_issue_url`から同じリポジトリの親IDを作ること、`null`、別リポジトリ、形が読めないURLは親なしになること、親のために追加の呼び出しをしないことを確認するテストを追加し、実装前に失敗を確認する
+- [ ] T015 [P] [US3] `test/unit/refresh.test.ts`に、差分更新で取得した課題の親IDを保存し、課題の取得が失敗したときに前回の親IDを含む控えを残すテストを追加し、実装前に失敗を確認する
+- [ ] T016 [P] [US3] `test/unit/refetch.test.ts`に、全部取り直しで親IDを保存し、途中停止と再開で親IDを失わないテストを追加し、実装前に失敗を確認する
+- [ ] T017 [P] [US3] `test/unit/adapters/gitlab.test.ts`に、エピック、タスク、`relates_to`、`blocks`、`is_blocked_by`を親子として保存しないことを確認するテストを追加し、実装前に失敗を確認する
 - [ ] T018 [US3] `test/property/cache-store.property.test.ts`に、親IDの保存・読み取りで同じ取得元の値が保たれ、外部サービスの本文やトークンが保存されないプロパティを追加する
 
 ### Implementation for User Story 3
 
-- [ ] T019 [US3] `src/adapters/github.ts`に、更新または全部取り直しの対象課題について親課題を読む読み取り専用REST呼び出しを追加する。子一覧を課題ごとに追加取得せず、404は親なしとして扱う
-- [ ] T020 [US3] `src/adapters/types.ts`に親子関係取得結果と失敗境界を追加し、課題一覧の成功と関係取得失敗を誤って混ぜない契約にする
-- [ ] T021 [US3] `src/server/sync/refresh.ts`に、差分更新で親IDを統合し、親子関係取得が失敗した取得元を前回キャッシュのまま残す処理を追加する
-- [ ] T022 [US3] `src/server/sync/refetch.ts`に、全部取り直しの対象課題へ親IDを統合し、途中再開と既存の取得上限を維持する処理を追加する
+- [ ] T019 [US3] `src/adapters/github.ts`に、課題の応答の`parent_issue_url`から同じリポジトリの`parentId`を作る処理を追加する。親や子を取る追加の呼び出しは足さない。実装の最初に、実物の応答に値が入ることを確かめる
+- [ ] T021 [US3] `src/server/sync/refresh.ts`に、差分更新で親IDを統合する。課題の取得が失敗した取得元は、既存の仕組みで前回の控えのまま残ることを確認する
+- [ ] T022 [US3] `src/server/sync/refetch.ts`に、全部取り直しで親IDを統合し、途中再開と既存の取得上限を維持する処理を追加する
 - [ ] T023 [US3] `src/adapters/gitlab.ts`に、GitLabの既存課題・MR取得を維持し、親子関係の追加APIを呼ばない境界を実装する
-- [ ] T024 [US3] `src/core/merge.ts`に、親IDを差分統合・全件統合で正しく置き換え、未取得課題の前回親IDを保持する処理を追加する
+- [ ] T024 [US3] `test/unit/merge.test.ts`に、親IDの差分統合・全件統合での置き換えと、未取得課題の前回親IDの保持を確認するテストを追加して失敗を確認し、`src/core/merge.ts`を実装する。同じ課題が複数の取得元から来る既存の統合で、GitHubはリポジトリ側の親IDを使う(Projectsだけの課題は親なし)ことも確認する
 
 **Checkpoint**: 更新・全部取り直しのときだけ親子関係が変わり、画面表示では外部通信が発生しない。
 
@@ -67,10 +67,10 @@ description: "課題の親子関係の設計・実装タスク"
 
 ### Tests for User Story 1
 
-- [ ] T025 [P] [US1] `test/unit/list-tree.test.ts`に、親課題・子課題・PR/MRの最大3階層、親不在の最上位化、同じPR/MRの複数課題表示を確認するテストを追加し、実装前に失敗を確認する
-- [ ] T026 [P] [US1] `test/property/list-tree.property.test.ts`に、入力順に左右されない並び、循環で無限に展開しないこと、課題を失わないことのプロパティを追加する
+- [ ] T025 [P] [US1] `test/unit/core/list-tree.test.ts`に、親課題・子課題・PR/MRの最大3階層、親不在の最上位化、同じPR/MRの複数課題表示を確認するテストを追加し、実装前に失敗を確認する
+- [ ] T026 [P] [US1] `test/unit/core/list-sort.test.ts`に、最上位と同じ親の子課題への列並びとPR/MRのID順のテストを追加し、`test/property/list-tree.property.test.ts`に、入力順に左右されない並び、循環で無限に展開しないこと、課題を失わないことのプロパティを追加する
 - [ ] T027 [P] [US1] `test/unit/branches.test.ts`に、親課題と子課題のガント行、課題ごとのPR/MR枝、深さ上限を確認するテストを追加し、実装前に失敗を確認する
-- [ ] T028 [P] [US1] `test/unit/view-state.test.ts`に、親IDを含むTaskがTaskViewとBoardStateへ渡ること、既存リンクが維持されることを確認するテストを追加する
+- [ ] T028 [P] [US1] `test/unit/view-state.test.ts`に、親IDを含むTaskがTaskViewとBoardStateへ渡ること、既存リンクが維持されることを確認するテストを追加する。`test/unit/web/board/task-list.test.tsx`と`test/unit/web/board/gantt-view.test.tsx`に、親子行の`aria-level`と枝の並びのテストを追加し、実装前に失敗を確認する
 - [ ] T029 [US1] `test/e2e-web/parent-child/see-issue-tree.spec.ts`に、作り物のBacklog、GitHub、GitLabタスクで一覧とガントの木、`aria-level`、追加通信なしを確認するシナリオを追加する
 
 ### Implementation for User Story 1
@@ -93,10 +93,10 @@ description: "課題の親子関係の設計・実装タスク"
 
 ### Tests for User Story 2
 
-- [ ] T037 [P] [US2] `test/unit/list-tree.test.ts`に、`hideChildren`で子課題とその下のPR/MRを隠し、親課題の直接PR/MRを残すテストを追加する
+- [ ] T037 [P] [US2] `test/unit/core/list-tree.test.ts`に、`hideChildren`で子課題とその下のPR/MRを隠し、親課題の直接PR/MRと、親が見えないため最上位に出ている子課題を残すテストを追加する
 - [ ] T038 [P] [US2] `test/unit/burndown.test.ts`に、親課題と子課題を含む場合も`issue`全件を数え、表示木の深さや非表示状態で件数が変わらないテストを追加する
-- [ ] T039 [P] [US2] `test/unit/progress-gauge.test.ts`に、親子関係を含む入力で全体・分類別の総件数が既存契約どおりになるテストを追加する
-- [ ] T040 [US2] `test/e2e-web/parent-child/hide-children.spec.ts`に、スイッチのアクセシブルな名前、一覧・ガントの表示、親の直接PR/MR、集計、追加通信なしを確認するシナリオを追加する
+- [ ] T039 [P] [US2] `test/unit/core/progress-gauge.test.ts`に、親子関係を含む入力で全体・分類別の総件数が既存契約どおりになるテストを追加する
+- [ ] T040 [US2] `test/unit/web/board/board-page.test.tsx`に、スイッチの初期オフと切り替えのテストを追加し、`test/e2e-web/parent-child/hide-children.spec.ts`に、スイッチのアクセシブルな名前、一覧・ガントの表示、親の直接PR/MR、集計、追加通信なしを確認するシナリオを追加する
 
 ### Implementation for User Story 2
 
@@ -115,7 +115,7 @@ description: "課題の親子関係の設計・実装タスク"
 
 ### Tests for User Story 4
 
-- [ ] T045 [P] [US4] `test/unit/list-tree.test.ts`に、検索・サービス絞り込み後の親不在、欠損親、循環、深さ超過を確認するテストを追加する
+- [ ] T045 [P] [US4] `test/unit/core/list-tree.test.ts`に、検索・サービス絞り込み後の親不在、欠損親、循環、深さ超過(孫にあたる課題は最上位)を確認するテストを追加する
 - [ ] T046 [P] [US4] `test/property/list-tree.property.test.ts`に、任意の親IDグラフで表示が有限、同じ入力が同じ木、課題のIDが表示木から失われないことを追加する
 - [ ] T047 [US4] `test/e2e-web/parent-child/see-issue-tree.spec.ts`に、親不在と循環の画面表示、通知なしで課題が残ることを追加する
 
@@ -140,21 +140,21 @@ description: "課題の親子関係の設計・実装タスク"
 
 | 要件 | 作業 |
 | --- | --- |
-| FR-001 Backlog APIのparentIssueId | T010、T015、T021、T024 |
+| FR-001 Backlog APIのparentIssueId | T008a、T010、T015、T021、T024 |
 | FR-002 Backlog CSVの親列 | T005、T006、T011、T015 |
-| FR-003 GitHub親課題 | T014、T019、T020、T021、T022 |
+| FR-003 GitHub親課題 | T014、T019、T021、T022 |
 | FR-004 GitLab対象外 | T017、T023 |
 | FR-005 同じサービス・取得元限定 | T014、T019、T030、T048 |
 | FR-006 parent_idとマイグレーション | T007、T008、T012、T013 |
 | FR-007 最大3階層の一覧・ガント | T025〜T036 |
 | FR-008 親不在の最上位化 | T025、T026、T045、T048 |
 | FR-009 循環の決定的処理 | T026、T045、T046、T048 |
-| FR-010 子課題を隠す | T037〜T044 |
+| FR-010 子課題を隠す(親が見えない最上位の子課題は隠さない) | T037〜T044 |
 | FR-011 表示操作の追加通信なし | T029、T040、T041、T051 |
 | FR-012 親子順とPR/MR順 | T026、T032、T050 |
 | FR-013 issue全件集計 | T038、T039、T042 |
-| FR-014 取得失敗時の前回キャッシュ | T015、T016、T021、T022 |
-| FR-015 更新時だけ関係取得 | T015、T016、T019、T021、T022、T051 |
+| FR-014 課題の取得失敗時の前回キャッシュ | T015、T016、T021、T022 |
+| FR-015 更新時だけ親子関係を取る | T014、T015、T016、T019、T021、T022、T051 |
 | FR-016 保存データの境界 | T018、T033、T053 |
 
 ## Dependencies & Execution Order
@@ -163,7 +163,7 @@ description: "課題の親子関係の設計・実装タスク"
 
 - **Phase 1 Setup**: 設計PRの承認・マージが完了するまで停止する。
 - **Phase 2 Foundational**: Phase 1後。Task、CSV、SQLiteの親ID形を先に確定する。
-- **Phase 3 US3**: Phase 2後。更新・全部取り直しの関係取得を先に完成させる。
+- **Phase 3 US3**: Phase 2後。更新・全部取り直しの親IDの取得を先に完成させる。
 - **Phase 4 US1**: Phase 3後。保存済み親IDと既存リンクから共通表示木を作る。
 - **Phase 5 US2**: Phase 4後。共通表示木へ画面内の非表示状態を加える。
 - **Phase 6 US4**: Phase 4後に並行可能。木の防御処理を追加し、US2の表示状態と結合する。

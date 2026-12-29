@@ -9,7 +9,7 @@
 | `id` | `string` | サービス・取得元・番号で一意 | 既存 |
 | `kind` | `TaskKind` | `issue`だけが親を持つ。PR/MRは`parentId = null` | 既存 |
 | `service` | `Service` | `parentId`と同じサービスでなければならない | 既存 |
-| `parentId` | `string \| null` | 同じサービス・同じ取得元の親課題ID。親なし、形式不正、取得対象外は`null` | Backlog API、Backlog CSV、GitHub REST |
+| `parentId` | `string \| null` | 同じサービス・同じ取得元の親課題ID。親なし、形式不正、取得対象外は`null` | Backlog API、Backlog CSV、GitHub REST(課題の応答の`parent_issue_url`) |
 
 親IDは、親課題の詳細を含む本文やタイトルではなく、完全な`Task.id`で保存する。
 親課題が現在の控えにないことはデータエラーにせず、表示木の段階で子課題を最上位に置く。
@@ -45,7 +45,8 @@ Root issue
 - 親が表示範囲にない課題は、親を探す通信をせず、`depth = 1`にする。
 - `hideChildren`が真なら、子課題とその下のPR/MRを非表示にする。表示中の課題に直接つながるPR/MRは残す。
 - 循環はDFSなどの表示木構築時に検出し、循環を作る関係のうち課題IDの辞書順で後ろにある子から外す。
-- 3階層を超える関係は表示木に展開しない。入力タスクは捨てず、最上位または直近の表示可能な課題として残す。
+- 課題の階層は親課題と子課題の2つまでにする。孫にあたる課題は表示木に展開せず、最上位に置く。入力タスクは捨てない。
+- `hideChildren`が隠すのは、親課題の下に並ぶ子課題だけで、親が見えないために最上位に出ている子課題は隠さない。
 
 ## Sorting
 
