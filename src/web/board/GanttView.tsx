@@ -30,6 +30,8 @@ export interface GanttViewProps {
   showLine: boolean;
   /** イナズマ線のスイッチが切り替えられた */
   onShowLineChange: (showLine: boolean) => void;
+  /** 子課題とその枝を隠す。進捗横棒の件数は変えない */
+  hideChildren?: boolean;
 }
 
 // tasks は絞り込み済みなので、ganttEntries にはどれも外さない絞り込みを渡す
@@ -121,9 +123,17 @@ function Name({ task }: { task: BoardTask }) {
   );
 }
 
-function Title({ task }: { task: BoardTask }) {
+function Title({ task, child }: { task: BoardTask; child: boolean }) {
   return (
     <span class="gantt-title">
+      {child && (
+        <>
+          <span class="task-child-mark" aria-hidden="true">
+            └
+          </span>
+          <span class="visually-hidden">子課題: </span>
+        </>
+      )}
       <TaskIcons task={task} />
       <Name task={task} />
     </span>
@@ -181,7 +191,7 @@ function Branch({
   task: BoardTask;
 }) {
   return (
-    <div class="gantt-branch">
+    <div class={`gantt-branch gantt-depth-${String(entry.depth)}`}>
       <span class="gantt-title">
         <TaskIcons task={task} />
         <Name task={task} />
@@ -202,9 +212,10 @@ export function GanttView({
   today,
   showLine,
   onShowLineChange,
+  hideChildren = false,
 }: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
-  const { entries, unlinked } = ganttEntries(tasks, links, ALL);
+  const { entries, unlinked } = ganttEntries(tasks, links, ALL, hideChildren);
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const issues = entries.flatMap((e) => (e.kind === "issue" ? [e.task] : []));
   const layout = ganttLayoutIn(issues, range);
@@ -229,8 +240,11 @@ export function GanttView({
     if (point !== undefined && point.kind !== "none")
       coords.push({ x: point.percent, row: rowNumber });
     return (
-      <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
-        <Title task={task} />
+      <div
+        key={task.id}
+        class={`gantt-row${task.closed ? " closed" : ""}${entry.depth > 1 ? ` gantt-depth-${String(entry.depth)}` : ""}`}
+      >
+        <Title task={task} child={entry.depth > 1} />
         <span class="gantt-source">{task.sourceLabel}</span>
         <Track task={task} place={place} point={point} calendar={calendar} />
       </div>

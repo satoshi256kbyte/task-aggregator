@@ -162,6 +162,8 @@ function Board({
   );
   // イナズマ線は、ページを開くたびに出す(状態は保存しない)
   const [showLine, setShowLine] = useState(true);
+  // 子課題を隠すかも、ページを開くたびに隠さない状態から始める。表示だけで、集計と通信には関わらない
+  const [hideChildren, setHideChildren] = useState(false);
 
   const sources = visibleSources(state.sources, filter);
   // 保存条件を開いたときだけ初期値にし、以後の札変更は画面内だけにする
@@ -180,6 +182,7 @@ function Board({
     sortedListTasks,
     state.links,
     pullOnly || selectedTags.size > 0,
+    hideChildren,
   );
   const fetchedAt = lastRefreshed(sources);
 
@@ -323,6 +326,21 @@ function Board({
             </a>
           </p>
         )}
+        {/* バーンダウンは親子の木を持たないので、スイッチを出さない */}
+        {view !== "burndown" && (
+          <label class="lightning-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="子課題を隠す"
+              checked={hideChildren}
+              onChange={(event) => {
+                setHideChildren(event.currentTarget.checked);
+              }}
+            />
+            子課題を隠す
+          </label>
+        )}
         <ServiceToggles state={state} filter={filter} onChange={setFilter} />
         <DateRange range={range} initial={initial} onChange={setRange} />
         {/* ガントとバーンダウンを見ているときは、この2つの操作を出さない(docs/画面構成.md) */}
@@ -365,6 +383,7 @@ function Board({
           today={today}
           showLine={showLine}
           onShowLineChange={setShowLine}
+          hideChildren={hideChildren}
         />
       ) : (
         <>

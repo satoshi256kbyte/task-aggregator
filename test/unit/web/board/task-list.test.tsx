@@ -81,6 +81,24 @@ describe("TaskList", () => {
     expect(rows[1]?.textContent).toContain("コメントで言及");
   });
 
+  it("親課題、子課題、PRを3階層で出し、深さを aria-level と見た目の階層に渡す", () => {
+    const root = mount([
+      { task: task("a", "issue", "親"), depth: 1 },
+      { task: task("b", "issue", "子"), depth: 2, parentTaskId: "a" },
+      { task: task("p", "pull_request", "孫のPR"), depth: 3, strength: "body", parentTaskId: "b" },
+    ]);
+    const rows = [...root.querySelectorAll("tbody tr")];
+    expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual(["1", "2", "3"]);
+    expect(rows.map((row) => row.className)).toEqual([
+      "",
+      "task-list-child depth-2",
+      "task-list-child depth-3",
+    ]);
+    // 子課題の行は、PRの行と違い、つながりの強さの文を出さない
+    expect(rows[1]?.textContent).not.toContain("コメントで言及");
+    expect(rows[1]?.querySelector(".task-child-mark")).not.toBeNull();
+  });
+
   it("同じPRが複数の親にあると、IDの選択が両方の子行に反映される", () => {
     const pull = task("p1", "pull_request", "PR", "https://github.com/o/r/pulls/1");
     const root = mount(

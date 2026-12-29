@@ -267,6 +267,68 @@ describe("見せ方の切り替え(docs/画面構成.md「課題の画面」)", 
   });
 });
 
+describe("子課題を隠す(parent-child/hide-children)", () => {
+  const family = () =>
+    stateOf({
+      tasks: [
+        task("a", { title: "親課題" }),
+        task("b", { title: "子課題", parentId: "a" }),
+        task("c", { title: "別の課題" }),
+        task("p", { kind: "pull_request", title: "親のPR" }),
+      ],
+      links: [{ issueId: "a", branchId: "p", strength: "body" }],
+    });
+  const titlesOf = (root: HTMLElement) =>
+    [...root.querySelectorAll("table.task-list tbody tr td:nth-child(3) .task-title")].map(
+      (el) => el.textContent,
+    );
+  const hideSwitch = (root: HTMLElement) =>
+    root.querySelector<HTMLInputElement>("input[role='switch'][aria-label='子課題を隠す']");
+
+  it("初期はオフで、子課題が親の下に出る。スイッチは「子課題を隠す」という名前を持つ", async () => {
+    const root = await mount(family());
+    expect(hideSwitch(root)?.checked).toBe(false);
+    expect(hideSwitch(root)?.closest("label")?.textContent).toContain("子課題を隠す");
+    expect(titlesOf(root)).toEqual(["親課題", "親のPR", "子課題", "別の課題"]);
+  });
+
+  it("オンにすると子課題を隠し、親の直接のPRは残す。オフに戻すと木が戻る。ページを開き直すとオフに戻る", async () => {
+    const root = await mount(family());
+    await act(() => {
+      hideSwitch(root)?.click();
+    });
+    expect(hideSwitch(root)?.checked).toBe(true);
+    expect(titlesOf(root)).toEqual(["親課題", "親のPR", "別の課題"]);
+    await act(() => {
+      hideSwitch(root)?.click();
+    });
+    expect(titlesOf(root)).toEqual(["親課題", "親のPR", "子課題", "別の課題"]);
+    await act(() => {
+      hideSwitch(root)?.click();
+    });
+    render(null, root);
+    root.remove();
+    const again = await mount(family());
+    expect(hideSwitch(again)?.checked).toBe(false);
+  });
+
+  it("ガントを見ているときも同じスイッチで子課題を隠す。バーンダウンでは出さない", async () => {
+    const root = await mount(family(), { project: "案件A" }, false);
+    expect(root.querySelectorAll(".gantt-row")).toHaveLength(3);
+    await act(() => {
+      hideSwitch(root)?.click();
+    });
+    expect(root.querySelectorAll(".gantt-row")).toHaveLength(2);
+    const burndown = [...root.querySelectorAll<HTMLButtonElement>(".view-modes button")].find(
+      (b) => b.textContent === "バーンダウン",
+    );
+    await act(() => {
+      burndown?.click();
+    });
+    expect(hideSwitch(root)).toBeNull();
+  });
+});
+
 describe("範囲(案件、サービス、取得元)", () => {
   const both = stateOf({
     sources: [

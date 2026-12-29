@@ -343,6 +343,11 @@ tr.closed td {
 .task-list-child .task-relationship-strength {
   margin-left: 1.5em;
 }
+.task-list-child.depth-3 .task-title-line,
+.task-list-child.depth-3 .tags,
+.task-list-child.depth-3 .task-relationship-strength {
+  margin-left: 3em;
+}
 .task-child-mark {
   color: var(--muted);
   margin-right: 4px;
@@ -447,8 +452,12 @@ tr.closed td {
   box-sizing: border-box;
   overflow: hidden;
 }
-.gantt-branch .gantt-title {
+.gantt-branch .gantt-title,
+.gantt-row.gantt-depth-2 .gantt-title {
   padding-left: 2ch;
+}
+.gantt-branch.gantt-depth-3 .gantt-title {
+  padding-left: 4ch;
 }
 .gantt-title {
   display: flex;

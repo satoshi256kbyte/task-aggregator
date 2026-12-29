@@ -1,12 +1,13 @@
 // ガントの行(課題と、その下の枝)を決める。絞り込みと一緒に行い、通信はしない(docs/画面構成.md)。
 import type { Link, LinkStrength } from "./links";
 import type { TaskView } from "./messages";
+import { buildTaskTree } from "./list-tree";
 import { applyFilter } from "./view-state";
 import type { ViewFilter } from "./view-state";
 
 export type GanttEntry =
-  | { kind: "issue"; task: TaskView }
-  | { kind: "branch"; task: TaskView; issueId: string; strength: LinkStrength };
+  | { kind: "issue"; task: TaskView; depth: number }
+  | { kind: "branch"; task: TaskView; issueId: string; strength: LinkStrength; depth: number };
 
 export interface GanttEntries {
   entries: GanttEntry[];
@@ -14,44 +15,36 @@ export interface GanttEntries {
   unlinked: number;
 }
 
-function compareId(a: TaskView, b: TaskView): number {
-  if (a.id < b.id) return -1;
-  return a.id > b.id ? 1 : 0;
-}
-
 /**
- * `tasks` は並べ替え済みの全部、`filter` は見せている範囲。課題の順のまま、課題のすぐ下に、
- * つながった完了していない PR と MR を `id` の昇順で並べる。
+ * `tasks` は並べ替え済みの全部、`filter` は見せている範囲。一覧と同じ課題の木の順で、課題の行と、
+ * その課題につながった完了していない PR と MR の枝を並べる(親課題、子課題、枝の最大3階層)。
+ * `hideChildren` が真のときは、子課題とその枝を出さない。隠した枝は「ほかの PR と MR」の数に入れない。
  */
 export function ganttEntries(
   tasks: readonly TaskView[],
   links: readonly Link[],
   filter: ViewFilter,
+  hideChildren = false,
 ): GanttEntries {
   const visible = applyFilter(tasks, filter);
-  const branchesOf = new Map<string, { strength: LinkStrength; id: string }[]>();
-  for (const link of links) {
-    branchesOf.set(link.issueId, [
-      ...(branchesOf.get(link.issueId) ?? []),
-      { strength: link.strength, id: link.branchId },
-    ]);
-  }
-  const requests = new Map(visible.filter((t) => t.kind !== "issue").map((t) => [t.id, t]));
+  const tree = buildTaskTree(visible, links, hideChildren);
   const shown = new Set<string>();
   const entries: GanttEntry[] = [];
-  for (const issue of visible) {
-    if (issue.kind !== "issue") continue;
-    entries.push({ kind: "issue", task: issue });
-    const found: { task: TaskView; strength: LinkStrength }[] = [];
-    for (const branch of branchesOf.get(issue.id) ?? []) {
-      const task = requests.get(branch.id);
-      if (task !== undefined && !task.closed) found.push({ task, strength: branch.strength });
-    }
-    found.sort((a, b) => compareId(a.task, b.task));
-    for (const { task, strength } of found) {
-      shown.add(task.id);
-      entries.push({ kind: "branch", task, issueId: issue.id, strength });
+  for (const entry of tree.entries) {
+    if (entry.task.kind === "issue") {
+      entries.push({ kind: "issue", task: entry.task, depth: entry.depth });
+    } else if (entry.parentTaskId !== undefined && !entry.task.closed) {
+      shown.add(entry.task.id);
+      entries.push({
+        kind: "branch",
+        task: entry.task,
+        issueId: entry.parentTaskId,
+        strength: entry.strength ?? "body",
+        depth: entry.depth,
+      });
     }
   }
-  return { entries, unlinked: requests.size - shown.size };
+  const requests = visible.filter((t) => t.kind !== "issue").map((t) => t.id);
+  const unlinked = requests.filter((id) => !shown.has(id) && !tree.hiddenByChildren.has(id)).length;
+  return { entries, unlinked };
 }

@@ -52,7 +52,8 @@ async function mount(
     showLine = true,
     range = RANGE,
     today = TODAY,
-  }: { showLine?: boolean; range?: typeof RANGE; today?: string } = {},
+    hideChildren = false,
+  }: { showLine?: boolean; range?: typeof RANGE; today?: string; hideChildren?: boolean } = {},
 ) {
   host = document.createElement("div");
   document.body.append(host);
@@ -65,6 +66,7 @@ async function mount(
         today={today}
         showLine={showLine}
         onShowLineChange={() => undefined}
+        hideChildren={hideChildren}
       />,
       host as HTMLElement,
     );
@@ -141,6 +143,64 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     expect(root.querySelector(".branch-unlinked-note")?.textContent).toBe(
       "ほかの PR と MR は一覧に出ています(1件)",
     );
+  });
+
+  describe("親課題と子課題(parent-child/see-issue-tree、hide-children)", () => {
+    const tasks = () => [
+      task("a", { due: "2026-12-05", title: "親課題" }),
+      task("b", { due: "2026-12-04", title: "子課題", parentId: "a" }),
+      task("z", { due: "2026-12-08", title: "別の課題" }),
+      pull("p1"),
+      pull("p2"),
+    ];
+    const links: Link[] = [
+      { issueId: "a", branchId: "p1", strength: "body" },
+      { issueId: "b", branchId: "p2", strength: "body" },
+    ];
+    const depths = (root: HTMLElement) =>
+      [...root.querySelectorAll(".gantt-row, .gantt-branch")].map(
+        (row) => row.className.match(/gantt-depth-(\d)/)?.[1],
+      );
+
+    it("親課題の下に、親の枝、子課題、子課題の枝の順で出し、深さを持たせる。子課題には読み上げの印が付く", async () => {
+      const root = await mount(tasks(), links);
+      expect(rows(root).map((r) => r.title)).toEqual([
+        "親課題",
+        "PR p1",
+        "子課題",
+        "PR p2",
+        "別の課題",
+      ]);
+      expect(depths(root)).toEqual([undefined, "2", "2", "3", undefined]);
+      const child = [...root.querySelectorAll(".gantt-row")][1];
+      expect(child?.querySelector(".visually-hidden")?.textContent).toBe("子課題: ");
+      expect(root.querySelector(".gantt-row .visually-hidden")).toBe(
+        child?.querySelector(".visually-hidden") ?? null,
+      );
+    });
+
+    it("子課題を隠すと、子課題と子課題の枝だけを隠す。棒と進捗横棒の件数は変わらない", async () => {
+      const shown = await mount(tasks(), links);
+      const total = shown.querySelector(".progress-gauge")?.textContent;
+      render(null, shown);
+      shown.remove();
+      const root = await mount(tasks(), links, { hideChildren: true });
+      expect(rows(root).map((r) => r.title)).toEqual(["親課題", "PR p1", "別の課題"]);
+      expect(root.querySelector(".progress-gauge")?.textContent).toBe(total);
+      expect(root.querySelector(".branch-unlinked-note")).toBeNull();
+    });
+
+    it("親課題が見えない子課題は、子課題を隠しても最上位の行として残る", async () => {
+      const root = await mount([tasks()[1] as BoardTask], [], { hideChildren: true });
+      expect(rows(root).map((r) => r.title)).toEqual(["子課題"]);
+      expect(depths(root)).toEqual([undefined]);
+    });
+
+    it("イナズマ線の縦の位置は、親子の木の順の行番号で測る", async () => {
+      const root = await mount(tasks(), links);
+      const points = root.querySelector("polyline")?.getAttribute("points") ?? "";
+      expect(points.split(" ").map((p) => p.split(",")[1])).toEqual(["0.5", "2.5", "4.5"]);
+    });
   });
 
   it("枝にならない PR と MR がなければ、一覧にあることの案内を出さない", async () => {
@@ -331,7 +391,7 @@ describe("イナズマ線のスイッチ(docs/画面構成.md「ガント」)", 
   const button = (root: HTMLElement, name: string) =>
     [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === name);
   const lightningSwitch = (root: HTMLElement) =>
-    root.querySelector<HTMLInputElement>("input[role='switch']");
+    root.querySelector<HTMLInputElement>(".gantt input[role='switch']");
 
   it("ガントの上のスイッチで、線を出すか出さないかを切り替える。開いたときは出す。ガントのときだけ出し、上の帯のボタンにはしない", async () => {
     host = document.createElement("div");
@@ -345,7 +405,12 @@ describe("イナズマ線のスイッチ(docs/画面構成.md「ガント」)", 
     await act(() => Promise.resolve());
     const root = host;
     expect(button(root, "イナズマ線")).toBeUndefined();
-    expect(root.querySelector(".board-bar input[role='switch']")).toBeNull();
+    // 上の帯のスイッチは「子課題を隠す」だけで、イナズマ線はガントの上に置く
+    expect(
+      [...root.querySelectorAll(".board-bar input[role='switch']")].map((input) =>
+        input.getAttribute("aria-label"),
+      ),
+    ).toEqual(["子課題を隠す"]);
     const toggle = lightningSwitch(root);
     expect(toggle?.closest(".gantt")).not.toBeNull();
     expect(toggle?.closest("label")?.textContent).toBe("イナズマ線");

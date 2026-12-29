@@ -435,3 +435,62 @@ describe("buildState の待つ分(FR-006)", () => {
     expect(make(true)).not.toHaveProperty("incompleteWaitMinutes");
   });
 });
+
+describe("buildState: 親課題(parent-child/see-issue-tree)", () => {
+  const issue = (n: number, over: Partial<Task> = {}) =>
+    task(`github:github.com/org/front#${String(n)}`, "github", over);
+  const entry = (tasks: Task[]) => ({
+    fetchedAt: "2026-12-01T00:00:00Z",
+    complete: true,
+    tasks,
+    commentsSince: null,
+    refetch: null,
+  });
+
+  it("保存した親の id を TaskView へ渡し、URL や本文は渡さない", () => {
+    const parent = "github:github.com/org/front#1";
+    const state = buildState(
+      "案件A",
+      { kind: "project" },
+      sources,
+      {
+        version: 5,
+        sources: {
+          "github:github.com/org/front": entry([issue(1), issue(2, { parentId: parent })]),
+        },
+      },
+      false,
+    );
+    expect(Object.fromEntries(state.tasks.map((t) => [t.id.at(-1), t.parentId]))).toEqual({
+      "1": null,
+      "2": parent,
+    });
+    expect(state.tasks[0]).not.toHaveProperty("url");
+  });
+
+  it("同じ課題がリポジトリと Projects から来たら、新しい Projects 側が親なしでも、リポジトリ側の親を使う", () => {
+    const parent = "github:github.com/org/front#1";
+    const state = buildState(
+      "案件A",
+      { kind: "project" },
+      sources,
+      {
+        version: 5,
+        sources: {
+          "github:github.com/org/front": entry([
+            issue(2, { parentId: parent, updatedAt: "2026-12-01T00:00:00Z" }),
+          ]),
+          "github:github.com/org/api": entry([
+            issue(2, { parentId: null, updatedAt: "2026-12-05T00:00:00Z" }),
+          ]),
+        },
+      },
+      false,
+    );
+    expect(state.tasks).toHaveLength(1);
+    expect(state.tasks[0]).toMatchObject({
+      parentId: parent,
+      sourceKey: "github:github.com/org/api",
+    });
+  });
+});
