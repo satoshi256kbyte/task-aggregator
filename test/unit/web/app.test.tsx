@@ -7,8 +7,14 @@ import { App } from "../../../src/web/App";
 import type { BoardApi } from "../../../src/web/board/api";
 
 let host: HTMLElement | undefined;
-afterEach(() => {
-  if (host !== undefined) render(null, host);
+// act の外で外すと、まだ流れていない効果が、jsdom を片付けたあとのタイマーで動いて document を探す
+afterEach(async () => {
+  if (host !== undefined) {
+    const mounted = host;
+    await act(() => {
+      render(null, mounted);
+    });
+  }
   host?.remove();
 });
 
