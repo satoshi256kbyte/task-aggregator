@@ -65,7 +65,7 @@ export async function listRows(page: Page): Promise<string[]> {
 export async function ganttRows(page: Page): Promise<string[]> {
   return page.locator(".gantt-row, .gantt-branch").evaluateAll((rows) =>
     rows.map((row) => {
-      const depth = /gantt-depth-(\d)/.exec(row.className)?.[1] ?? "1";
+      const depth = /gantt-depth-(\d)/.exec(row.getAttribute("class") ?? "")?.[1] ?? "1";
       return `${depth}:${row.querySelector(".gantt-name")?.textContent ?? ""}`;
     }),
   );
