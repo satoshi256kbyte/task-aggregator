@@ -8,8 +8,14 @@ import { BoardPage } from "../../../../src/web/board/BoardPage";
 import { BurndownView } from "../../../../src/web/board/BurndownView";
 
 let host: HTMLElement | undefined;
-afterEach(() => {
-  if (host !== undefined) render(null, host);
+// act の外で外すと、まだ流れていない効果が、jsdom を片付けたあとのタイマーで動いて document を探す
+afterEach(async () => {
+  if (host !== undefined) {
+    const mounted = host;
+    await act(() => {
+      render(null, mounted);
+    });
+  }
   host?.remove();
 });
 
@@ -100,14 +106,18 @@ describe("バーンダウンチャート(docs/画面構成.md「バーンダウ�
     const none = await mount([]);
     expect(none.querySelector(".burndown-none")?.textContent).toBe("課題がありません");
     expect(none.querySelector("svg")).toBeNull();
-    render(null, none);
+    await act(() => {
+      render(null, none);
+    });
     none.remove();
 
     const noDue = await mount([task("1", { start: null, due: null })]);
     expect(noDue.querySelector(".burndown-none")?.textContent).toBe(
       "期限のある課題がないため、期間が決まりません",
     );
-    render(null, noDue);
+    await act(() => {
+      render(null, noDue);
+    });
     noDue.remove();
 
     const long = await mount([task("1", { start: "2000-01-01", due: "2026-12-10" })]);
