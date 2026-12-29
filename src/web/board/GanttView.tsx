@@ -15,6 +15,8 @@ import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
 import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
+import { AssigneeNames } from "./AssigneeNames";
+import type { NameMatchingControl } from "./AssigneeNames";
 import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
@@ -30,6 +32,8 @@ export interface GanttViewProps {
   showLine: boolean;
   /** イナズマ線のスイッチが切り替えられた */
   onShowLineChange: (showLine: boolean) => void;
+  /** 名寄せ中だけ渡す。担当者の名前が選択のボタンになる */
+  nameMatching?: NameMatchingControl;
 }
 
 // tasks は絞り込み済みなので、ganttEntries にはどれも外さない絞り込みを渡す
@@ -121,11 +125,22 @@ function Name({ task }: { task: BoardTask }) {
   );
 }
 
-function Title({ task }: { task: BoardTask }) {
+function Title({
+  task,
+  matching,
+}: {
+  task: BoardTask;
+  matching?: NameMatchingControl | undefined;
+}) {
   return (
     <span class="gantt-title">
       <TaskIcons task={task} />
       <Name task={task} />
+      {task.assigneeNames.length > 0 && (
+        <span class="gantt-assignees" title={task.assigneeTip ?? undefined}>
+          <AssigneeNames task={task} matching={matching} />
+        </span>
+      )}
     </span>
   );
 }
@@ -202,6 +217,7 @@ export function GanttView({
   today,
   showLine,
   onShowLineChange,
+  nameMatching,
 }: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
   const { entries, unlinked } = ganttEntries(tasks, links, ALL);
@@ -230,7 +246,7 @@ export function GanttView({
       coords.push({ x: point.percent, row: rowNumber });
     return (
       <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
-        <Title task={task} />
+        <Title task={task} matching={nameMatching} />
         <span class="gantt-source">{task.sourceLabel}</span>
         <Track task={task} place={place} point={point} calendar={calendar} />
       </div>

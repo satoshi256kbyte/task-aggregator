@@ -1058,3 +1058,50 @@ button.task-link:hover {
 .assignee-spellings {
   color: var(--muted);
 }
+
+/* 名寄せ(docs/画面構成.md「課題の画面」)。選んだ状態は、色だけでなく、チェックの印でも示す */
+.name-matching-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+.name-matching-status,
+.name-matching-note {
+  margin: 0;
+}
+.name-matching-note {
+  color: var(--error);
+}
+.gantt-assignees {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+/* 選ぶ名前は欠けると押せないので、題名の方を縮める */
+.gantt-assignees:has(.name-choice) {
+  flex: none;
+  max-width: none;
+  overflow: visible;
+}
+.name-choice {
+  padding: 0 6px;
+  font-size: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.name-choice[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.name-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

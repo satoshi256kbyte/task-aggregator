@@ -68,3 +68,13 @@ describe("担当者の対応表", () => {
     expect(root.querySelectorAll("input.member-name")[0]?.hasAttribute("aria-invalid")).toBe(false);
   });
 });
+
+describe("担当者の対応表の表記の文字", () => {
+  it("HTML に見える表記と改行は、入力欄の文字として入り、要素にならない", async () => {
+    const root = await mount([{ name: "", accounts: ["<b>x</b>", "a\nb"] }]);
+    expect(root.querySelector("b")).toBeNull();
+    expect(
+      [...root.querySelectorAll<HTMLInputElement>("input.member-account")].map((i) => i.value),
+    ).toEqual(["<b>x</b>", "ab"]);
+  });
+});

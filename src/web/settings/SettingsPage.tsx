@@ -12,6 +12,8 @@ import { lookupIssues } from "./issues";
 import { AssigneeList } from "./AssigneeList";
 import { MembersTable } from "./MembersTable";
 import { ProjectsTable } from "./ProjectsTable";
+import { consumeHandoff, sessionStore } from "../name-matching-store";
+import type { HandoffStore } from "../name-matching-store";
 
 type Tab = "projects" | "credentials" | "members";
 
@@ -25,6 +27,8 @@ export interface SettingsPageProps {
   api?: SettingsApi;
   /** 保存できたとき。ナビゲーションの案件の一覧を作り直すため */
   onSaved?: (settings: SettingsResponse) => void;
+  /** 課題の画面から渡された名寄せの表記を読む先。渡さなければ同じタブの sessionStorage。null は使えないこと */
+  nameMatchingStore?: HandoffStore | null;
 }
 
 type Loaded =
@@ -32,7 +36,11 @@ type Loaded =
   | { state: "error" }
   | { state: "ready"; revision: number; saved: SettingsDraft };
 
-export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPageProps) {
+export function SettingsPage({
+  api = httpSettingsApi,
+  onSaved,
+  nameMatchingStore = sessionStore(),
+}: SettingsPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const [tab, setTab] = useState<Tab>("projects");
@@ -56,11 +64,36 @@ export function SettingsPage({ api = httpSettingsApi, onSaved }: SettingsPagePro
     });
   };
 
+  /**
+   * 課題の画面で選んだ表記を、読み込んだ設定の下書きに、名前が空の新しい行として足す(1回だけ)。
+   * 保存はしない。保存は、名前を入れたあとの既存の保存だけが行う。表記はバナーに出さない
+   */
+  const receiveNameMatching = () => {
+    const reading = consumeHandoff(nameMatchingStore);
+    if (reading.kind === "none") return;
+    if (reading.kind === "invalid") {
+      setBanner("課題の画面から渡された名寄せの内容を読めませんでした。設定は変えていません");
+      return;
+    }
+    const spellings = reading.handoff.spellings;
+    setDraft((current) =>
+      current === null
+        ? current
+        : { ...current, members: [...current.members, { name: "", accounts: spellings }] },
+    );
+    setTab("members");
+    setBanner(
+      `課題の画面で選んだ表記 ${String(spellings.length)}件を、担当者の対応表の新しい行に入れました。名前を入れて保存してください`,
+    );
+  };
+
   useEffect(() => {
     let active = true;
     api.load().then(
       (settings) => {
-        if (active) apply(settings);
+        if (!active) return;
+        apply(settings);
+        receiveNameMatching();
       },
       () => {
         if (active) setLoaded({ state: "error" });
