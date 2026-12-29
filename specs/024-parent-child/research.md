@@ -21,7 +21,8 @@
 - Alternatives considered: `GET .../issues/{n}/parent`を課題ごとに呼ぶ方法と、`.../sub_issues`を課題ごとに呼ぶ方法は、呼び出し数が課題数に比例するため採用しない。GraphQLは既存のREST経路と別の認証・エラー処理を増やすため採用しない。
 - Risk: 親だけの付け替えで`updated_at`が変わるかは公式に書かれていない。差分更新で届かないときは全部取り直しで直る。
   応答に値が入ることは、実装の最初に実物で確かめる。
-- Source: [GitHub REST API endpoints for issues](https://docs.github.com/en/rest/issues/issues)、[GitHub REST API endpoints for sub-issues](https://docs.github.com/en/rest/issues/sub-issues)
+- Source: [GitHub REST API endpoints for issues](https://docs.github.com/en/rest/issues/issues)、
+  [GitHub REST API endpoints for sub-issues](https://docs.github.com/en/rest/issues/sub-issues)
 
 ## R-04 GitLabの親子候補
 
