@@ -434,3 +434,34 @@ describe("buildState の待つ分(FR-006)", () => {
     expect(make(true)).not.toHaveProperty("incompleteWaitMinutes");
   });
 });
+
+describe("buildState の担当者の選択肢(名寄せ)", () => {
+  it("assigneeNames と同じ順で、表示名ごとに全表記を持つ。同じ人の別表記は1つ", () => {
+    const state = buildState(
+      "案件",
+      { kind: "project" },
+      [sources[1] as SourceInfo],
+      {
+        version: 5,
+        sources: {
+          "github:github.com/org/front": {
+            fetchedAt: "2026-12-01T00:00:00Z",
+            complete: true,
+            tasks: [task("g1", "github", { assignees: ["m1", "m2", "other"] })],
+            commentsSince: null,
+            refetch: null,
+          },
+        },
+      },
+      false,
+      new Map(),
+      [{ name: "山田", accounts: ["m1", "m2", "m3"] }],
+    );
+    const view = state.tasks[0];
+    expect(view?.assigneeNames).toEqual(["山田", "other"]);
+    expect(view?.assigneeChoices).toEqual([
+      { displayName: "山田", spellings: ["m1", "m2", "m3"] },
+      { displayName: "other", spellings: ["other"] },
+    ]);
+  });
+});

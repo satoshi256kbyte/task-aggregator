@@ -1,5 +1,5 @@
 // 画面とサーバーがやり取りする型。ここだけに書き、画面とサーバーの両方が使う。
-import type { Person } from "./assignee";
+import type { AssigneeChoice, Person } from "./assignee";
 import type { Keyword } from "./search";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
@@ -26,6 +26,11 @@ export type TaskView = Omit<Task, "url" | "assignees" | "refs" | "commentRefs"> 
   assigneeNames: string[];
   /** 自動でまとめた組だけ。元の表記とサービス。担当者が複数なら「、」でつなぐ */
   assigneeTip: string | null;
+  /**
+   * 名寄せのために選べる担当者。`assigneeNames` と同じ順で、表示名ごとに元の表記を持つ。MCP には出さない(docs/MCP.md)。
+   * shortcut: 任意にしてあるのは、既存の画面のテストの課題を書き換えないため。サーバーは必ず付ける
+   */
+  assigneeChoices?: AssigneeChoice[];
 };
 
 /** コメントを取りきれなかった印。メモリの中だけで持ち、控えには入れない(research R-05) */

@@ -145,6 +145,12 @@ function describeOrigins(origins: ReadonlyMap<string, ReadonlySet<Service>>): st
     );
 }
 
+/** 課題の画面で名寄せのために選べる担当者。表示名と、それを構成する元の表記(重複なし、空なし) */
+export interface AssigneeChoice {
+  displayName: string;
+  spellings: string[];
+}
+
 /** 担当 `null` のときだけ `name` が `null`。決まらない担当者は元の表記を返す */
 export function resolve(
   index: AssigneeIndex,
@@ -160,6 +166,26 @@ export function resolve(
   if (group === undefined) return { name: clip(assignee), tip: null };
   const tip = group.spellings.size >= 2 ? describeOrigins(group.origins).join("、") : null;
   return { name: clip(group.displayName), tip };
+}
+
+/**
+ * 名寄せのために選べる担当者を作る。対応表の人は全表記、自動の組は組の全表記、決まらない表記はその表記だけを持つ。
+ * 担当なしと空の表記には作らない
+ */
+export function choiceFor(index: AssigneeIndex, assignee: string | null): AssigneeChoice | null {
+  const { name } = resolve(index, assignee);
+  if (assignee === null || assignee === "" || name === null) return null;
+  const key = normalizeKey(assignee);
+  const number = key === "" ? undefined : index.byAccount.get(key);
+  const member = number === undefined ? undefined : index.members[number];
+  const group = key === "" ? undefined : index.groups.get(key);
+  const spellings =
+    member !== undefined
+      ? member.accounts
+      : group !== undefined
+        ? [...group.spellings].sort(compareCodePoints)
+        : [assignee];
+  return { displayName: name, spellings: [...new Set(spellings.filter((s) => s !== ""))] };
 }
 
 function spellingList(origins: ReadonlyMap<string, ReadonlySet<Service>>): Person["spellings"] {

@@ -198,7 +198,7 @@ describe("buildBoard(docs/画面構成.md「state の中身」)", () => {
     expect(state?.refresh).toEqual(idle);
   });
 
-  it("担当者は名寄せした名前で入り、元の表記と参照は入らない", () => {
+  it("担当者は名寄せした名前で入り、元の表記は名寄せの選択肢(assigneeChoices)だけに入る。参照は入らない", () => {
     seed();
     const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
     const pull = state?.tasks.find((t) => t.kind === "pull_request");
@@ -206,7 +206,15 @@ describe("buildBoard(docs/画面構成.md「state の中身」)", () => {
     const text = JSON.stringify(state);
     expect(text).not.toContain('"assignees"');
     expect(text).not.toContain('"refs"');
-    expect(text).not.toContain("t-yamada");
+    // 元の表記は、名寄せで選ぶために、設計 PR で決めた assigneeChoices にだけ入れる(docs/画面構成.md)
+    expect(pull?.assigneeChoices?.[0]).toEqual({
+      displayName: "山田 太郎",
+      spellings: ["taro", "t-yamada"],
+    });
+    const withoutChoices = JSON.stringify(
+      state?.tasks.map((task) => ({ ...task, assigneeChoices: undefined })),
+    );
+    expect(withoutChoices).not.toContain("t-yamada");
   });
 
   it("openUrl は、取得元と同じホストの https:// のタスクにだけ付ける", () => {

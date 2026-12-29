@@ -99,6 +99,16 @@ describe("MCP のタスクの形(research R4)", () => {
   });
 });
 
+describe("名寄せの選択肢は MCP に出さない", () => {
+  it("元の表記を持つ assigneeChoices を、MCP のタスクに含めない", () => {
+    const out = toMcpTask(
+      task("1", { assigneeChoices: [{ displayName: "山田", spellings: ["secret-account"] }] }),
+    );
+    expect(JSON.stringify(out)).not.toContain("secret-account");
+    expect(out).not.toHaveProperty("assigneeChoices");
+  });
+});
+
 describe("つながりと取得元の状態", () => {
   const links: Link[] = [
     { issueId: "1", branchId: "9", strength: "body" },

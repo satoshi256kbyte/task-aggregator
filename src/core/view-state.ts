@@ -1,6 +1,6 @@
 // 課題の画面に見せる内容を決める。保存した内容(控え)だけから作り、通信はしない(FR-003)。
-import { buildAssigneeIndex, resolve } from "./assignee";
-import type { AssigneeEntry, AssigneeIndex, Member } from "./assignee";
+import { buildAssigneeIndex, choiceFor, resolve } from "./assignee";
+import type { AssigneeChoice, AssigneeEntry, AssigneeIndex, Member } from "./assignee";
 import type { SourceErrorKind } from "./errors";
 import { buildLinks } from "./links";
 import type { CommentStatus, SourceStatus, StateMessage, TaskView, ViewScope } from "./messages";
@@ -49,10 +49,15 @@ const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView {
   const names: string[] = [];
   const tips: string[] = [];
+  const choices: AssigneeChoice[] = [];
   for (const assignee of task.assignees) {
     const person = resolve(index, assignee);
     // 表記の違う同じ人は、名寄せのあとで同じ名前になるので、1つにする
-    if (person.name !== null && !names.includes(person.name)) names.push(person.name);
+    if (person.name !== null && !names.includes(person.name)) {
+      names.push(person.name);
+      const choice = choiceFor(index, assignee);
+      if (choice !== null) choices.push(choice);
+    }
     if (person.tip !== null && !tips.includes(person.tip)) tips.push(person.tip);
   }
   return {
@@ -73,6 +78,7 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     sourceLabel: source.label,
     assigneeNames: names,
     assigneeTip: tips.length === 0 ? null : tips.join("、"),
+    assigneeChoices: choices,
   };
 }
 
