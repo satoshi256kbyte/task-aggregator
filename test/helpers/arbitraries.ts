@@ -31,6 +31,7 @@ export const taskArb: fc.Arbitrary<Task> = fc.record({
   title: fc.string({ maxLength: 20 }),
   status: fc.string({ maxLength: 10 }),
   closed: fc.boolean(),
+  parentId: fc.constant(null),
   assignees: fc.uniqueArray(fc.string({ minLength: 1, maxLength: 10 }), { maxLength: 3 }),
   tags: fc.uniqueArray(fc.string({ minLength: 1, maxLength: 10 }), { maxLength: 3 }),
   milestones: fc.uniqueArray(fc.string({ minLength: 1, maxLength: 10 }), { maxLength: 2 }),

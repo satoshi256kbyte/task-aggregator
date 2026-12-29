@@ -17,9 +17,9 @@ function writeSource(db: Db, key: string, source: SourceCache): void {
 
   const seen = new Set(source.refetch?.seenIds ?? []);
   const insertTask = db.prepare(
-    `INSERT INTO tasks (cache_key, id, kind, service, title, status, closed, start, due, closed_at, url,
+    `INSERT INTO tasks (cache_key, id, kind, service, title, status, closed, parent_id, start, due, closed_at, url,
        updated_at, review_approval, review_ci, review_conflict, seen_in_refetch)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   // 同じ参照や担当者が2回あっても、1つにする(主キーが重なるため)
   const insertRef = db.prepare(
@@ -44,6 +44,7 @@ function writeSource(db: Db, key: string, source: SourceCache): void {
       task.title,
       task.status,
       task.closed ? 1 : 0,
+      task.parentId,
       task.start,
       task.due,
       task.closedAt,

@@ -12,6 +12,7 @@ function task(id: string, kind: TaskView["kind"]): TaskView {
     title: id,
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due: null,
     closedAt: null,

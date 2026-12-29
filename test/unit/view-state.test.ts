@@ -18,6 +18,7 @@ function task(id: string, service: Service, over: Partial<Task> = {}): Task {
     title: `題名 ${id}`,
     status: "未対応",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],

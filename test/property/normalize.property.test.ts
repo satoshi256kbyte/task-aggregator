@@ -75,6 +75,7 @@ describe("toDate と normalizeTask の例", () => {
     commentRefs: [],
     review: null,
     closedAt: null,
+    parentId: null,
     tags: [],
     milestones: [],
   };
@@ -105,3 +106,11 @@ describe("toDate と normalizeTask の例", () => {
     ).toEqual({ ...base, ...withEmpty, start: "2026-12-01", due: "2026-12-20" });
   });
 });
+
+test.prop([rawArb, fc.option(fc.string({ minLength: 1 }), { nil: null })])(
+  "親課題は課題だけが持ち、PR と MR は渡されても null になる",
+  (raw, parentId) => {
+    const task = normalizeTask({ ...raw, url: "https://example.com/1", parentId });
+    expect(task?.parentId).toBe(raw.kind === "issue" ? parentId : null);
+  },
+);

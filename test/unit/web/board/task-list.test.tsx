@@ -19,6 +19,7 @@ function task(id: string, kind: BoardTask["kind"], title: string, openUrl?: stri
     title,
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due: null,
     closedAt: null,

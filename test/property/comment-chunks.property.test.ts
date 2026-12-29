@@ -28,6 +28,7 @@ function base(): Task[] {
     title: id,
     status: "open",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],

@@ -122,6 +122,37 @@ describe("migrate", () => {
   });
 });
 
+describe("0005 の親課題の列(docs/データ構造.md「マイグレーション」)", () => {
+  it("0004 までの DB の控えを空にして tasks.parent_id を足し、設定は残し、控えを作り直したと返す", () => {
+    const db = openDatabase(join(dir, "app.db"));
+    migrate(db, loadMigrations().slice(0, 4));
+    db.prepare("INSERT INTO projects (id, position, name) VALUES (1, 0, '残る案件')").run();
+    db.prepare("INSERT INTO source_cache VALUES ('k', '2026-12-01T00:00:00Z', 1, NULL)").run();
+    const result = migrate(db, loadMigrations());
+    expect(result).toMatchObject({ ok: true, applied: [5] });
+    expect(rebuiltCache(result)).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM source_cache").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT name FROM projects").all()).toEqual([{ name: "残る案件" }]);
+    const columns = (db.prepare("PRAGMA table_info(tasks)").all() as { name: string }[]).map(
+      (c) => c.name,
+    );
+    expect(columns).toContain("parent_id");
+    db.close();
+  });
+
+  it("保存した検索条件は消えない", () => {
+    const db = openDatabase(join(dir, "app.db"));
+    migrate(db, loadMigrations().slice(0, 4));
+    db.prepare("INSERT INTO projects (id, position, name) VALUES (1, 0, '案件')").run();
+    db.prepare(
+      "INSERT INTO saved_searches (id, project_id, position, name, keywords) VALUES (1, 1, 0, '条件', '[]')",
+    ).run();
+    migrate(db, loadMigrations());
+    expect(db.prepare("SELECT name FROM saved_searches").all()).toEqual([{ name: "条件" }]);
+    db.close();
+  });
+});
+
 describe("0003 の控えの作り直し(docs/データ構造.md「マイグレーション」)", () => {
   it("0002 までの DB の控えを空にし、設定は残し、控えを作り直したと返す", () => {
     const db = openDatabase(join(dir, "app.db"));

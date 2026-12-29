@@ -19,6 +19,7 @@ function view(over: Partial<TaskView> = {}): TaskView {
     title: "題名",
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due: null,
     closedAt: null,

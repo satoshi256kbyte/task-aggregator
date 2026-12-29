@@ -88,3 +88,58 @@ describe("控えの保存(docs/品質.md「控えの保存」)", () => {
     expect(readCache(db)).toEqual(once);
   });
 });
+
+describe("親課題の保存(docs/データ構造.md「課題の親子関係」)", () => {
+  const KEY = "github:github.com/o/r";
+  const idOf = (n: number) => `${KEY}#${String(n)}`;
+  const parentsArb = fc.array(fc.option(fc.integer({ min: 1, max: 12 }), { nil: null }), {
+    minLength: 1,
+    maxLength: 12,
+  });
+
+  /** 親は同じ取得元の別の課題の番号か null。親が控えにない番号も入れる */
+  const treeOf = (parents: readonly (number | null)[], base: Task): CacheFile => ({
+    version: 5,
+    sources: {
+      [KEY]: {
+        fetchedAt: "2026-12-01T00:00:00Z",
+        complete: true,
+        commentsSince: null,
+        refetch: null,
+        tasks: parents.map((parent, index) => ({
+          ...base,
+          id: idOf(index + 1),
+          kind: "issue",
+          closed: false,
+          closedAt: null,
+          review: null,
+          refs: [],
+          commentRefs: [],
+          parentId: parent === null || parent === index + 1 ? null : idOf(parent),
+        })),
+      },
+    },
+  });
+
+  test.prop([parentsArb, taskArb])(
+    "親が控えにあってもなくても、親の id は保存して読み戻すと同じ",
+    (parents, base) => {
+      const cache = treeOf(parents, base);
+      saveCacheSources(db, cache, [KEY], new Set([KEY]));
+      expect(readCache(db)).toEqual(cache);
+    },
+  );
+
+  test.prop([parentsArb, taskArb])(
+    "parent_id の列には、親の id か NULL だけが入る(本文やトークンは入らない)",
+    (parents, base) => {
+      const cache = treeOf(parents, base);
+      saveCacheSources(db, cache, [KEY], new Set([KEY]));
+      const rows = db.prepare("SELECT parent_id FROM tasks WHERE cache_key = ?").all(KEY) as {
+        parent_id: string | null;
+      }[];
+      const ids = new Set(cache.sources[KEY]?.tasks.map((t) => t.parentId));
+      for (const row of rows) expect(ids.has(row.parent_id)).toBe(true);
+    },
+  );
+});

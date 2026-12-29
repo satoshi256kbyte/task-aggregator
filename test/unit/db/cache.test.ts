@@ -29,6 +29,7 @@ function task(id: string, over: Partial<Task> = {}): Task {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
+    parentId: null,
     assignees: ["b", "a"],
     tags: ["ui", "bug"],
     milestones: ["v2", "v1"],
@@ -112,6 +113,50 @@ describe("控えの保存と読み戻し(docs/データ構造.md「控え(SQLite
     });
     expect(saveCacheSources(db, cache, [A, B], new Set([A, B]))).toEqual({ failed: [] });
     expect(readCache(db)).toEqual(cache);
+  });
+
+  it("親課題の id を保存して読み戻す。親が控えにない課題も保存する", () => {
+    const id = (n: number) => `github:github.com/o/r#${String(n)}`;
+    const cache = cacheOf({
+      [A]: entry([
+        task(id(1)),
+        task(id(2), { parentId: id(1) }),
+        task(id(3), { parentId: id(99) }),
+      ]),
+    });
+    saveCacheSources(db, cache, [A], new Set([A]));
+    expect(readCache(db).sources[A]?.tasks.map((t) => t.parentId)).toEqual([null, id(1), id(99)]);
+  });
+
+  describe("読み取りで確かめる parent_id", () => {
+    const one = "github:github.com/o/r#1";
+    const two = "github:github.com/o/r#2";
+    function seedPair(): void {
+      saveCacheSources(db, cacheOf({ [A]: entry([task(one), task(two)]) }), [A], new Set([A]));
+    }
+    const set = (parent: string, id: string) =>
+      db.prepare("UPDATE tasks SET parent_id = ? WHERE id = ?").run(parent, id);
+    const parents = () => readCache(db).sources[A]?.tasks.map((t) => t.parentId);
+
+    it("別の取得元、自分自身、空の値を指す parent_id は、行を残して null にする", () => {
+      seedPair();
+      set("backlog:b.example/PROJ-1", one);
+      set(two, two);
+      expect(parents()).toEqual([null, null]);
+      set("", one);
+      expect(parents()).toEqual([null, null]);
+      set(two, one);
+      expect(parents()).toEqual([two, null]);
+    });
+
+    it("PR と MR の parent_id は読まない", () => {
+      seedPair();
+      db.prepare("UPDATE tasks SET kind = 'pull_request', parent_id = ? WHERE id = ?").run(
+        one,
+        two,
+      );
+      expect(parents()).toEqual([null, null]);
+    });
   });
 
   it("全部取り直しの続きと、seenIds の印を読み戻せる", () => {

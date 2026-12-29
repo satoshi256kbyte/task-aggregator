@@ -55,6 +55,7 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
     const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
     expect(tasks[0]).toEqual({
       closedAt: null,
+      parentId: null,
       id: "gitlab:gitlab.com/group/sub/project#1",
       kind: "issue",
       service: "gitlab",
@@ -73,6 +74,24 @@ describe("GitLab の呼び方(docs/外部API.md)", () => {
       review: null,
     });
     expect(tasks[1]).toMatchObject({ closed: true, assignees: [], due: null });
+  });
+
+  it("エピック、タスク、課題リンクを親子にしない。親子のための呼び出しもしない", async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(BASE, ({ request }) => {
+        urls.push(new URL(request.url).pathname);
+        return HttpResponse.json([
+          issue(1, { epic: { id: 9, iid: 1 }, epic_iid: 1, type: "TASK", parent_id: 5 }),
+          issue(2, { _links: { notes: "x" }, links: { self: "x" }, relates_to: 1, blocks: 1 }),
+        ]);
+      }),
+    );
+    const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
+    expect(tasks.map((t) => t.parentId)).toEqual([null, null]);
+    expect(urls.filter((u) => !u.endsWith("/issues") && !u.endsWith("/merge_requests"))).toEqual(
+      [],
+    );
   });
 
   it("前回の時刻を updated_after に付ける", async () => {
@@ -228,6 +247,7 @@ describe("GitLab のマージリクエスト(FR-002、FR-003、FR-005、FR-006�
     const { tasks } = await fetchGitlab(source, TOKEN, { since: null });
     expect(tasks[0]).toEqual({
       closedAt: null,
+      parentId: null,
       id: "gitlab:gitlab.com/group/sub/project!2",
       kind: "merge_request",
       service: "gitlab",

@@ -281,3 +281,60 @@ describe("rowToTask のカテゴリー名とマイルストーン(docs/外部API
     });
   });
 });
+
+describe("親課題の列(docs/外部API.md「Backlog の CSV」)", () => {
+  const head = (...extra: string[]) => [HEADER, ...extra].join(",");
+  const parentOf = (text: string, key: string) => {
+    const parsed = parseBacklogCsv(text, SOURCE);
+    if (typeof parsed === "string") throw new Error(parsed);
+    return parsed.tasks.find((task) => task.id.endsWith(`/${key}`))?.parentId;
+  };
+
+  it("親課題の列の値を、同じ CSV にある課題の id にする", () => {
+    const text = [
+      head("親課題"),
+      "DEMO-1,親,,1,未対応,,,,2026/01/10 09:30,",
+      "DEMO-2,子,,1,未対応,,,,2026/01/10 09:30,DEMO-1",
+    ].join("\n");
+    expect(parentOf(text, "DEMO-2")).toBe("backlog:example.backlog.com/DEMO-1");
+    expect(parentOf(text, "DEMO-1")).toBeNull();
+  });
+
+  it("親課題キーの列も同じように読む。両方あるときは親課題キーを使う", () => {
+    const text = [
+      head("親課題", "親課題キー"),
+      "DEMO-1,a,,1,未対応,,,,2026/01/10 09:30,,",
+      "DEMO-2,b,,1,未対応,,,,2026/01/10 09:30,,",
+      "DEMO-3,c,,1,未対応,,,,2026/01/10 09:30,DEMO-1,DEMO-2",
+      "DEMO-4,d,,1,未対応,,,,2026/01/10 09:30,,DEMO-1",
+    ].join("\n");
+    expect(parentOf(text, "DEMO-3")).toBe("backlog:example.backlog.com/DEMO-2");
+    expect(parentOf(text, "DEMO-4")).toBe("backlog:example.backlog.com/DEMO-1");
+  });
+
+  it("親の列がない CSV は、全部を親なしで読み込む", () => {
+    const text = csv("DEMO-1,a,,1,未対応,,,,2026/01/10 09:30");
+    expect(parentOf(text, "DEMO-1")).toBeNull();
+  });
+
+  it("空、形が違う、別のプロジェクト、CSV にない、自分自身の親は親なしにする", () => {
+    const text = [
+      head("親課題"),
+      "DEMO-1,a,,1,未対応,,,,2026/01/10 09:30,",
+      "DEMO-2,b,,1,未対応,,,,2026/01/10 09:30,OTHER-1",
+      "DEMO-3,c,,1,未対応,,,,2026/01/10 09:30,DEMO-99",
+      "DEMO-4,d,,1,未対応,,,,2026/01/10 09:30,親っぽい文字",
+      "DEMO-5,e,,1,未対応,,,,2026/01/10 09:30,DEMO-5",
+    ].join("\n");
+    for (const key of ["DEMO-1", "DEMO-2", "DEMO-3", "DEMO-4", "DEMO-5"]) {
+      expect(parentOf(text, key)).toBeNull();
+    }
+  });
+
+  it("rowToTask は列の値が課題キーの形で、同じプロジェクトのときだけ親の id を持つ", () => {
+    expect(ok(rowToTask(row({ 親課題: "DEMO-9" }), SOURCE)).parentId).toBe(
+      "backlog:example.backlog.com/DEMO-9",
+    );
+    expect(ok(rowToTask(row({ 親課題: "OTHER-9" }), SOURCE)).parentId).toBeNull();
+  });
+});

@@ -13,6 +13,7 @@ const viewArb: fc.Arbitrary<TaskView> = fc.record({
   title: fc.string({ maxLength: 10 }),
   status: fc.constantFrom("open", "opened", "draft", "merged", "closed"),
   closed: fc.boolean(),
+  parentId: fc.constant(null),
   start: fc.constant(null),
   due: fc.constant(null),
   closedAt: fc.constant(null),

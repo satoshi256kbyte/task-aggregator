@@ -17,6 +17,7 @@ function view(
     title: id,
     status: "open",
     closed,
+    parentId: null,
     start: null,
     due: null,
     closedAt: null,
