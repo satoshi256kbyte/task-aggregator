@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { FakeApi } from "../../fake-api/server";
 import { unique } from "../edit-settings/support";
-import { fakeServices, openList, putProjects, writeCsv } from "../board-support";
+import {
+  fakeServices,
+  openList,
+  putProjects,
+  writeCsv,
+  waitUntilRefreshed,
+} from "../board-support";
 
 let api: FakeApi;
 test.afterEach(async () => {
@@ -36,5 +42,6 @@ test.describe("refetch-all-tasks/refetch-from-navigation", () => {
     await dialog.getByRole("button", { name: "取り直す", exact: true }).click();
     await expect(page.locator(".refreshing")).toContainText("更新中");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await waitUntilRefreshed(page);
   });
 });
