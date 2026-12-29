@@ -87,7 +87,7 @@ AI エージェントは、実装中の検査と、PR のための撮影を、�
 - 理由は、全部の E2E とスクリーンショットの撮影を、直すたびに繰り返すと、AI の消費が大きくなるためです。
   CI が全部を動かすので、守りは減りません。
 - コミットの前には、軽い検査だけが自動で動きます(`.husky/pre-commit`)。
-  ステージしたファイルの整形(prettier)、ESLint、型検査、Markdown の検査です。
+  lint-staged が、ステージしたファイルの整形(prettier)、ESLint、型検査、Markdown を検査します(設定は `lint-staged.config.mjs`)。
   `pnpm install` が husky で Git のフックを設定します。数分かかる検査は入れていません。
 - `pnpm run screenshots` は残してあります。人が見た目を確かめたいときに使います。
 
