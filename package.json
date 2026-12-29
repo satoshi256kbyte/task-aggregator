@@ -27,7 +27,8 @@
     "build:web": "vite build",
     "start": "node dist/server.mjs",
     "screenshots": "pnpm run build && TMT_SCREENSHOTS=1 playwright test --project screenshots",
-    "build": "pnpm run build:web && pnpm run build:server"
+    "build": "pnpm run build:web && pnpm run build:server",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
