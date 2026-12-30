@@ -1,0 +1,3 @@
+# 全部の E2E とカバレッジは、数分かかるので CI に任せ、ここでは軽い検査だけを動かす。
+# --no-stash と --fail-on-changes は、検査の途中でファイルを書き換えさせないため。
+pnpm exec lint-staged --no-stash --fail-on-changes

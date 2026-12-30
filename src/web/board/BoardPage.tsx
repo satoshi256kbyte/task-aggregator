@@ -14,6 +14,8 @@ import { initialFilter, lastRefreshed, visibleSources } from "../../core/view-st
 import type { ViewFilter } from "../../core/view-state";
 import type { BoardApi, BoardQuery, SavedSearchSaveOutcome } from "./api";
 import { httpBoardApi, pageQueryString, queryString } from "./api";
+import { REFRESH_POLL_MS, createRefreshStatusStore, useRefreshStatus } from "../refresh-status";
+import type { RefreshStatusStore } from "../refresh-status";
 import { DateRange } from "./DateRange";
 import { BurndownView } from "./BurndownView";
 import { GanttView } from "./GanttView";
@@ -58,10 +60,8 @@ export interface BoardPageProps {
   pollMs?: number;
   /** 更新のあとで state を読み直した。ナビゲーションの失敗の印を新しくするため */
   onReloaded?: () => void;
-  /** App が共有する更新状態。ナビゲーションから始めた取り直しを画面へ伝える */
-  syncStatus?: Status | null;
-  /** この画面から始めた更新状態を App と共有する */
-  onSyncStatus?: (status: Status) => void;
+  /** App と共有する更新状態の持ち主。渡さなければ、この画面だけで持つ */
+  refreshStatus?: RefreshStatusStore;
   /** リンクを書き込む先。渡さなければブラウザーのクリップボード。null は使えないこと */
   clipboard?: Clipboard | null;
   /** 名寄せの一時データを置く先。渡さなければ同じタブの sessionStorage。null は使えないこと */
@@ -80,8 +80,6 @@ function browserClipboard(): Clipboard | null {
   // 型では常にあるが、安全でない場所では項目そのものがない
   return typeof navigator !== "undefined" && "clipboard" in navigator ? navigator.clipboard : null;
 }
-
-const POLL_MS = 2000;
 
 function inFilter(task: BoardTask, filter: ViewFilter): boolean {
   return (
@@ -464,29 +462,41 @@ export function BoardPage({
   savedSearch,
   today,
   api = httpBoardApi,
-  pollMs = POLL_MS,
+  pollMs = REFRESH_POLL_MS,
   onReloaded,
   clipboard = browserClipboard(),
   nameMatchingStore = sessionStore(),
   navigate = (path) => {
     window.location.assign(path);
   },
-  syncStatus = null,
-  onSyncStatus,
+  refreshStatus,
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
-  const [status, setStatus] = useState<Status | null>(null);
+  const ownStore = useMemo(
+    () => refreshStatus ?? createRefreshStatusStore(() => api.status(), pollMs),
+    [refreshStatus, api, pollMs],
+  );
+  useEffect(
+    () => () => {
+      if (refreshStatus === undefined) ownStore.dispose();
+    },
+    [refreshStatus, ownStore],
+  );
+  const status = useRefreshStatus(ownStore);
   const [pending, setPending] = useState(false);
   const [postponed, setPostponed] = useState(false);
   // いま描いている state の generation。終わったときに増えていれば、描き直すかを確かめる
   const shown = useRef(0);
-  const externalStatusHandled = useRef<Status | null>(null);
+  // 更新中を見たあとで、終わったと分かったときだけ、描き直すかを確かめる
+  const sawRunning = useRef(false);
+  const loadedKind = useRef<Loaded["kind"]>("loading");
   // 範囲は key(クエリの文字)で比べる。query のオブジェクトは描くたびに作り直されるため
   const key = queryString(query);
   const pageKey = `${pageQueryString(query)}:${String(savedSearch?.id ?? "pending")}`;
 
   const load = useCallback(
     (onReady?: (state: BoardState) => void) => {
+      const stamp = ownStore.stamp();
       void api.state(query).then((outcome) => {
         if (outcome.kind !== "ok") {
           setLoaded(outcome);
@@ -494,17 +504,17 @@ export function BoardPage({
         }
         setLoaded({ kind: "ready", state: outcome.state });
         onReady?.(outcome.state);
+        ownStore.accept(stamp, outcome.state.refresh);
       });
     },
     // query の中身が同じなら作り直さない。key はクエリの文字
-    [key, api],
+    [key, api, ownStore],
   );
 
   useEffect(() => {
     setLoaded({ kind: "loading" });
     load((state) => {
       shown.current = state.refresh.generation;
-      setStatus(state.refresh);
       setPending(false);
       setPostponed(false);
     });
@@ -513,62 +523,43 @@ export function BoardPage({
   const redraw = useCallback(() => {
     load((state) => {
       shown.current = state.refresh.generation;
-      setStatus(state.refresh);
       setPending(false);
       setPostponed(false);
       onReloaded?.();
     });
   }, [load, onReloaded]);
 
+  loadedKind.current = loaded.kind;
+  const redrawRef = useRef(redraw);
+  redrawRef.current = redraw;
   useEffect(() => {
-    if (syncStatus === null) return;
-    setStatus(syncStatus);
-    if (syncStatus.running) return;
-    if (externalStatusHandled.current === syncStatus) return;
-    externalStatusHandled.current = syncStatus;
-    if (syncStatus.generation > shown.current) {
-      setPending(true);
-      setPostponed(false);
-    } else if (loaded.kind === "ready") {
-      redraw();
-    }
-  }, [loaded.kind, redraw, syncStatus]);
-
-  // 更新中のあいだだけ問い合わせ、終わったら止める(ほかのタブで始めた更新も、これで分かる)
-  const running = status?.running === true;
-  useEffect(() => {
-    if (!running) return undefined;
-    const timer = setInterval(() => {
-      void api.status().then((next) => {
-        if (next === null) return;
-        setStatus(next);
-        onSyncStatus?.(next);
-        if (next.running) return;
-        if (next.generation > shown.current) {
-          setPending(true);
-          setPostponed(false);
-        } else {
-          // 課題が変わらなければ確かめず、最終更新とエラーだけを新しくする
-          redraw();
-        }
-      });
-    }, pollMs);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [running, api, pollMs, redraw, onSyncStatus]);
+    sawRunning.current = ownStore.get()?.running === true;
+    return ownStore.subscribe((next) => {
+      if (next.running) {
+        sawRunning.current = true;
+        return;
+      }
+      if (!sawRunning.current) return;
+      sawRunning.current = false;
+      if (next.generation > shown.current) {
+        setPending(true);
+        setPostponed(false);
+      } else if (loadedKind.current === "ready") {
+        // 課題が変わらなければ確かめず、最終更新とエラーだけを新しくする
+        redrawRef.current();
+      }
+    });
+  }, [ownStore]);
 
   const begin = (start: () => ReturnType<BoardApi["refresh"]>) => {
+    const stamp = ownStore.stamp();
     void start().then((outcome) => {
       if (outcome.kind === "started") {
-        setStatus(outcome.status);
-        onSyncStatus?.(outcome.status);
+        ownStore.accept(stamp, outcome.status);
       }
       // ほかのタブの更新中なら、その様子を問い合わせる
       else if (outcome.kind === "busy" && status !== null) {
-        const next = { ...status, running: true };
-        setStatus(next);
-        onSyncStatus?.(next);
+        ownStore.accept(stamp, { ...status, running: true });
       }
     });
   };

@@ -11,8 +11,14 @@ let host: HTMLElement | undefined;
 beforeEach(() => {
   vi.useFakeTimers();
 });
-afterEach(() => {
-  if (host !== undefined) render(null, host);
+// act の外で外すと、まだ流れていない効果が、jsdom を片付けたあとのタイマーで動いて document を探す
+afterEach(async () => {
+  if (host !== undefined) {
+    const mounted = host;
+    await act(() => {
+      render(null, mounted);
+    });
+  }
   host?.remove();
   vi.useRealTimers();
 });

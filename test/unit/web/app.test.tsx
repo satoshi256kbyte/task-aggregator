@@ -274,7 +274,9 @@ describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92
       navApi(() => Promise.resolve(emptyNav)),
     );
     expect(plain.textContent).not.toContain(notice);
-    render(null, plain);
+    await act(() => {
+      render(null, plain);
+    });
     plain.remove();
 
     const settings = await mount(
