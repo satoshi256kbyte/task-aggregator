@@ -1,5 +1,5 @@
 // 画面の枠。左に案件の一覧(ナビゲーション)、右に領域。文字は Preact が文字として入れる(HTML として解釈しない)。
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
 import type { NavResponse, RefreshStatus, SavedSearchSummary } from "../core/messages";
@@ -7,6 +7,7 @@ import { moveProject } from "../core/project-order";
 import type { BoardApi } from "./board/api";
 import { httpBoardApi, queryFromSearch } from "./board/api";
 import { BoardPage } from "./board/BoardPage";
+import { REFRESH_POLL_MS, createRefreshStatusStore, useRefreshStatus } from "./refresh-status";
 import { NavTree } from "./NavTree";
 import type { FocusRequest, ProjectMove } from "./NavTree";
 import { RefetchDialog } from "./RefetchDialog";
@@ -151,30 +152,31 @@ export function App({
 
   useEffect(() => loadNav(), [loadNav]);
 
-  const [syncStatus, setSyncStatus] = useState<RefreshStatus | null>(null);
-  useEffect(() => {
-    if (syncStatus?.running !== true) return undefined;
-    const timer = setInterval(() => {
-      void boardApi.status().then((next) => {
-        if (next !== null) setSyncStatus(next);
-      });
-    }, 2000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [boardApi, syncStatus?.running]);
+  const refreshStatus = useMemo(
+    () => createRefreshStatusStore(() => boardApi.status(), REFRESH_POLL_MS),
+    [boardApi],
+  );
+  useEffect(
+    () => () => {
+      refreshStatus.dispose();
+    },
+    [refreshStatus],
+  );
+  const syncStatus = useRefreshStatus(refreshStatus);
 
   const refetch = useCallback(() => {
+    const stamp = refreshStatus.stamp();
     void boardApi.refetch().then((outcome) => {
       if (outcome.kind === "started") {
-        setSyncStatus(outcome.status);
+        refreshStatus.accept(stamp, outcome.status);
       } else if (outcome.kind === "busy") {
+        const busyStamp = refreshStatus.stamp();
         void boardApi.status().then((next) => {
-          if (next !== null) setSyncStatus(next);
+          if (next !== null) refreshStatus.accept(busyStamp, next);
         });
       }
     });
-  }, [boardApi]);
+  }, [boardApi, refreshStatus]);
 
   const restoreProjectFocus = useCallback((request: ProjectMove) => {
     setTimeout(() => {
@@ -361,8 +363,7 @@ export function App({
               today={today}
               api={boardApi}
               onReloaded={loadNav}
-              syncStatus={syncStatus}
-              onSyncStatus={setSyncStatus}
+              refreshStatus={refreshStatus}
             />
           )
         ) : (

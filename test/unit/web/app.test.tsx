@@ -7,8 +7,14 @@ import { App } from "../../../src/web/App";
 import type { BoardApi } from "../../../src/web/board/api";
 
 let host: HTMLElement | undefined;
-afterEach(() => {
-  if (host !== undefined) render(null, host);
+// act の外で外すと、まだ流れていない効果が、jsdom を片付けたあとのタイマーで動いて document を探す
+afterEach(async () => {
+  if (host !== undefined) {
+    const mounted = host;
+    await act(() => {
+      render(null, mounted);
+    });
+  }
   host?.remove();
 });
 
@@ -241,7 +247,9 @@ describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92
       navApi(() => Promise.resolve(emptyNav)),
     );
     expect(plain.textContent).not.toContain(notice);
-    render(null, plain);
+    await act(() => {
+      render(null, plain);
+    });
     plain.remove();
 
     const settings = await mount(
