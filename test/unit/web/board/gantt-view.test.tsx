@@ -188,7 +188,9 @@ describe("ガントチャート(docs/画面構成.md「ガント」)", () => {
     it("子課題を隠すと、子課題と子課題の枝だけを隠す。棒と進捗横棒の件数は変わらない", async () => {
       const shown = await mount(tasks(), links);
       const total = shown.querySelector(".progress-gauge")?.textContent;
-      render(null, shown);
+      await act(() => {
+        render(null, shown);
+      });
       shown.remove();
       const root = await mount(tasks(), links, { hideChildren: true });
       expect(rows(root).map((r) => r.title)).toEqual(["親課題", "PR p1", "別の課題"]);

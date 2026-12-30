@@ -314,7 +314,9 @@ describe("子課題を隠す(parent-child/hide-children)", () => {
     await act(() => {
       hideSwitch(root)?.click();
     });
-    render(null, root);
+    await act(() => {
+      render(null, root);
+    });
     root.remove();
     const again = await mount(family());
     expect(hideSwitch(again)?.checked).toBe(false);
