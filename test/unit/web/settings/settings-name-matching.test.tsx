@@ -9,8 +9,14 @@ import { SettingsPage } from "../../../../src/web/settings/SettingsPage";
 import type { HandoffStore } from "../../../../src/web/name-matching-store";
 
 let host: HTMLElement | undefined;
-afterEach(() => {
-  if (host !== undefined) render(null, host);
+// act の外で外すと、まだ流れていない効果が、jsdom を片付けたあとのタイマーで動いて document を探す
+afterEach(async () => {
+  if (host !== undefined) {
+    const mounted = host;
+    await act(() => {
+      render(null, mounted);
+    });
+  }
   host?.remove();
 });
 
@@ -156,7 +162,9 @@ describe("設定の画面が受け取る名寄せの表記", () => {
   it("開き直すと、一時データは残っていない(保存しなければ失われる)", async () => {
     const { store } = memoryStore(handoff(["a"]));
     await mount(store);
-    render(null, host as HTMLElement);
+    await act(() => {
+      render(null, host as HTMLElement);
+    });
     host?.remove();
     const { root } = await mount(store);
     await openMembers(root);
