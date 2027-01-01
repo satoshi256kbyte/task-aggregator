@@ -15,7 +15,7 @@ docker build -t task-aggregator .
 docker run -d --name task-aggregator \
   -p 127.0.0.1:8080:8080 \
   -v task-data:/data \
-  -e GITHUB_TOKEN -e BACKLOG_API_KEY -e GITLAB_TOKEN \
+  -e GITHUB_TOKEN -e GITLAB_TOKEN \
   task-aggregator
 ```
 
@@ -33,7 +33,6 @@ docker run -d --name task-aggregator \
 
 | 環境変数 | 中身 | 作り方 |
 | --- | --- | --- |
-| `BACKLOG_API_KEY` | Backlog の API キー | Backlog の「個人設定」の「API」で登録する |
 | `GITHUB_TOKEN` | github.com のトークン | 下の「GitHub のトークン」を参照 |
 | `GITLAB_TOKEN` | gitlab.com のトークン | Preferences の Access Tokens で作る。権限は `read_api` |
 
@@ -73,7 +72,7 @@ GitHub Projects の日付は、`Start date` と `Target date` という名前の
 どのトークンを使うかの決まりは、次のとおりです。
 
 - トークンの割り当てのどれにも当てはまらない取得元は、ホストで決まる環境変数を使います
-  (`*.backlog.com` と `*.backlog.jp` は `BACKLOG_API_KEY`、`github.com` は `GITHUB_TOKEN`、`gitlab.com` は `GITLAB_TOKEN`)。
+  (`github.com` は `GITHUB_TOKEN`、`gitlab.com` は `GITLAB_TOKEN`)。
 - 複数の割り当てが当てはまるときは、`urlPrefix` が一番長いものを使います。
 - 案件にキー(大文字、数字、`_` で32文字まで)を書くと、環境変数の名前の後ろに `_<キー>` を付けた名前を先に探します。
   例: キーが `ACME` の案件は、`GITHUB_TOKEN_ACME`、なければ `GITHUB_TOKEN`。
@@ -82,7 +81,7 @@ GitHub Projects の日付は、`Start date` と `Target date` という名前の
 
 ### Backlog の CSV から読む
 
-Backlog の取得元には、API の代わりに、課題の一覧を書き出した CSV を読ませられます。API キーは要らず、Backlog へ通信しません。
+Backlog は、課題の一覧を書き出した CSV を読ませるのが基本です。API キーは使わず、Backlog へ通信しません。
 
 1. CSV を置いたホストのフォルダーを、コンテナに読み取り専用で渡します。
 

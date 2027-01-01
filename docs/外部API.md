@@ -73,6 +73,8 @@ E2E で偽のサーバーに向けるため、API の呼び先は環境変数で
 
 ## Backlog
 
+> Backlog の API キーは、現状は使っていない。Backlog は CSV(下の「Backlog の CSV」) を取り込んで使う。
+
 | 項目 | 中身 |
 | --- | --- |
 | 認証 | クエリの `apiKey` |
@@ -101,7 +103,7 @@ E2E で偽のサーバーに向けるため、API の呼び先は環境変数で
 
 ## Backlog の CSV
 
-Backlog の API キーは、権限を細かく絞れない。そのため、API キーを渡さずに使えるよう、課題の一覧を書き出した CSV も読めるようにする。
+Backlog は、CSV を基本として使う。Backlog の API キーは権限を細かく絞れないので、API キーを渡さずに使えるよう、課題の一覧を書き出した CSV を読む。
 利用者は、Backlog の課題の検索画面から、CSV(コメントあり)を書き出す([公式](https://help-center.backlog.com/%E8%AA%B2%E9%A1%8C%E3%81%AE%E4%B8%80%E8%A6%A7%E3%82%92%E5%87%BA%E5%8A%9B%E3%81%A7%E3%81%8D%E3%81%BE%E3%81%99%E3%81%8B%EF%BC%9F-6a42f89957ebebf6f60e23e8))。
 書き出しは利用者が行い、アプリは書き出さない。
 
