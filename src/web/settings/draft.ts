@@ -22,6 +22,7 @@ function sourceRow(source: string | ApiSourceObject): SourceRow {
 export function toDraft(settings: SettingsDocument): SettingsDraft {
   return {
     projects: settings.projects.map((p) => ({
+      ...(p.id === undefined ? {} : { id: p.id }),
       name: p.name,
       key: p.key ?? "",
       sources: p.sources.map(sourceRow),
@@ -52,6 +53,7 @@ export function fromDraft(draft: SettingsDraft): SettingsDocument {
   return {
     projects: draft.projects.map((row): ApiProject => {
       const project: ApiProject = { name: row.name, sources: row.sources.map(sourceValue) };
+      if (row.id !== undefined) project.id = row.id;
       if (row.key !== "") project.key = row.key;
       return project;
     }),

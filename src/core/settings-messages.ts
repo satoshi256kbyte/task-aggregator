@@ -10,6 +10,8 @@ export interface SourceRow {
 }
 
 export interface ProjectRow {
+  /** 保存済みの案件の `id`。新しい行にはない */
+  id?: number;
   name: string;
   /** 空文字は「なし」 */
   key: string;
@@ -44,6 +46,8 @@ export type SettingsName = keyof SettingsDraft;
 
 export type IssueKind =
   | "shape"
+  | "id-duplicate"
+  | "id-unknown"
   | "name-length"
   | "name-duplicate"
   | "key-format"

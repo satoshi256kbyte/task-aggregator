@@ -1185,3 +1185,30 @@ button.task-link:hover {
   display: inline-flex;
   gap: 8px;
 }
+
+.tree-add-project {
+  width: 100%;
+  margin: 0 0 8px;
+}
+.tree-action {
+  margin-left: 4px;
+}
+.tree-dialog {
+  width: min(32rem, 100%);
+}
+.tree-dialog-field {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.tree-dialog-note {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.tree-dialog-error {
+  color: var(--danger, #b00020);
+  font-size: 0.85em;
+}
+.tree-dialog-searches {
+  margin: 4px 0 12px;
+}

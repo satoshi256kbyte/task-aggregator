@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BASE, json, makeApp } from "./support";
 import type { TestApp } from "./support";
+import { withIds } from "../../helpers/project-ids";
 
 let t: TestApp;
 beforeEach(() => {
@@ -37,8 +38,8 @@ describe("PUT /api/settings", () => {
   it("200 で、保存後の設定と、1 増えた revision を返す", async () => {
     const res = await put({ revision: 0, ...doc });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ revision: 1, ...doc });
-    expect(await (await get()).json()).toEqual({ revision: 1, ...doc });
+    expect(await res.json()).toEqual({ revision: 1, ...withIds(doc) });
+    expect(await (await get()).json()).toEqual({ revision: 1, ...withIds(doc) });
   });
 
   it("revision が違えば 409 で、いまの revision だけを返し、何も書かない。中身の検査もしない", async () => {
@@ -46,7 +47,7 @@ describe("PUT /api/settings", () => {
     const res = await put({ revision: 0, projects: "壊れている", credentials: [], members: [] });
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ revision: 1 });
-    expect(await (await get()).json()).toEqual({ revision: 1, ...doc });
+    expect(await (await get()).json()).toEqual({ revision: 1, ...withIds(doc) });
   });
 
   it("検査で落ちると 422 で、落ちたもの全部を返し、何も書かない。入れた文字列は返らない", async () => {
@@ -123,5 +124,65 @@ describe("PUT /api/settings", () => {
     expect(res.status).toBe(415);
     expect(await res.text()).toBe("");
     expect(await (await get()).json()).toMatchObject({ revision: 0 });
+  });
+});
+
+describe("案件の id(docs/データ構造.md「設定の保存と案件の id」)", () => {
+  const two = {
+    projects: [
+      { name: "A", sources: ["https://github.com/org/a"] },
+      { name: "B", sources: ["https://github.com/org/b"] },
+    ],
+    credentials: [],
+    members: [],
+    milestoneGroups: [],
+  };
+
+  it("GET は案件の id を返し、そのまま PUT すると、同じ id が続く", async () => {
+    await put({ revision: 0, ...two });
+    const got = (await (await get()).json()) as { revision: number; projects: { id: number }[] };
+    expect(got.projects.map((p) => p.id)).toEqual([1, 2]);
+    const res = await put(got);
+    expect(res.status).toBe(200);
+    const after = (await res.json()) as { projects: { id: number }[] };
+    expect(after.projects.map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it("存在しない id は 422 で、id の場所と種類だけを返し、何も書かない", async () => {
+    await put({ revision: 0, ...two });
+    const res = await put({
+      revision: 1,
+      ...two,
+      projects: [{ id: 77, name: "A", sources: ["https://github.com/org/a"] }],
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ errors: [{ path: "projects[0].id", code: "id-unknown" }] });
+    expect(((await (await get()).json()) as { revision: number }).revision).toBe(1);
+  });
+
+  it("同じ id が2行あれば 422", async () => {
+    await put({ revision: 0, ...two });
+    const res = await put({
+      revision: 1,
+      ...two,
+      projects: [
+        { id: 1, name: "A", sources: ["https://github.com/org/a"] },
+        { id: 1, name: "B", sources: ["https://github.com/org/b"] },
+      ],
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      errors: [{ path: "projects[1].id", code: "id-duplicate" }],
+    });
+  });
+
+  it("id が数でなければ 422", async () => {
+    const res = await put({
+      revision: 0,
+      ...two,
+      projects: [{ id: "1", name: "A", sources: ["https://github.com/org/a"] }],
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ errors: [{ path: "projects[0].id", code: "shape" }] });
   });
 });

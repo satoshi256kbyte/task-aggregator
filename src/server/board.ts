@@ -1,7 +1,8 @@
 // 設定と控えから、ナビゲーションと課題の画面の状態を作る(docs/画面構成.md)。DB を読むだけで、外へは通信しない。
 import type { CredentialRule, Project, ResolvedSource } from "../config/settings";
-import { parseSettings } from "../config/settings";
+import { parseSettings, parseSource } from "../config/settings";
 import type {
+  ApiProject,
   BoardState,
   BoardTask,
   CommentStatus,
@@ -91,26 +92,50 @@ function savedSearchesForProject(db: Db, projectName: string): SavedSearchSummar
   }));
 }
 
+/** 案件の取得元の `sourceId` ごとに、設定の `sources` の中の最初の位置(同じ取得元が2行あれば、上を使う) */
+function sourcePositions(
+  raw: ApiProject | undefined,
+  rules: readonly CredentialRule[],
+): Map<string, number> {
+  const positions = new Map<string, number>();
+  (raw?.sources ?? []).forEach((source, index) => {
+    const parsed = parseSource(source, rules, { origin: "user", home: "/" });
+    if (parsed !== null && !positions.has(parsed.sourceId)) positions.set(parsed.sourceId, index);
+  });
+  return positions;
+}
+
 export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavResponse {
-  const { projects } = loadBoardSettings(db);
+  const { projects, credentials } = loadBoardSettings(db);
+  const raw = readSettings(db).settings.projects;
   return {
-    projects: projects.map((project) => ({
-      name: project.name,
-      savedSearches: savedSearchesForProject(db, project.name),
-      services: SERVICE_ORDER.filter((service) =>
-        project.sources.some((s) => s.service === service),
-      ).map((service) => ({
-        service,
-        sources: project.sources
-          .filter((s) => s.service === service)
-          .map((s) => ({
-            key: s.key,
-            label: s.label,
-            url: s.url,
-            failed: memory.errors.has(s.key),
-          })),
-      })),
-    })),
+    projects: projects.map((project) => {
+      const positions = sourcePositions(
+        raw.find((p) => p.name === project.name),
+        credentials,
+      );
+      return {
+        name: project.name,
+        savedSearches: savedSearchesForProject(db, project.name),
+        services: SERVICE_ORDER.filter((service) =>
+          project.sources.some((s) => s.service === service),
+        ).map((service) => ({
+          service,
+          sources: project.sources
+            .filter((s) => s.service === service)
+            .map((s) => {
+              const position = positions.get(s.sourceId);
+              return {
+                key: s.key,
+                label: s.label,
+                url: s.url,
+                failed: memory.errors.has(s.key),
+                ...(position === undefined ? {} : { position }),
+              };
+            }),
+        })),
+      };
+    }),
     missingConnections: projectsWithoutSources(db),
     cacheRebuilt,
     refetch: refetchSummary(projects),

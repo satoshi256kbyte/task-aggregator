@@ -11,7 +11,7 @@ async function backToTab(page: Page): Promise<void> {
 
 async function addProjectAndSave(page: Page, name: string): Promise<void> {
   const start = await page.locator(".project-row").count();
-  await page.getByRole("button", { name: "案件を足す" }).click();
+  await page.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
   const row = page.locator(".project-row").nth(start);
   await row.locator("input.project-name").fill(name);
   await row.locator("input.source-url").fill("https://github.com/org/outside");
@@ -33,7 +33,7 @@ test.describe("edit-settings/reload-settings-changed-outside", () => {
     await expect(first.locator("#outside-choice")).toHaveCount(0);
 
     const draftName = unique("入れている途中");
-    await first.getByRole("button", { name: "案件を足す" }).click();
+    await first.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
     await first.locator(".project-row").last().locator("input.project-name").fill(draftName);
     await addProjectAndSave(second, unique("また外で足した"));
     await backToTab(first);
@@ -60,7 +60,7 @@ test.describe("edit-settings/reload-settings-changed-outside", () => {
     await backToTab(first);
     await expect(first.locator("#outside-choice")).toHaveCount(0);
 
-    await first.getByRole("button", { name: "案件を足す" }).click();
+    await first.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
     const row = first.locator(".project-row").last();
     await row.locator("input.project-name").fill(unique("古い版"));
     await row.locator("input.source-url").fill("https://github.com/org/old");

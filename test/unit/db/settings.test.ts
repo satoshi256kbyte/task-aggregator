@@ -8,6 +8,7 @@ import { openDatabase } from "../../../src/db/open";
 import type { Db } from "../../../src/db/open";
 import { readSettings } from "../../../src/db/settings-read";
 import { saveSettings } from "../../../src/db/settings-write";
+import { withIds } from "../../helpers/project-ids";
 
 let dir: string;
 let db: Db;
@@ -57,7 +58,7 @@ describe("設定の読み書き", () => {
 
   it("保存すると、順番を保って読み戻せ、revision が 1 増える", () => {
     expect(saveSettings(db, sample, 0)).toEqual({ ok: true, revision: 1 });
-    expect(readSettings(db)).toEqual({ settings: { revision: 1, ...sample }, issues: [] });
+    expect(readSettings(db)).toEqual({ settings: { revision: 1, ...withIds(sample) }, issues: [] });
   });
 
   it("保存は、前の中身を入れ直す", () => {
@@ -81,7 +82,7 @@ describe("設定の読み書き", () => {
       reason: "conflict",
       revision: 1,
     });
-    expect(readSettings(db).settings).toEqual({ revision: 1, ...sample });
+    expect(readSettings(db).settings).toEqual({ revision: 1, ...withIds(sample) });
   });
 
   it("途中で失敗したら、何も書かない", () => {
@@ -93,7 +94,7 @@ describe("設定の読み書き", () => {
       milestoneGroups: [],
     };
     expect(() => saveSettings(db, broken, 1)).toThrow();
-    expect(readSettings(db).settings).toEqual({ revision: 1, ...sample });
+    expect(readSettings(db).settings).toEqual({ revision: 1, ...withIds(sample) });
   });
 
   it("DB を直接書き換えて名前が重なったとき、上を残し、場所だけを通知する", () => {

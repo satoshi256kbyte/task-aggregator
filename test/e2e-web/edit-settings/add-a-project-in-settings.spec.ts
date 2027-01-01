@@ -13,7 +13,7 @@ test.describe("edit-settings/add-a-project-in-settings", () => {
     const outside = collectOutside(page, baseURL ?? "");
     await openSettings(page);
 
-    await page.getByRole("button", { name: "案件を足す" }).click();
+    await page.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
     const last = page.locator(".project-row").last();
     await last.locator("input.project-name").fill(name);
     await last.locator("input.source-url").fill("https://github.com/org/repo");
@@ -32,7 +32,7 @@ test.describe("edit-settings/add-a-project-in-settings", () => {
 
   test("保存しないで離れようとすると、ブラウザの確認が出る", async ({ page }) => {
     await openSettings(page);
-    await page.getByRole("button", { name: "案件を足す" }).click();
+    await page.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
     let dialogType = "";
     page.on("dialog", (dialog) => {
       dialogType = dialog.type();

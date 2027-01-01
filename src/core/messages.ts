@@ -89,6 +89,8 @@ export interface ApiSourceObject {
 }
 
 export interface ApiProject {
+  /** 案件の `projects.id`。`GET` は必ず返し、`PUT` は任意。`id` のある行は更新、ない行は新しい案件(docs/データ構造.md「設定の保存と案件の `id`」) */
+  id?: number;
   name: string;
   key?: string;
   sources: (string | ApiSourceObject)[];
@@ -168,6 +170,8 @@ export interface NavSource {
   url: string;
   /** 前回の取得が失敗したか */
   failed: boolean;
+  /** 設定の案件の `sources` の中の位置(0から)。木から取得元を直す、消すときに、設定の行を探す */
+  position?: number;
 }
 
 export interface SavedSearchSummary {

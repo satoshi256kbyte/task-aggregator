@@ -6,6 +6,7 @@ import { loadMigrations, migrate } from "../../../src/db/migrate";
 import { openDatabase } from "../../../src/db/open";
 import { readSettings } from "../../../src/db/settings-read";
 import { saveSettings } from "../../../src/db/settings-write";
+import { withIds } from "../../helpers/project-ids";
 
 let dir: string;
 beforeEach(() => {
@@ -31,7 +32,7 @@ describe("設定の永続化", () => {
 
     const second = openDatabase(join(dir, "app.db"));
     expect(migrate(second, loadMigrations())).toEqual({ ok: true, applied: [] });
-    expect(readSettings(second).settings).toEqual({ revision: 1, ...doc });
+    expect(readSettings(second).settings).toEqual({ revision: 1, ...withIds(doc) });
     second.close();
   });
 
