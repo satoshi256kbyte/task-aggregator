@@ -1,4 +1,4 @@
-// 設定の画面。3つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
+// 設定の画面。4つの表をタブで切り替える。下書きはブラウザの中にだけ持ち、保存の時だけサーバーへ送る。
 import type { Person } from "../../core/assignee";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { EnvPresenceResponse, SettingsResponse, ValidationIssue } from "../../core/messages";
@@ -11,16 +11,18 @@ import { IssueNote } from "./IssueNote";
 import { lookupIssues } from "./issues";
 import { AssigneeList } from "./AssigneeList";
 import { MembersTable } from "./MembersTable";
+import { MilestoneGroupsTable } from "./MilestoneGroupsTable";
 import { ProjectsTable } from "./ProjectsTable";
 import { consumeHandoff, sessionStore } from "../name-matching-store";
 import type { HandoffStore } from "../name-matching-store";
 
-type Tab = "projects" | "credentials" | "members";
+type Tab = "projects" | "credentials" | "members" | "milestoneGroups";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "projects", label: "案件" },
   { id: "credentials", label: "トークンの割り当て" },
   { id: "members", label: "担当者の対応表" },
+  { id: "milestoneGroups", label: "マイルストーンの組" },
 ];
 
 export interface SettingsPageProps {
@@ -76,6 +78,21 @@ export function SettingsPage({
       return;
     }
     const spellings = reading.handoff.spellings;
+    if (reading.handoff.kind === "milestone") {
+      setDraft((current) =>
+        current === null
+          ? current
+          : {
+              ...current,
+              milestoneGroups: [...current.milestoneGroups, { name: "", milestones: spellings }],
+            },
+      );
+      setTab("milestoneGroups");
+      setBanner(
+        `課題の画面で選んだ名前 ${String(spellings.length)}件を、マイルストーンの組の新しい行に入れました。題を入れて保存してください`,
+      );
+      return;
+    }
     setDraft((current) =>
       current === null
         ? current
@@ -303,6 +320,15 @@ export function SettingsPage({
             />
             <AssigneeList people={people} />
           </>
+        )}
+        {tab === "milestoneGroups" && (
+          <MilestoneGroupsTable
+            rows={draft.milestoneGroups}
+            issue={issue}
+            onChange={(milestoneGroups) => {
+              setDraft({ ...draft, milestoneGroups });
+            }}
+          />
         )}
       </div>
     </section>

@@ -3,16 +3,18 @@
 import type {
   ApiCredential,
   ApiMember,
+  ApiMilestoneGroup,
   ApiProject,
   SettingsDocument,
   ValidationIssue,
 } from "../core/messages";
-import type { SettingsName } from "../core/settings-messages";
+import type { SettingsIssue, SettingsName } from "../core/settings-messages";
 import { draftFromSettings, draftToSettings } from "./settings-draft";
 
 export type CheckResult =
   { ok: true; value: SettingsDocument } | { ok: false; errors: ValidationIssue[] };
 
+/** 必ず配列で受け取る設定。`milestoneGroups` は、なければ空として受ける(前の版の画面と手順からの保存を通すため) */
 const NAMES: readonly SettingsName[] = ["projects", "credentials", "members"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,13 +31,14 @@ export function checkSettings(input: unknown): CheckResult {
     projects: input["projects"],
     credentials: input["credentials"],
     members: input["members"],
+    milestoneGroups: input["milestoneGroups"] ?? [],
   };
-  const missing: ValidationIssue[] = NAMES.filter((name) => !Array.isArray(raw[name])).map(
-    (name) => ({
+  const missing: ValidationIssue[] = [...NAMES, "milestoneGroups" as const]
+    .filter((name) => !Array.isArray(raw[name]))
+    .map((name) => ({
       path: name,
       code: "shape",
-    }),
-  );
+    }));
   if (missing.length > 0) return { ok: false, errors: missing };
 
   const loaded = draftFromSettings(raw);
@@ -53,8 +56,29 @@ export function checkSettings(input: unknown): CheckResult {
       projects: (values.projects ?? []) as ApiProject[],
       credentials: (values.credentials ?? []) as ApiCredential[],
       members: (values.members ?? []) as ApiMember[],
+      milestoneGroups: (values.milestoneGroups ?? []) as ApiMilestoneGroup[],
     },
   };
+}
+
+/**
+ * 読むときに使う組。名前の重なりは、その名前だけをあとの組から外し、2つ未満になった組は使わない。
+ * ほかの間違いがある組は、組ごと使わない(docs/データ構造.md「milestoneGroups」)
+ */
+function usableGroups(
+  groups: readonly ApiMilestoneGroup[],
+  issues: readonly SettingsIssue[],
+): ApiMilestoneGroup[] {
+  return groups.flatMap((group, i) => {
+    const at = `milestoneGroups[${String(i)}]`;
+    const mine = issues.filter((issue) => issue.path === at || issue.path.startsWith(`${at}.`));
+    if (mine.some((issue) => issue.kind !== "milestone-duplicate")) return [];
+    const overlapped = new Set(mine.map((issue) => issue.path));
+    const kept = group.milestones.filter(
+      (_, j) => !overlapped.has(`${at}.milestones[${String(j)}]`),
+    );
+    return kept.length < 2 ? [] : [{ ...group, milestones: kept }];
+  });
 }
 
 /**
@@ -78,6 +102,7 @@ export function usableSettings(document: SettingsDocument): {
       projects: document.projects.filter((_, i) => !dropped("projects", i)),
       credentials: document.credentials.filter((_, i) => !dropped("credentials", i)),
       members: document.members.filter((_, i) => !dropped("members", i)),
+      milestoneGroups: usableGroups(document.milestoneGroups, loaded.loadIssues),
     },
     issues,
   };

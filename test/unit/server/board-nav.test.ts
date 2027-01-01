@@ -21,6 +21,7 @@ beforeEach(() => {
       projects: [{ name: "案件A", sources: ["https://github.com/org/repo"] }],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     },
     0,
   );

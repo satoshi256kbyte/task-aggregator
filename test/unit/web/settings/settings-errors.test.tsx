@@ -23,6 +23,7 @@ const initial: SettingsResponse = {
   projects: [{ name: "A", key: "bad", sources: ["ftp://x/y"] }],
   credentials: [{ urlPrefix: "https://github.com/a/", tokenEnv: "lower" }],
   members: [],
+  milestoneGroups: [],
 };
 const errors: ValidationIssue[] = [
   { path: "projects[0].key", code: "key-format" },

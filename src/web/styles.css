@@ -1114,3 +1114,12 @@ button.task-link:hover {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+/* 名寄せでマイルストーンを選ぶときの、一覧の題名の下の名前 */
+.task-milestones {
+  margin-top: 2px;
+  font-size: 0.85em;
+}
+.name-matching-kind {
+  display: inline-flex;
+  gap: 8px;
+}

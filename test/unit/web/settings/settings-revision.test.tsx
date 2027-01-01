@@ -24,6 +24,7 @@ const v1: SettingsResponse = {
   projects: [{ name: "最初", sources: ["https://github.com/o/r"] }],
   credentials: [],
   members: [],
+  milestoneGroups: [],
 };
 const v2: SettingsResponse = {
   ...v1,

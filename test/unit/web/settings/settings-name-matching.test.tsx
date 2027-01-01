@@ -25,6 +25,7 @@ const initial: SettingsResponse = {
   projects: [],
   credentials: [],
   members: [{ name: "既存", accounts: ["old"] }],
+  milestoneGroups: [{ name: "既存の組", milestones: ["old-a", "old-b"] }],
 };
 
 function memoryStore(raw?: string) {
@@ -67,6 +68,8 @@ async function mount(store: HandoffStore | null) {
 
 const handoff = (spellings: string[]) =>
   JSON.stringify({ version: 1, kind: "assignee", spellings });
+const milestoneHandoff = (spellings: string[]) =>
+  JSON.stringify({ version: 1, kind: "milestone", spellings });
 const q = (root: HTMLElement, selector: string) => root.querySelector<HTMLElement>(selector);
 const values = (root: HTMLElement, selector: string) =>
   [...root.querySelectorAll<HTMLInputElement>(selector)].map((i) => i.value);
@@ -120,6 +123,7 @@ describe("設定の画面が受け取る名寄せの表記", () => {
             { name: "既存", accounts: ["old"] },
             { name: "山田 太郎", accounts: ["yamada", "t-yamada"] },
           ],
+          milestoneGroups: [{ name: "既存の組", milestones: ["old-a", "old-b"] }],
         },
       },
     ]);
@@ -146,7 +150,7 @@ describe("設定の画面が受け取る名寄せの表記", () => {
 
   it.each([
     ["形が違う", JSON.stringify({ version: 1, kind: "assignee", spellings: [1] })],
-    ["未知の種類", JSON.stringify({ version: 1, kind: "milestone", spellings: ["a"] })],
+    ["未知の種類", JSON.stringify({ version: 1, kind: "tag", spellings: ["a"] })],
     ["JSON でない", "{secret"],
   ])("%s ときは、下書きに入れず、値を出さずに知らせ、一時データを消す", async (_name, raw) => {
     const { store, data } = memoryStore(raw);
@@ -175,5 +179,58 @@ describe("設定の画面が受け取る名寄せの表記", () => {
     const { root } = await mount(null);
     await openMembers(root);
     expect(values(root, "input.member-name")).toEqual(["既存"]);
+  });
+});
+
+describe("設定の画面が受け取るマイルストーンの名前(match-milestones/start-from-board)", () => {
+  it("マイルストーンの組を開き、題が空で名前が入った新しい行を、既存の行の下に足す。担当者の対応表には入れない", async () => {
+    const { store, data } = memoryStore(
+      milestoneHandoff(["v1.2 リリース", "<b>x</b>", "release-1.2"]),
+    );
+    const { root } = await mount(store);
+    expect(q(root, "#tab-milestoneGroups")?.getAttribute("aria-selected")).toBe("true");
+    expect(values(root, "input.milestone-group-name")).toEqual(["既存の組", ""]);
+    expect(values(root, "input.milestone-group-milestone")).toEqual([
+      "old-a",
+      "old-b",
+      "v1.2 リリース",
+      "<b>x</b>",
+      "release-1.2",
+    ]);
+    expect(root.querySelector("b")).toBeNull();
+    expect(q(root, "#dirty")?.textContent).toBe("保存していない変更があります");
+    expect(q(root, "#banner")?.textContent).toContain("3件");
+    expect(q(root, "#banner")?.textContent).not.toContain("release-1.2");
+    expect(data.size).toBe(0);
+    await openMembers(root);
+    expect(values(root, "input.member-account")).toEqual(["old"]);
+  });
+
+  it("題を入れて保存すると、既存の保存で1回だけ送る", async () => {
+    const { store } = memoryStore(milestoneHandoff(["v1.2 リリース", "release-1.2"]));
+    const { root, saves } = await mount(store);
+    await type(
+      root.querySelectorAll<HTMLInputElement>("input.milestone-group-name")[1] ?? null,
+      "v1.2",
+    );
+    await act(() => {
+      q(root, "#save")?.click();
+    });
+    await act(() => Promise.resolve());
+    expect(saves).toEqual([
+      {
+        revision: 3,
+        settings: {
+          projects: [],
+          credentials: [],
+          members: [{ name: "既存", accounts: ["old"] }],
+          milestoneGroups: [
+            { name: "既存の組", milestones: ["old-a", "old-b"] },
+            { name: "v1.2", milestones: ["v1.2 リリース", "release-1.2"] },
+          ],
+        },
+      },
+    ]);
+    expect(q(root, "#dirty")?.textContent).toBe("");
   });
 });

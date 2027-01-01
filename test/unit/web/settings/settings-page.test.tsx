@@ -18,7 +18,13 @@ afterEach(async () => {
   host?.remove();
 });
 
-const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+const empty: SettingsResponse = {
+  revision: 0,
+  projects: [],
+  credentials: [],
+  members: [],
+  milestoneGroups: [],
+};
 
 function fakeApi(
   initial: SettingsResponse,
@@ -85,13 +91,14 @@ const input = (root: HTMLElement, selector: string): HTMLInputElement => {
 };
 
 describe("設定の画面", () => {
-  it("3つのタブがあり、tab と tabpanel が結び付く。最初は案件", async () => {
+  it("4つのタブがあり、tab と tabpanel が結び付く。最初は案件", async () => {
     const root = await mount(fakeApi(empty).api);
     const tabs = [...root.querySelectorAll("[role='tab']")];
     expect(tabs.map((t) => t.textContent)).toEqual([
       "案件",
       "トークンの割り当て",
       "担当者の対応表",
+      "マイルストーンの組",
     ]);
     expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
     expect(q(root, "[role='tabpanel']").getAttribute("aria-labelledby")).toBe("tab-projects");
@@ -116,6 +123,7 @@ describe("設定の画面", () => {
           projects: [{ name: "新しい案件", key: "NEW", sources: ["https://github.com/org/repo"] }],
           credentials: [],
           members: [],
+          milestoneGroups: [],
         },
       },
     ]);

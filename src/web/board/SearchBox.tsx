@@ -21,13 +21,22 @@ export function keywordText(keyword: Keyword): string {
 export interface SearchBoxProps {
   /** 候補の出どころ。見せている範囲(案件、取得元、サービスの印)のタスク */
   tasks: readonly Searchable[];
+  /** マイルストーンの組の題 → 元の名前。候補と札のポインターで見せる。なければ空 */
+  milestoneTips?: ReadonlyMap<string, string>;
   keywords: readonly Keyword[];
   onChange: (keywords: Keyword[]) => void;
   onSave?:
     ((name: string, keywords: readonly Keyword[]) => Promise<SavedSearchSaveOutcome>) | undefined;
 }
 
-export function SearchBox({ tasks, keywords, onChange, onSave }: SearchBoxProps) {
+function tipOf(
+  tips: ReadonlyMap<string, string> | undefined,
+  keyword: Keyword,
+): string | undefined {
+  return keyword.kind === "milestone" ? tips?.get(keyword.value) : undefined;
+}
+
+export function SearchBox({ tasks, milestoneTips, keywords, onChange, onSave }: SearchBoxProps) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -104,6 +113,7 @@ export function SearchBox({ tasks, keywords, onChange, onSave }: SearchBoxProps)
               role="option"
               aria-selected={index === current}
               class={index === current ? "active" : undefined}
+              title={tipOf(milestoneTips, candidate)}
               // 入力欄のフォーカスを外さずに選ぶため、click でなく mousedown で決める
               onMouseDown={(event) => {
                 event.preventDefault();
@@ -124,7 +134,9 @@ export function SearchBox({ tasks, keywords, onChange, onSave }: SearchBoxProps)
         <ul class="keywords" aria-label="キーワード">
           {keywords.map((keyword) => (
             <li key={`${keyword.kind}\u0000${keyword.value}`} class="keyword">
-              <span class="keyword-text">{keywordText(keyword)}</span>
+              <span class="keyword-text" title={tipOf(milestoneTips, keyword)}>
+                {keywordText(keyword)}
+              </span>
               <button
                 type="button"
                 aria-label={`キーワード「${keywordText(keyword)}」を外す`}

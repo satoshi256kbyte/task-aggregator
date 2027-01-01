@@ -19,7 +19,13 @@ afterEach(async () => {
   host?.remove();
 });
 
-const SETTINGS: SettingsResponse = { revision: 1, projects: [], credentials: [], members: [] };
+const SETTINGS: SettingsResponse = {
+  revision: 1,
+  projects: [],
+  credentials: [],
+  members: [],
+  milestoneGroups: [],
+};
 
 const PEOPLE: Person[] = [
   {

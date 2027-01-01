@@ -15,7 +15,7 @@ import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
 import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
-import { AssigneeNames } from "./AssigneeNames";
+import { AssigneeNames, MilestoneNames, choosingMilestones } from "./AssigneeNames";
 import type { NameMatchingControl } from "./AssigneeNames";
 import { TaskIcons } from "./TaskIcons";
 
@@ -148,6 +148,11 @@ function Title({
       )}
       <TaskIcons task={task} />
       <Name task={task} />
+      {choosingMilestones(task, matching) && (
+        <span class="gantt-assignees">
+          <MilestoneNames task={task} matching={matching} />
+        </span>
+      )}
       {task.assigneeNames.length > 0 && (
         <span class="gantt-assignees" title={task.assigneeTip ?? undefined}>
           <AssigneeNames task={task} matching={matching} />

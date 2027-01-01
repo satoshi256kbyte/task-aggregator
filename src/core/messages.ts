@@ -31,6 +31,11 @@ export type TaskView = Omit<Task, "url" | "assignees" | "refs" | "commentRefs"> 
    * shortcut: 任意にしてあるのは、既存の画面のテストの課題を書き換えないため。サーバーは必ず付ける
    */
   assigneeChoices?: AssigneeChoice[];
+  /**
+   * 名寄せのために選べるマイルストーン。`milestones`(組の題に置き換えたあと)と同じ順。組のときの `spellings` が、元の名前の全部。MCP には出さない。
+   * shortcut: `assigneeChoices` と同じ理由で任意にしてある
+   */
+  milestoneChoices?: AssigneeChoice[];
 };
 
 /** コメントを取りきれなかった印。メモリの中だけで持ち、控えには入れない(research R-05) */
@@ -100,11 +105,17 @@ export interface ApiMember {
   accounts: string[];
 }
 
-/** 3つの設定。`GET /api/settings` と `PUT /api/settings` が運ぶ形から `revision` を除いたもの */
+export interface ApiMilestoneGroup {
+  name: string;
+  milestones: string[];
+}
+
+/** 4つの設定。`GET /api/settings` と `PUT /api/settings` が運ぶ形から `revision` を除いたもの */
 export interface SettingsDocument {
   projects: ApiProject[];
   credentials: ApiCredential[];
   members: ApiMember[];
+  milestoneGroups: ApiMilestoneGroup[];
 }
 
 /** `GET` の応答と、`PUT` の 200 の本文 */

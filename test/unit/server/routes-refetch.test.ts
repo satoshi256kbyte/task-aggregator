@@ -44,6 +44,7 @@ beforeEach(() => {
       ],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     },
     0,
   );

@@ -93,6 +93,7 @@ describe("ナビゲーションの開閉と並び替え", () => {
       ],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     };
     let saved: SettingsResponse | undefined;
     const settingsApi: SettingsApi = {

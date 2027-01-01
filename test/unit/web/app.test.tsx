@@ -179,7 +179,13 @@ describe("ナビゲーションの木(docs/画面構成.md「ナビゲーショ�
 
 describe("設定の画面への経路", () => {
   it("ナビゲーションに設定へのリンクがあり、/settings では設定の画面が出る。保存するとナビゲーションを読み直す", async () => {
-    const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+    const empty: SettingsResponse = {
+      revision: 0,
+      projects: [],
+      credentials: [],
+      members: [],
+      milestoneGroups: [],
+    };
     let navCalls = 0;
     const api = {
       load: () => Promise.resolve(empty),
@@ -213,7 +219,13 @@ describe("名寄せの受け渡し(Spec 025)", () => {
       "task-multi-tracker:name-matching",
       JSON.stringify({ version: 1, kind: "assignee", spellings: ["yamada"] }),
     );
-    const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+    const empty: SettingsResponse = {
+      revision: 0,
+      projects: [],
+      credentials: [],
+      members: [],
+      milestoneGroups: [],
+    };
     const api = {
       load: () => Promise.resolve(empty),
       save: () => Promise.resolve({ kind: "failed" as const }),
@@ -284,7 +296,14 @@ describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92
       navApi(() => Promise.resolve({ ...emptyNav, cacheRebuilt: true })),
       {
         settingsApi: {
-          load: () => Promise.resolve({ revision: 0, projects: [], credentials: [], members: [] }),
+          load: () =>
+            Promise.resolve({
+              revision: 0,
+              projects: [],
+              credentials: [],
+              members: [],
+              milestoneGroups: [],
+            }),
           save: () => Promise.resolve({ kind: "failed" as const }),
           presence: () => Promise.resolve(null),
           assignees: () => Promise.resolve({ people: [] }),

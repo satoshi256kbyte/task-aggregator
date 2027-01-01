@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RefreshStatus, SettingsDocument } from "../../../src/core/messages";
 import type { SourceCache, Task } from "../../../src/core/types";
+import { readCache } from "../../../src/db/cache-read";
 import { saveCacheSources } from "../../../src/db/cache-write";
 import { loadMigrations, migrate } from "../../../src/db/migrate";
 import { openDatabase } from "../../../src/db/open";
@@ -39,6 +40,7 @@ const settings: SettingsDocument = {
     { urlPrefix: "https://gitlab.example.co.jp/", service: "gitlab", tokenEnv: "GITLAB_TOKEN_X" },
   ],
   members: [{ name: "山田 太郎", accounts: ["taro", "t-yamada"] }],
+  milestoneGroups: [{ name: "v1.2", milestones: ["v1.2 リリース", "release-1.2"] }],
 };
 
 const FRONT = "github:github.com/org/front";
@@ -149,6 +151,7 @@ describe("buildNav(docs/画面構成.md「ナビゲーション」)", () => {
         ],
         credentials: [],
         members: [],
+        milestoneGroups: [],
       },
       0,
     );
@@ -216,6 +219,54 @@ describe("buildBoard(docs/画面構成.md「state の中身」)", () => {
       state?.tasks.map((task) => ({ ...task, assigneeChoices: undefined })),
     );
     expect(withoutChoices).not.toContain("t-yamada");
+  });
+
+  it("マイルストーンは組の題に置き換わり、元の名前は milestoneChoices だけに入る。控えは元の名前のまま(match-milestones/filter-by-group)", () => {
+    seed();
+    saveCacheSources(
+      db,
+      {
+        version: 5,
+        sources: {
+          [FRONT]: entry([
+            task("github:github.com/org/front#1", { milestones: ["release-1.2"] }),
+            task("github:github.com/org/front#3", { milestones: ["v1.2 リリース", "別"] }),
+          ]),
+        },
+      },
+      [FRONT],
+      new Set([FRONT]),
+    );
+    const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
+    const byId = (id: string) => state?.tasks.find((t) => t.id === id);
+    expect(byId("github:github.com/org/front#1")?.milestones).toEqual(["v1.2"]);
+    expect(byId("github:github.com/org/front#3")?.milestones).toEqual(["v1.2", "別"]);
+    expect(byId("github:github.com/org/front#3")?.milestoneChoices).toEqual([
+      { displayName: "v1.2", spellings: ["v1.2 リリース", "release-1.2"] },
+      { displayName: "別", spellings: ["別"] },
+    ]);
+    expect(readCache(db).sources[FRONT]?.tasks.map((t) => t.milestones)).toEqual([
+      ["release-1.2"],
+      ["v1.2 リリース", "別"],
+    ]);
+  });
+
+  it("組を消して保存すると、元のマイルストーンごとの名前に戻る(match-milestones/remove-group)", () => {
+    seed();
+    saveCacheSources(
+      db,
+      {
+        version: 5,
+        sources: {
+          [FRONT]: entry([task("github:github.com/org/front#1", { milestones: ["release-1.2"] })]),
+        },
+      },
+      [FRONT],
+      new Set([FRONT]),
+    );
+    saveSettings(db, { ...settings, milestoneGroups: [] }, 1);
+    const state = buildBoard(db, { project: "案件A" }, emptySyncMemory(), idle);
+    expect(state?.tasks[0]?.milestones).toEqual(["release-1.2"]);
   });
 
   it("openUrl は、取得元と同じホストの https:// のタスクにだけ付ける", () => {

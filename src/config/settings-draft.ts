@@ -1,11 +1,12 @@
 // 設定の画面の下書きの検査と変換。検査は、設定のファイルから読むときと同じ部品を使う(FR-003、FR-010、FR-012)。
-// 読むときより厳しいのは、担当者の `name` の重なりだけ(FR-023)。
+// 読むときより厳しいのは、担当者の `name` の重なりと、マイルストーンの組の名前の重なりだけ(FR-023)。
 import * as os from "node:os";
 import { normalizeKey } from "../core/assignee";
 import { MAX_ITEMS, MAX_ROWS, MAX_STRING } from "../core/settings-messages";
 import type {
   CredentialRow,
   MemberRow,
+  MilestoneGroupRow,
   ProjectRow,
   SettingsDraft,
   SettingsIssue,
@@ -67,6 +68,9 @@ export function draftToSettings(draft: SettingsDraft): Record<SettingsName, unkn
     credentials: orUndefined(draft.credentials.map(credentialValue)),
     members: orUndefined(
       draft.members.map((row) => ({ name: row.name, accounts: [...row.accounts] })),
+    ),
+    milestoneGroups: orUndefined(
+      draft.milestoneGroups.map((row) => ({ name: row.name, milestones: [...row.milestones] })),
     ),
   };
 }
@@ -197,6 +201,35 @@ function validateMembers(rows: readonly MemberRow[], out: SettingsIssue[]): void
   });
 }
 
+/** 1つの名前は1つの組にだけ入る。重なった名前は、あとの側を間違いにする(同じ組の中の重なりも同じ) */
+function validateMilestoneGroups(rows: readonly MilestoneGroupRow[], out: SettingsIssue[]): void {
+  const names = new Set<string>();
+  const used = new Set<string>();
+  rows.forEach((row, i) => {
+    const at = `milestoneGroups[${String(i)}]`;
+    if (!isRecord(row)) {
+      out.push({ path: at, kind: "shape" });
+      return;
+    }
+    if (!isString(row.name)) out.push({ path: `${at}.name`, kind: "shape" });
+    else if (!nameLength(row.name)) out.push({ path: `${at}.name`, kind: "name-length" });
+    else if (names.has(row.name)) out.push({ path: `${at}.name`, kind: "name-duplicate" });
+    else names.add(row.name);
+
+    if (!Array.isArray(row.milestones)) {
+      out.push({ path: `${at}.milestones`, kind: "shape" });
+      return;
+    }
+    if (row.milestones.length < 2) out.push({ path: `${at}.milestones`, kind: "milestones-short" });
+    row.milestones.forEach((milestone, j) => {
+      const milestoneAt = `${at}.milestones[${String(j)}]`;
+      if (!isString(milestone)) out.push({ path: milestoneAt, kind: "shape" });
+      else if (used.has(milestone)) out.push({ path: milestoneAt, kind: "milestone-duplicate" });
+      else used.add(milestone);
+    });
+  });
+}
+
 /** 下書きを検査する。理由は場所と違いの種類だけで、値は入れない(FR-011) */
 /**
  * `userRules` は、フォルダーに保存するときのユーザーの設定の割り当て。
@@ -215,6 +248,7 @@ export function validateDraft(
   validateProjects(Array.isArray(draft.projects) ? draft.projects : [], rules, location, out);
   validateCredentials(Array.isArray(draft.credentials) ? draft.credentials : [], out);
   validateMembers(Array.isArray(draft.members) ? draft.members : [], out);
+  validateMilestoneGroups(Array.isArray(draft.milestoneGroups) ? draft.milestoneGroups : [], out);
   return out;
 }
 
@@ -304,6 +338,22 @@ function loadMember(raw: unknown, i: number, issues: SettingsIssue[]): MemberRow
   return { name: text(raw["name"], `${at}.name`, issues), accounts };
 }
 
+function loadMilestoneGroup(raw: unknown, i: number, issues: SettingsIssue[]): MilestoneGroupRow {
+  const at = `milestoneGroups[${String(i)}]`;
+  if (!isRecord(raw)) {
+    issues.push({ path: at, kind: "shape" });
+    return { name: "", milestones: [] };
+  }
+  const rawMilestones = raw["milestones"];
+  let milestones: string[] = [];
+  if (Array.isArray(rawMilestones)) {
+    milestones = (rawMilestones as unknown[]).map((m, j) =>
+      text(m, `${at}.milestones[${String(j)}]`, issues),
+    );
+  } else if (rawMilestones !== undefined) issues.push({ path: `${at}.milestones`, kind: "shape" });
+  return { name: text(raw["name"], `${at}.name`, issues), milestones };
+}
+
 function tooBig(raw: Record<SettingsName, unknown>): boolean {
   const long = (value: unknown): boolean => typeof value === "string" && value.length > MAX_STRING;
   const rows = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
@@ -311,7 +361,8 @@ function tooBig(raw: Record<SettingsName, unknown>): boolean {
   if (
     rows(raw.projects).length > MAX_ROWS ||
     rows(raw.credentials).length > MAX_ROWS ||
-    rows(raw.members).length > MAX_ROWS
+    rows(raw.members).length > MAX_ROWS ||
+    rows(raw.milestoneGroups).length > MAX_ROWS
   ) {
     return true;
   }
@@ -328,6 +379,12 @@ function tooBig(raw: Record<SettingsName, unknown>): boolean {
     rows(raw.members).some((m) => {
       const accounts = items(m, "accounts");
       return accounts.length > MAX_ITEMS || (isRecord(m) && long(m["name"])) || accounts.some(long);
+    }) ||
+    rows(raw.milestoneGroups).some((g) => {
+      const milestones = items(g, "milestones");
+      return (
+        milestones.length > MAX_ITEMS || (isRecord(g) && long(g["name"])) || milestones.some(long)
+      );
     })
   );
 }
@@ -341,8 +398,13 @@ export function draftFromSettings(
   location: CsvLocation = { origin: "user", home: os.homedir() },
 ): LoadedDraft {
   const shapeNotice: SettingsName[] = [];
-  const emptyDraft: SettingsDraft = { projects: [], credentials: [], members: [] };
-  for (const name of ["projects", "credentials", "members"] as const) {
+  const emptyDraft: SettingsDraft = {
+    projects: [],
+    credentials: [],
+    members: [],
+    milestoneGroups: [],
+  };
+  for (const name of ["projects", "credentials", "members", "milestoneGroups"] as const) {
     if (raw[name] !== undefined && !Array.isArray(raw[name])) shapeNotice.push(name);
   }
   if (tooBig(raw)) return { draft: emptyDraft, loadIssues: [], shapeNotice, oversize: true };
@@ -353,6 +415,7 @@ export function draftFromSettings(
     projects: rows(raw.projects).map((row, i) => loadProject(row, i, shape)),
     credentials: rows(raw.credentials).map((row, i) => loadCredential(row, i, shape)),
     members: rows(raw.members).map((row, i) => loadMember(row, i, shape)),
+    milestoneGroups: rows(raw.milestoneGroups).map((row, i) => loadMilestoneGroup(row, i, shape)),
   };
   const loadIssues = [...shape];
   for (const issue of validateDraft(draft, [], location)) {
@@ -376,6 +439,7 @@ export function draftFromSettings(
           : c,
       ),
       members: draft.members,
+      milestoneGroups: draft.milestoneGroups,
     },
     loadIssues,
     shapeNotice,

@@ -19,6 +19,8 @@ const ISSUE_TEXT: Record<IssueKind, string> = {
   "env-format": "環境変数の名前は、英大文字、数字、_ だけにしてください",
   "accounts-empty": "表記を1つ以上入れてください",
   "account-blank": "表記が空です",
+  "milestones-short": "名前を2つ以上入れてください",
+  "milestone-duplicate": "この名前は、ほかの組か、この組の中にもあります",
 };
 
 const OTHER_TEXT: Record<string, string> = {
