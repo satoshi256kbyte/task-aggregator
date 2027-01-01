@@ -23,20 +23,28 @@ test.describe("match-milestones/keep-one-group-per-name", () => {
     await openSettings(page);
     await page.getByRole("tab", { name: "マイルストーンの組" }).click();
     await page.getByRole("button", { name: "組を足す" }).click();
-    await page.getByLabel("マイルストーンの組 2 の題").fill("重なる組");
-    await page.getByLabel("マイルストーンの組 2 の名前 1").fill("release-1.2");
-    await page.getByLabel("マイルストーンの組 2 の名前 2").fill("v2.0");
+    await page
+      .getByRole("textbox", { name: "マイルストーンの組 2 の題", exact: true })
+      .fill("重なる組");
+    await page
+      .getByRole("textbox", { name: "マイルストーンの組 2 の名前 1", exact: true })
+      .fill("release-1.2");
+    await page
+      .getByRole("textbox", { name: "マイルストーンの組 2 の名前 2", exact: true })
+      .fill("v2.0");
     await page.getByRole("button", { name: "保存", exact: true }).click();
 
-    const duplicated = page.getByLabel("マイルストーンの組 2 の名前 1");
+    const duplicated = page.getByRole("textbox", {
+      name: "マイルストーンの組 2 の名前 1",
+      exact: true,
+    });
     await expect(duplicated).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#issue-milestoneGroups-1-milestones-0")).toHaveText(
       "この名前は、ほかの組か、この組の中にもあります",
     );
-    await expect(page.getByLabel("マイルストーンの組 2 の名前 2")).not.toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    await expect(
+      page.getByRole("textbox", { name: "マイルストーンの組 2 の名前 2", exact: true }),
+    ).not.toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#banner")).not.toHaveText("保存しました");
     expect(await groupRows(page)).toHaveLength(2);
     expect(await (await request.get("/api/settings")).json()).toEqual(settingsBefore);
