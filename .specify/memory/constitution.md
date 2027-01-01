@@ -56,7 +56,9 @@
 
 ### VI. シンプルさを保つ
 
-- 個人で使う Web アプリにする。1つのコンテナで動かし、イメージはレジストリに公開しない(MUST NOT)。
+- 個人で使う Web アプリにする。1つのコンテナで動かす。
+  イメージを公開のレジストリに置かない(MUST NOT)。置くなら、非公開の GitHub Container Registry(`ghcr.io`)だけにする(MUST)。
+  イメージに、トークンも、設定も、課題の控えも入れない(MUST NOT)。
 - サーバーは1つのコンテナの1プロセスにする。フロントエンドとバックエンドは分けない(MUST NOT)。
 - データベースには、このアプリ自身の設定と、取得した課題の控えを入れる(MUST)。トークンは入れない(MUST NOT)。
   課題の控えは、取り直せば復元できる写しとして扱い、元の管理ツールの課題を正とする(MUST)。
@@ -81,7 +83,7 @@
 | データベース | SQLite(`better-sqlite3`) |
 | MCP | 公式の MCP SDK(Streamable HTTP だけ。stdio は使わない) |
 | ビルド | esbuild、Vite |
-| 配り方 | 手元でイメージをビルドして動かす(レジストリには公開しない) |
+| 配り方 | 手元でイメージをビルドして動かす。置くなら、非公開の GitHub Container Registry だけ(公開のレジストリには置かない) |
 | 外部サービス | Backlog API、GitHub の REST と GraphQL、GitLab API |
 | 認証 | 環境変数のトークン |
 | CI | GitHub Actions(AWS には接続しない) |
@@ -108,4 +110,4 @@
 - 各 PR のレビューでは、この文書に反していないかを確かめる。反する場合は、PR で理由を示し、先にこの文書を変える。
 - 機能の仕様と計画は `specs/` に置き、`/speckit.analyze` でこの文書との食い違いを確かめる。
 
-**Version**: 2.1.1 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-26
+**Version**: 3.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2027-01-01
