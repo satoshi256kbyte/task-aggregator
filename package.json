@@ -1,12 +1,12 @@
 {
-  "name": "task-multi-tracker",
+  "name": "task-aggregator",
   "description": "Backlog、GitHub、GitLab の課題を案件ごとにまとめて見る",
   "version": "0.0.1",
   "private": true,
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "https://github.com/satoshi256kbyte/task-multi-tracker.git"
+    "url": "https://github.com/satoshi256kbyte/task-aggregator.git"
   },
   "packageManager": "pnpm@12.30.1",
   "engines": {
