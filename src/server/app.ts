@@ -23,6 +23,8 @@ import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
 import { savedSearchRoutes } from "./routes/saved-searches";
 import { staleTasksRoutes } from "./routes/stale-tasks";
+import { csvImportRoutes } from "./routes/csv-imports";
+import { CsvImportManager } from "./csv-import";
 import { staticRoutes } from "./routes/static";
 
 const CONTENT_SECURITY_POLICY =
@@ -72,6 +74,13 @@ export function createApp(options: AppOptions): Hono {
     gate: board.gate,
   });
 
+  const csvImports = new CsvImportManager({
+    db: options.db,
+    job: board.job,
+    logger: options.logger,
+    now: options.now ?? (() => new Date()),
+  });
+
   app.use("*", async (c, next) => {
     await next();
     c.header("X-Content-Type-Options", "nosniff");
@@ -91,7 +100,10 @@ export function createApp(options: AppOptions): Hono {
   app.route("/api/saved-searches", savedSearchRoutes(options.db));
   app.route("/api/env-presence", envPresenceRoutes(options.db, options.env));
   app.route("/api/assignees", assigneesRoutes(options.db));
-  app.route("/api/state", stateRoutes(options.db, board));
+  app.route(
+    "/api/state",
+    stateRoutes(options.db, board, () => csvImports.summary()),
+  );
   app.route("/api/refresh", sync.refresh);
   app.route("/api/refetch", sync.refetch);
   app.route(
@@ -103,6 +115,7 @@ export function createApp(options: AppOptions): Hono {
       now: options.now ?? (() => new Date()),
     }),
   );
+  app.route("/api/csv-imports", csvImportRoutes(csvImports));
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
   // MCP も、Host/Origin ガードと認証スロットのあと(docs/セキュリティ.md)。読む口は、画面と同じ関数で作る
   app.route("/mcp", mcpRoutes(mcpReader(options.db, board)));

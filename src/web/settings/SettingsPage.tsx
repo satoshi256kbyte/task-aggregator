@@ -13,6 +13,8 @@ import { AssigneeList } from "./AssigneeList";
 import { MembersTable } from "./MembersTable";
 import { MilestoneGroupsTable } from "./MilestoneGroupsTable";
 import { ProjectsTable } from "./ProjectsTable";
+import { backlogUrlTemplate } from "../../core/csv-import-handoff";
+import { consumeCsvHandoff } from "../csv-import-store";
 import { consumeHandoff, sessionStore } from "../name-matching-store";
 import type { HandoffStore } from "../name-matching-store";
 
@@ -31,6 +33,10 @@ export interface SettingsPageProps {
   onSaved?: (settings: SettingsResponse) => void;
   /** 課題の画面から渡された名寄せの表記を読む先。渡さなければ同じタブの sessionStorage。null は使えないこと */
   nameMatchingStore?: HandoffStore | null;
+  /** CSV の取り込みの画面から渡された「案件の追加へ」の一時データを読む先。渡さなければ同じタブの sessionStorage。null は使えないこと */
+  csvImportStore?: HandoffStore | null;
+  /** CSV の取り込みの、選択待ちの数。あれば、取り込みへ戻るリンクを出す */
+  csvWaiting?: number;
 }
 
 type Loaded =
@@ -42,6 +48,8 @@ export function SettingsPage({
   api = httpSettingsApi,
   onSaved,
   nameMatchingStore = sessionStore(),
+  csvImportStore = sessionStore(),
+  csvWaiting = 0,
 }: SettingsPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
@@ -104,6 +112,35 @@ export function SettingsPage({
     );
   };
 
+  /**
+   * CSV の取り込みの画面で「案件の追加へ進む」を選んだとき、Backlog の URL のひな形を入れた、新しい案件の行を足す(1回だけ)。
+   * 保存はしない。スペースのホスト名は、利用者が入れる。キーはバナーに出さない
+   */
+  const receiveCsvImport = () => {
+    const reading = consumeCsvHandoff(csvImportStore);
+    if (reading.kind === "none") return;
+    if (reading.kind === "invalid") {
+      setBanner("CSV の取り込みの画面から渡された内容を読めませんでした。設定は変えていません");
+      return;
+    }
+    const url = backlogUrlTemplate(reading.handoff.key);
+    setDraft((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            projects: [
+              ...current.projects,
+              { name: "", key: "", sources: [{ url, startField: "", dueField: "", csv: "" }] },
+            ],
+          },
+    );
+    setTab("projects");
+    setBanner(
+      "CSV の取り込みで選んだプロジェクトキーから、案件の新しい行を入れました。案件の名前と、URL のスペースのホスト名を入れて保存してください",
+    );
+  };
+
   useEffect(() => {
     let active = true;
     api.load().then(
@@ -111,6 +148,7 @@ export function SettingsPage({
         if (!active) return;
         apply(settings);
         receiveNameMatching();
+        receiveCsvImport();
       },
       () => {
         if (active) setLoaded({ state: "error" });
@@ -216,6 +254,11 @@ export function SettingsPage({
           {banner}
         </span>
         <IssueNote issue={issue("")} />
+        {csvWaiting > 0 && (
+          <a href="/csv-import" class="csv-back">
+            CSV の取り込みへ戻る
+          </a>
+        )}
       </div>
       {outside !== null && (
         <div id="outside-choice" role="alert">

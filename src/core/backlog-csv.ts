@@ -153,11 +153,15 @@ export function rowToTask(row: CsvRow, source: CsvSource): Task | "skip" {
   };
 }
 
-/** 文字列を課題にする。形が違えば "shape"、データ行が上限を超えれば "tooManyRows" */
-export function parseBacklogCsv(
-  text: string,
-  source: CsvSource,
-): ParsedCsv | "shape" | "tooManyRows" {
+/** 読んだ CSV。プロジェクトキーが決まらない取り込み先に、課題へ変える前の形で持つ(課題はホスト名で決まるため) */
+export interface CsvTable {
+  header: string[];
+  /** ヘッダーを除く行 */
+  rows: string[][];
+}
+
+/** 文字列を表にする。形が違えば "shape"、データ行が上限を超えれば "tooManyRows" */
+export function readCsvTable(text: string): CsvTable | "shape" | "tooManyRows" {
   let records: string[][];
   try {
     const parsed: unknown = parse(text, {
@@ -171,8 +175,39 @@ export function parseBacklogCsv(
   }
   const header = records[0];
   if (header === undefined || REQUIRED.some((name) => !header.includes(name))) return "shape";
-  const dataRows = records.slice(1);
-  if (dataRows.length > MAX_DATA_ROWS) return "tooManyRows";
+  const rows = records.slice(1);
+  if (rows.length > MAX_DATA_ROWS) return "tooManyRows";
+  return { header, rows };
+}
+
+/** 表の `キー` の列の値。列がなければ空 */
+export function keyColumnOf(table: CsvTable): string[] {
+  const index = table.header.indexOf("キー");
+  return index < 0 ? [] : table.rows.map((cells) => cells[index] ?? "");
+}
+
+/** `キー` の列の値から、一番多いプロジェクトキーを決める(形の違う値は数えない)。同数なら辞書順で先。決まらなければ null */
+export function detectProjectKey(keys: readonly string[]): string | null {
+  const counts = new Map<string, number>();
+  for (const value of keys) {
+    const match = KEY_FORM.exec(value);
+    if (match?.[1] === undefined) continue;
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  let bestCount = 0;
+  for (const [key, count] of counts) {
+    if (count > bestCount || (count === bestCount && best !== null && key < best)) {
+      best = key;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
+/** 表を課題にする。使える行が1行もなければ "shape" */
+export function tableToTasks(table: CsvTable, source: CsvSource): ParsedCsv | "shape" {
+  const { header, rows: dataRows } = table;
   if (dataRows.length === 0) return { tasks: [], skipped: 0 };
 
   const columns = header.map((name, index) => ({ name, index }));
@@ -201,4 +236,14 @@ export function parseBacklogCsv(
       : task,
   );
   return { tasks, skipped };
+}
+
+/** 文字列を課題にする。形が違えば "shape"、データ行が上限を超えれば "tooManyRows" */
+export function parseBacklogCsv(
+  text: string,
+  source: CsvSource,
+): ParsedCsv | "shape" | "tooManyRows" {
+  const table = readCsvTable(text);
+  if (table === "shape" || table === "tooManyRows") return table;
+  return tableToTasks(table, source);
 }

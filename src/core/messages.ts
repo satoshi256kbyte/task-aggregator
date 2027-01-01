@@ -3,6 +3,7 @@ import type { AssigneeChoice, Person } from "./assignee";
 import type { Keyword, MatchMode } from "./search";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
+import type { FailureReason, FileState, UploadErrorCode } from "./csv-import";
 import type { Service, Task } from "./types";
 
 /** 版が違う控えを捨てたときの通知(FR-015、docs/全体構成.md) */
@@ -242,6 +243,19 @@ export interface NavResponse {
   cacheRebuilt: boolean;
   /** 確認ダイアログに表示する、重複除去後の取り直し対象 */
   refetch: RefetchSummary;
+  /**
+   * CSV の取り込みの、ナビゲーションに出す分(docs/画面構成.md「CSV の取り込みの操作」)。
+   * shortcut: 任意にしてあるのは、既存の画面のテストの応答を書き換えないため。サーバーは必ず付ける
+   */
+  csvImport?: CsvImportSummary;
+}
+
+/** CSV の取り込みの、ナビゲーション用の様子 */
+export interface CsvImportSummary {
+  running: boolean;
+  done: number;
+  total: number;
+  waiting: number;
 }
 
 /** 更新の様子(docs/画面構成.md「更新の様子の中身」) */
@@ -269,4 +283,59 @@ export interface BoardState {
   sources: SourceStatus[];
   links: Link[];
   refresh: RefreshStatus;
+}
+
+// --- CSV の一括取り込みの HTTP API(docs/画面構成.md「CSV の取り込みの API」) ---
+
+export type CsvFileState = FileState;
+export type CsvFailureReason = FailureReason;
+
+export interface CsvImportCandidate {
+  id: string;
+  projectNames: string[];
+  host: string;
+  key: string;
+  /** `csv` の場所を書いた取得元か。場所そのものは出さない */
+  csvPath: boolean;
+}
+
+export interface CsvImportFile {
+  index: number;
+  name: string;
+  state: CsvFileState;
+  reason?: CsvFailureReason;
+  skippedRows?: number;
+  /** 取り込み先の案件の名前と取得元の名前。決まったときだけ */
+  target?: { projectNames: string[]; sourceLabel: string };
+  /** 選択待ちのとき。CSV のプロジェクトキーも添える */
+  projectKey?: string;
+  candidates?: CsvImportCandidate[];
+  /** 古いので取り込まなかった CSV を、まだ預かっていて、「それでも取り込む」を選べるか */
+  forceable?: boolean;
+}
+
+/** `GET`、`POST /api/csv-imports` と `POST /api/csv-imports/decisions` の応答 */
+export interface CsvImportState {
+  running: boolean;
+  done: number;
+  total: number;
+  waiting: number;
+  generation: number;
+  files: CsvImportFile[];
+  finishedAt: string | null;
+}
+
+/** 422 の本文。始めていない。名前と中身は入れない */
+export interface CsvImportUploadErrors {
+  errors: { index: number; code: UploadErrorCode }[];
+}
+
+export interface CsvImportDecision {
+  index: number;
+  action: "target" | "ignore" | "force";
+  target?: string;
+}
+
+export interface CsvImportDecisionRequest {
+  decisions: CsvImportDecision[];
 }

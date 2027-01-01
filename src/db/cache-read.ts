@@ -218,3 +218,12 @@ export function lastFetchedAt(db: Db): number {
   const ms = at === null ? Number.NaN : Date.parse(at);
   return Number.isNaN(ms) ? 0 : ms;
 }
+
+/** 取得元の最後に取った時刻(ミリ秒)。まだ取っていなければ undefined */
+export function fetchedAtOfSource(db: Db, key: string): number | undefined {
+  const row = db.prepare("SELECT fetched_at FROM source_cache WHERE cache_key = ?").get(key) as
+    { fetched_at: string } | undefined;
+  if (row === undefined) return undefined;
+  const time = Date.parse(row.fetched_at);
+  return Number.isNaN(time) ? undefined : time;
+}
