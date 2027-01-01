@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import type { FakeApi } from "../../fake-api/server";
 import {
   fakeServices,
   githubIssue,
@@ -51,7 +50,7 @@ test.describe("edit-settings/edit-members-in-settings", () => {
   }) => {
     const project = unique("名寄せ");
     const name = unique("山田 太郎");
-    const api: FakeApi = await fakeServices((req) => {
+    const api = await fakeServices((req) => {
       if (req.url.startsWith("/repos/org/members/issues?")) {
         return {
           status: 200,
