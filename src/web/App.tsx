@@ -1,15 +1,20 @@
 // 画面の枠。左に案件の一覧(ナビゲーション)、右に領域。文字は Preact が文字として入れる(HTML として解釈しない)。
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
 import type { NavResponse, RefreshStatus, SavedSearchSummary } from "../core/messages";
 import { moveProject } from "../core/project-order";
+import { EMPTY_SOURCE_FORM, applyTreeEdit, formOf } from "../core/tree-edit";
+import type { TreeEdit } from "../core/tree-edit";
 import type { BoardApi } from "./board/api";
 import { httpBoardApi, queryFromSearch } from "./board/api";
 import { BoardPage } from "./board/BoardPage";
 import { REFRESH_POLL_MS, createRefreshStatusStore, useRefreshStatus } from "./refresh-status";
 import { NavTree } from "./NavTree";
-import type { FocusRequest, ProjectMove } from "./NavTree";
+import type { FocusRequest, ProjectMove, TreeAction } from "./NavTree";
+import { DeleteDialog, EditDialog } from "./TreeDialogs";
+import type { EditValues, FieldName, SubmitOutcome } from "./TreeDialogs";
+import { issueText } from "./settings/issues";
 import { RefetchDialog } from "./RefetchDialog";
 import { StaleTasksDialog } from "./StaleTasksDialog";
 import { NotFound } from "./NotFound";
@@ -31,6 +36,24 @@ export interface AppProps {
   today?: string;
 }
 
+interface TreeDialogState {
+  action: TreeAction;
+  initial: EditValues;
+}
+
+const NOT_FOUND_MESSAGE = {
+  project: "案件がもうありません。木を読み直しました。",
+  source: "取得元がもうありません。木を読み直しました。",
+};
+const CHANGED_OUTSIDE =
+  "設定が外で変わりました。木を読み直しました。内容を見直して、もう一度保存してください。";
+
+function focusTree(id: string) {
+  setTimeout(() => {
+    document.querySelector<HTMLElement>(`[data-tree-focus="${CSS.escape(id)}"]`)?.focus();
+  }, 0);
+}
+
 function Navigation({
   nav,
   syncStatus,
@@ -46,6 +69,8 @@ function Navigation({
   undoSavedSearch,
   focusRequest,
   statusMessage,
+  alertMessage,
+  onAction,
 }: {
   nav: NavResponse;
   syncStatus: RefreshStatus | null;
@@ -61,6 +86,8 @@ function Navigation({
   undoSavedSearch: { project: string; saved: SavedSearchSummary } | null;
   focusRequest: FocusRequest;
   statusMessage: string;
+  alertMessage: string;
+  onAction: (action: TreeAction, trigger: HTMLElement) => void;
 }) {
   return (
     <>
@@ -96,6 +123,11 @@ function Navigation({
           {statusMessage}
         </p>
       )}
+      {alertMessage !== "" && (
+        <p role="alert" class="nav-status">
+          {alertMessage}
+        </p>
+      )}
       {undoSavedSearch !== null && (
         <p role="status" class="saved-search-undo">
           保存した検索「{undoSavedSearch.saved.name}」を消しました。
@@ -109,19 +141,197 @@ function Navigation({
           {`取得元のない案件があります: ${nav.missingConnections.join("、")}。設定の画面で取得元を足してください。`}
         </p>
       )}
-      {open &&
-        (nav.projects.length === 0 ? (
-          <p>案件がまだありません。</p>
-        ) : (
-          <NavTree
-            nav={nav}
-            currentProject={currentProject}
-            onMove={onMove}
-            onDeleteSavedSearch={onDeleteSavedSearch}
-            focusRequest={focusRequest}
-          />
-        ))}
+      {open && (
+        <button
+          type="button"
+          class="tree-add-project"
+          data-tree-focus="add-project"
+          aria-label="案件を足す"
+          onClick={(event) => {
+            onAction({ kind: "add-project" }, event.currentTarget);
+          }}
+        >
+          + 案件を足す
+        </button>
+      )}
+      {open && nav.projects.length === 0 && <p>案件がまだありません。</p>}
+      {open && (
+        <NavTree
+          nav={nav}
+          currentProject={currentProject}
+          onMove={onMove}
+          onDeleteSavedSearch={onDeleteSavedSearch}
+          onAction={onAction}
+          focusRequest={focusRequest}
+        />
+      )}
     </>
+  );
+}
+
+/** 開いている入力の画面か、消す確認 */
+function TreeDialog({
+  state,
+  nav,
+  run,
+  onClose,
+}: {
+  state: TreeDialogState;
+  nav: NavResponse;
+  run: (edit: TreeEdit, done: { status: string; focusId: string }) => Promise<SubmitOutcome>;
+  onClose: (restoreFocus: boolean) => void;
+}) {
+  const { action, initial } = state;
+  if (action.kind === "add-project") {
+    return (
+      <EditDialog
+        title="案件を足す"
+        fields={["name", "key", "url", "startField", "dueField", "csv"]}
+        initial={initial}
+        notes={[
+          "案件には、取得元が1つ必要です。足しても、管理ツールへは取りに行きません。課題は、更新を押すまで空です。",
+        ]}
+        submit={(values) =>
+          run(
+            {
+              kind: "add-project",
+              name: values.name,
+              key: values.key,
+              source: values.source,
+            },
+            {
+              status: `案件「${values.name}」を足しました`,
+              focusId: `project-link:${values.name}`,
+            },
+          )
+        }
+        onClose={onClose}
+      />
+    );
+  }
+  if (action.kind === "edit-project") {
+    return (
+      <EditDialog
+        title={`${action.project}を編集`}
+        fields={["name", "key"]}
+        initial={initial}
+        notes={[
+          "キーを変えると、この案件の課題は、次の更新か全部取り直しまで空になります。前のキーの控えは、そのときに片付きます。",
+        ]}
+        submit={(values) =>
+          run(
+            { kind: "edit-project", project: action.project, name: values.name, key: values.key },
+            {
+              status: `案件「${values.name}」を保存しました`,
+              focusId: `project-edit:${values.name}`,
+            },
+          )
+        }
+        onClose={onClose}
+      />
+    );
+  }
+  if (action.kind === "add-source") {
+    return (
+      <EditDialog
+        title={`${action.project}に取得元を足す`}
+        fields={["url", "startField", "dueField", "csv"]}
+        initial={initial}
+        notes={["足しても、管理ツールへは取りに行きません。課題は、更新を押すまで空です。"]}
+        submit={(values) =>
+          run(
+            { kind: "add-source", project: action.project, source: values.source },
+            {
+              status: `案件「${action.project}」に取得元を足しました`,
+              focusId: `source-add:${action.project}`,
+            },
+          )
+        }
+        onClose={onClose}
+      />
+    );
+  }
+  if (action.kind === "edit-source") {
+    const position = action.source.position ?? 0;
+    return (
+      <EditDialog
+        title={`${action.source.label}を編集`}
+        fields={["url", "startField", "dueField", "csv"]}
+        initial={initial}
+        notes={[
+          "URL を変えると、新しい URL の課題は、次の更新か全部取り直しまで空になります。前の URL の控えは、そのときに片付きます。",
+        ]}
+        submit={(values) =>
+          run(
+            { kind: "edit-source", project: action.project, position, source: values.source },
+            {
+              status: `案件「${action.project}」の取得元を保存しました`,
+              focusId: `source-edit:${action.project}:${String(position)}`,
+            },
+          )
+        }
+        onClose={onClose}
+      />
+    );
+  }
+  const project = nav.projects.find((p) => p.name === action.project);
+  const confirm = async (edit: TreeEdit, status: string, focusId: string) => {
+    const outcome = await run(edit, { status, focusId });
+    if (outcome.kind === "saved") return { kind: "deleted" as const };
+    if (outcome.kind === "gone") return { kind: "gone" as const };
+    return {
+      kind: "retry" as const,
+      message:
+        outcome.kind === "invalid"
+          ? (outcome.message ?? "保存できませんでした。何も消していません。")
+          : outcome.message,
+    };
+  };
+  if (action.kind === "delete-source") {
+    const position = action.source.position ?? 0;
+    return (
+      <DeleteDialog
+        title={`取得元「${action.source.label}」を消しますか`}
+        lines={[
+          `取得元「${action.source.label}」を、案件「${action.project}」から外します。`,
+          "この取得元の課題は、木と課題の画面に出なくなります。",
+          "手元の控えは、ほかの案件が同じ取得元を使っていなければ、次の更新か全部取り直しのときに片付きます。",
+          "元のサービスの課題と、案件の保存した検索条件は変わりません。",
+        ]}
+        confirm={() =>
+          confirm(
+            { kind: "delete-source", project: action.project, position },
+            `案件「${action.project}」から取得元を外しました`,
+            `project-link:${action.project}`,
+          )
+        }
+        onClose={onClose}
+      />
+    );
+  }
+  const names = (project?.services ?? []).flatMap((service) =>
+    service.sources.map((source) => source.label),
+  );
+  const index = nav.projects.findIndex((p) => p.name === action.project);
+  const neighbor = nav.projects[index + 1] ?? nav.projects[index - 1];
+  return (
+    <DeleteDialog
+      title={`案件「${action.project}」を消しますか`}
+      lines={[
+        `案件「${action.project}」と、取得元 ${String(names.length)}件(${names.join("、")})を消します。`,
+        "手元の控えは、ほかの案件が同じ取得元を使っていなければ、次の更新か全部取り直しのときに片付きます。",
+        "元のサービスの課題は消えません。検索の履歴は残ります。",
+      ]}
+      savedSearches={project?.savedSearches ?? []}
+      confirm={() =>
+        confirm(
+          { kind: "delete-project", project: action.project },
+          `案件「${action.project}」を消しました`,
+          neighbor === undefined ? "add-project" : `project-link:${neighbor.name}`,
+        )
+      }
+      onClose={onClose}
+    />
   );
 }
 
@@ -142,6 +352,11 @@ export function App({
   } | null>(null);
   // 古い課題を消したあとに、課題の画面を読み直す合図
   const [reloadToken, setReloadToken] = useState(0);
+  const [navAlert, setNavAlert] = useState("");
+  const [treeDialog, setTreeDialog] = useState<TreeDialogState | null>(null);
+  const treeTrigger = useRef<HTMLElement | null>(null);
+  // 入力の画面を開いたときの設定の revision。保存で、外で変わったかを見分ける
+  const openRevision = useRef<number | undefined>(undefined);
   const settings = settingsApi ?? httpSettingsApi;
 
   const loadNav = useCallback(
@@ -300,6 +515,132 @@ export function App({
 
   const query = queryFromSearch(search);
 
+  const closeTree = useCallback((restoreFocus: boolean) => {
+    setTreeDialog(null);
+    if (restoreFocus) setTimeout(() => treeTrigger.current?.focus(), 0);
+  }, []);
+
+  const openTreeAction = useCallback(
+    (action: TreeAction, trigger: HTMLElement) => {
+      treeTrigger.current = trigger;
+      setNavAlert("");
+      void settings.load().then(
+        (current) => {
+          openRevision.current = current.revision;
+          const project =
+            action.kind === "add-project"
+              ? undefined
+              : current.projects.find((p) => p.name === action.project);
+          let initial: EditValues = { name: "", key: "", source: EMPTY_SOURCE_FORM };
+          if (action.kind !== "add-project") {
+            if (project === undefined) {
+              setNavAlert(NOT_FOUND_MESSAGE.project);
+              loadNav();
+              return;
+            }
+            initial = { name: project.name, key: project.key ?? "", source: EMPTY_SOURCE_FORM };
+            if (action.kind === "edit-source") {
+              const source = project.sources[action.source.position ?? -1];
+              if (source === undefined) {
+                setNavAlert(NOT_FOUND_MESSAGE.source);
+                loadNav();
+                return;
+              }
+              initial = { ...initial, source: formOf(source) };
+            }
+          }
+          setTreeDialog({ action, initial });
+        },
+        () => {
+          setNavAlert("設定を読めませんでした。もう一度試してください。");
+        },
+      );
+    },
+    [loadNav, settings],
+  );
+
+  /** 木の編集を、最新の設定に当てて保存する。成功したら、入力の画面を閉じ、木を作り直し、`focusId` へフォーカスを移す */
+  const runTreeEdit = useCallback(
+    async (edit: TreeEdit, done: { status: string; focusId: string }): Promise<SubmitOutcome> => {
+      const deleting = edit.kind === "delete-project" || edit.kind === "delete-source";
+      const changedOutside = (): SubmitOutcome => {
+        loadNav();
+        if (deleting) {
+          setNavAlert(CHANGED_OUTSIDE);
+          setTreeDialog(null);
+          focusTree(done.focusId);
+          return { kind: "gone", message: CHANGED_OUTSIDE };
+        }
+        return { kind: "retry", message: CHANGED_OUTSIDE };
+      };
+      let current;
+      try {
+        current = await settings.load();
+      } catch {
+        return { kind: "retry", message: "設定を読めませんでした。もう一度試してください。" };
+      }
+      const result = applyTreeEdit(current.projects, edit);
+      if (result.kind === "gone") {
+        setNavAlert(NOT_FOUND_MESSAGE[result.what]);
+        setTreeDialog(null);
+        loadNav();
+        return { kind: "gone", message: NOT_FOUND_MESSAGE[result.what] };
+      }
+      if (result.kind === "last-source") {
+        return {
+          kind: "retry",
+          message:
+            "案件の最後の1つの取得元は消せません。案件ごと消すときは、案件の「×」を使います。",
+        };
+      }
+      if (openRevision.current !== undefined && current.revision !== openRevision.current) {
+        openRevision.current = current.revision;
+        return changedOutside();
+      }
+      const { revision, ...document } = current;
+      let outcome;
+      try {
+        outcome = await settings.save(revision, { ...document, projects: result.projects });
+      } catch {
+        outcome = { kind: "failed" as const };
+      }
+      if (outcome.kind === "saved") {
+        openRevision.current = outcome.settings.revision;
+        setNavAlert("");
+        setNavStatus(done.status);
+        setTreeDialog(null);
+        loadNav(() => {
+          focusTree(done.focusId);
+        });
+        if (edit.kind !== "add-project" && query?.project === edit.project) {
+          setReloadToken((n) => n + 1);
+        }
+        return { kind: "saved" };
+      }
+      if (outcome.kind === "conflict") {
+        openRevision.current = outcome.revision;
+        return changedOutside();
+      }
+      if (outcome.kind === "invalid") {
+        const fields: Partial<Record<FieldName, string>> = {};
+        let message: string | undefined;
+        const byPath = Object.entries(result.paths);
+        for (const error of outcome.errors) {
+          const field = byPath.find(([, path]) => path === error.path)?.[0] as
+            FieldName | undefined;
+          if (field === undefined) message ??= issueText(error.code);
+          else fields[field] ??= issueText(error.code);
+        }
+        return { kind: "invalid", fields, ...(message === undefined ? {} : { message }) };
+      }
+      return {
+        kind: "retry",
+        message: "保存できませんでした。内容は残してあります。もう一度試してください。",
+      };
+    },
+    [loadNav, query?.project, settings],
+  );
+
   return (
     <div class={`layout ${navOpen ? "nav-open" : "nav-closed"}`}>
       <nav aria-label="案件の一覧">
@@ -345,7 +686,12 @@ export function App({
             undoSavedSearch={undoSavedSearch}
             focusRequest={focusRequest}
             statusMessage={navStatus}
+            alertMessage={navAlert}
+            onAction={openTreeAction}
           />
+        )}
+        {loaded.state === "ready" && treeDialog !== null && (
+          <TreeDialog state={treeDialog} nav={loaded.nav} run={runTreeEdit} onClose={closeTree} />
         )}
       </nav>
       <main>

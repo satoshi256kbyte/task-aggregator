@@ -12,6 +12,7 @@ import { readSettings } from "../../src/db/settings-read";
 import { saveSettings } from "../../src/db/settings-write";
 import { BASE, json, makeApp } from "../unit/server/support";
 import type { TestApp } from "../unit/server/support";
+import { withoutIds } from "../helpers/project-ids";
 
 let dir: string;
 let db: Db;
@@ -98,7 +99,7 @@ test.prop([documentArb], { numRuns: 100 })(
     expect(saved).toEqual({ ok: true, revision: before + 1 });
     const read = readSettings(db);
     expect(read.issues).toEqual([]);
-    expect(read.settings).toEqual({ revision: before + 1, ...document });
+    expect(withoutIds(read.settings)).toEqual({ revision: before + 1, ...document });
   },
 );
 
@@ -110,7 +111,7 @@ test.prop([documentArb], { numRuns: 50 })(
     const once = readSettings(db).settings;
     saveSettings(db, document, first + 1);
     const twice = readSettings(db).settings;
-    expect({ ...twice, revision: 0 }).toEqual({ ...once, revision: 0 });
+    expect({ ...withoutIds(twice), revision: 0 }).toEqual({ ...withoutIds(once), revision: 0 });
     expect(twice.revision).toBe(once.revision + 1);
   },
 );

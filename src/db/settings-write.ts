@@ -6,10 +6,14 @@ import { readRevision } from "./settings-read";
 export type SaveResult =
   | { ok: true; revision: number }
   /** `revision` が違う。何も書いていない。`revision` は、いまの値 */
-  | { ok: false; reason: "conflict"; revision: number };
+  | { ok: false; reason: "conflict"; revision: number }
+  /** 保存にある `id` の案件が DB にない。何も書いていない。`index` は、`projects` の何行目か */
+  | { ok: false; reason: "unknown-project"; index: number };
 
 /**
- * 4つの設定を、1つのトランザクションで入れ直し、`revision` を 1 増やす。
+ * 4つの設定を、1つのトランザクションで書き、`revision` を 1 増やす。案件は、`id` のある行を更新し、
+ * `id` のない行を足し、保存に現れない `id` の案件だけを消す(保存した検索条件は、案件の行と一緒に残る)。
+ * ほかの3つは入れ直す。
  * `expectedRevision` が、いまの値と違えば、何も書かない。検査は、呼び出し側が済ませてから渡す。
  */
 export function saveSettings(
@@ -21,18 +25,41 @@ export function saveSettings(
     const current = readRevision(db);
     if (current !== expectedRevision) return { ok: false, reason: "conflict", revision: current };
 
+    const existing = new Set(
+      (db.prepare("SELECT id FROM projects").all() as { id: number }[]).map((row) => row.id),
+    );
+    const unknown = document.projects.findIndex(
+      (project) => project.id !== undefined && !existing.has(project.id),
+    );
+    if (unknown >= 0) return { ok: false, reason: "unknown-project", index: unknown };
+
+    const kept = new Set(
+      document.projects.flatMap((project) => (project.id === undefined ? [] : [project.id])),
+    );
+    const removeProject = db.prepare("DELETE FROM projects WHERE id = ?");
+    for (const id of existing) {
+      if (!kept.has(id)) removeProject.run(id);
+    }
+
     db.exec(
-      "DELETE FROM project_sources; DELETE FROM projects; DELETE FROM credentials; DELETE FROM member_accounts; DELETE FROM members; DELETE FROM milestone_group_names; DELETE FROM milestone_groups;",
+      "DELETE FROM project_sources; DELETE FROM credentials; DELETE FROM member_accounts; DELETE FROM members; DELETE FROM milestone_group_names; DELETE FROM milestone_groups;",
     );
 
     const insertProject = db.prepare("INSERT INTO projects (position, name, key) VALUES (?, ?, ?)");
+    const updateProject = db.prepare(
+      "UPDATE projects SET position = ?, name = ?, key = ? WHERE id = ?",
+    );
     const insertSource = db.prepare(
       "INSERT INTO project_sources (project_id, position, url, start_field, due_field, csv) VALUES (?, ?, ?, ?, ?, ?)",
     );
     document.projects.forEach((project, position) => {
-      const id = Number(
-        insertProject.run(position, project.name, project.key ?? null).lastInsertRowid,
-      );
+      let id: number;
+      if (project.id === undefined) {
+        id = Number(insertProject.run(position, project.name, project.key ?? null).lastInsertRowid);
+      } else {
+        id = project.id;
+        updateProject.run(position, project.name, project.key ?? null, id);
+      }
       project.sources.forEach((source, order) => {
         const object = typeof source === "string" ? { url: source } : source;
         insertSource.run(

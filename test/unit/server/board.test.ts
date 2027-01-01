@@ -122,7 +122,7 @@ describe("buildNav(docs/画面構成.md「ナビゲーション」)", () => {
       "github",
       "gitlab",
     ]);
-    expect(nav.projects[0]?.services[2]?.sources[0]).toEqual({
+    expect(nav.projects[0]?.services[2]?.sources[0]).toMatchObject({
       key: "gitlab:gitlab.example.co.jp/client/app",
       label: "client/app(gitlab.example.co.jp)",
       url: "https://gitlab.example.co.jp/client/app",

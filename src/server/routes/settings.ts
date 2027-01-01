@@ -53,7 +53,11 @@ export function settingsRoutes(db: Db): Hono {
       if (!checked.ok) return c.json<ValidationErrorResponse>({ errors: checked.errors }, 422);
 
       const saved = saveSettings(db, checked.value, revision);
-      if (!saved.ok) return c.json<ConflictResponse>({ revision: saved.revision }, 409);
+      if (!saved.ok) {
+        return saved.reason === "unknown-project"
+          ? c.json(invalid(`projects[${String(saved.index)}].id`, "id-unknown"), 422)
+          : c.json<ConflictResponse>({ revision: saved.revision }, 409);
+      }
       return c.json<SettingsResponse>(readSettings(db).settings);
     },
   );

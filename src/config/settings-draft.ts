@@ -59,7 +59,9 @@ export function draftToSettings(draft: SettingsDraft): Record<SettingsName, unkn
   return {
     projects: orUndefined(
       draft.projects.map((row) => {
-        const out: Record<string, unknown> = { name: row.name };
+        const out: Record<string, unknown> = {};
+        if (row.id !== undefined) out["id"] = row.id;
+        out["name"] = row.name;
         if (row.key !== "") out["key"] = row.key;
         out["sources"] = row.sources.map(sourceValue);
         return out;
@@ -116,11 +118,16 @@ function validateProjects(
 ): void {
   const names = new Set<string>();
   const keys = new Set<string>();
+  const ids = new Set<number>();
   rows.forEach((row, i) => {
     const at = `projects[${String(i)}]`;
     if (!isRecord(row)) {
       out.push({ path: at, kind: "shape" });
       return;
+    }
+    if (row.id !== undefined) {
+      if (ids.has(row.id)) out.push({ path: `${at}.id`, kind: "id-duplicate" });
+      else ids.add(row.id);
     }
     if (!isString(row.name)) out.push({ path: `${at}.name`, kind: "shape" });
     else if (!nameLength(row.name)) out.push({ path: `${at}.name`, kind: "name-length" });
@@ -302,7 +309,11 @@ function loadProject(raw: unknown, i: number, issues: SettingsIssue[]): ProjectR
       loadSource(s, `${at}.sources[${String(j)}]`, issues),
     );
   } else if (rawSources !== undefined) issues.push({ path: `${at}.sources`, kind: "shape" });
+  const rawId = raw["id"];
+  const validId = typeof rawId === "number" && Number.isSafeInteger(rawId) && rawId >= 1;
+  if (rawId !== undefined && !validId) issues.push({ path: `${at}.id`, kind: "shape" });
   return {
+    ...(validId ? { id: rawId } : {}),
     name: text(raw["name"], `${at}.name`, issues),
     key: text(raw["key"], `${at}.key`, issues),
     sources,

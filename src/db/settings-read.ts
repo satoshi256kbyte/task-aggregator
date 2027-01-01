@@ -76,7 +76,7 @@ function readDocument(db: Db): SettingsDocument {
         if (s.csv !== null) object.csv = s.csv;
         return object;
       });
-    const project: ApiProject = { name: row.name, sources: own };
+    const project: ApiProject = { id: row.id, name: row.name, sources: own };
     if (row.key !== null) project.key = row.key;
     return project;
   });

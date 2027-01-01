@@ -5,6 +5,8 @@ import type { IssueKind } from "../../core/settings-messages";
 
 const ISSUE_TEXT: Record<IssueKind, string> = {
   shape: "形が正しくありません",
+  "id-duplicate": "同じ案件が2行あります",
+  "id-unknown": "この案件はもうありません",
   "name-length": "名前は1〜100文字にしてください",
   "name-duplicate": "名前が重なっています",
   "key-format": "キーは英大文字、数字、_ で1〜32文字にしてください",
