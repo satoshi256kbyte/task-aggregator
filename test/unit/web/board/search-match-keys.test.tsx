@@ -181,5 +181,7 @@ describe("キーで札を外す(filter-tasks/remove-a-keyword-by-key、remove-la
     await click(removeButtons(root)[0]);
     expect(keywords(root)).toEqual([]);
     expect(status(root)).toBe("担当者 山田 を外しました。残り0件");
+    // 外す札からフォーカスを先に移し、検索ボックスの外へ出さない
+    expect(document.activeElement).toBe(box(root));
   });
 });

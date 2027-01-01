@@ -99,8 +99,6 @@ export function SearchBox({
   const inputRef = useRef<HTMLInputElement>(null);
   const keywordsRef = useRef<HTMLUListElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  // 外したあとにフォーカスを置く先。次の描き直しで、札のボタンの番号か入力欄へ移す
-  const pendingFocus = useRef<number | "input" | null>(null);
   const latest = useRef({ keywords, match });
   latest.current = { keywords, match };
 
@@ -117,14 +115,6 @@ export function SearchBox({
   ];
   const open = items.length > 0;
   const current = open ? Math.min(active, items.length - 1) : -1;
-
-  useEffect(() => {
-    const target = pendingFocus.current;
-    if (target === null) return;
-    pendingFocus.current = null;
-    if (target === "input") inputRef.current?.focus();
-    else keywordsRef.current?.querySelectorAll("button")[target]?.focus();
-  });
 
   useEffect(() => {
     if (undo === null) return;
@@ -212,15 +202,18 @@ export function SearchBox({
     const keyword = keywords[index];
     if (keyword === undefined) return;
     const remaining = keywords.length - 1;
+    if (focusAfter === "move") {
+      // 外す前に、次の札、なければ前の札、なければ入力欄へ移す。フォーカスのある札を消すと、
+      // ブラウザーが検索ボックスの外へ出たとみなし、途中の条件を履歴に残してしまうため
+      const buttons = keywordsRef.current?.querySelectorAll("button");
+      const next = buttons?.[index + 1] ?? buttons?.[index - 1] ?? inputRef.current;
+      next?.focus();
+    }
     onChange(removeKeywordAt(keywords, index));
     setAnnounce({
       type: "removed",
       text: `${KIND_LABELS[keyword.kind]} ${keyword.value} を外しました。残り${String(remaining)}件`,
     });
-    if (focusAfter === "move") {
-      // 次の札、なければ前の札、なければ入力欄
-      pendingFocus.current = index < remaining ? index : index - 1 >= 0 ? index - 1 : "input";
-    }
   };
 
   const save = async () => {
@@ -424,7 +417,7 @@ export function SearchBox({
                 type="button"
                 aria-label={`キーワード「${keywordText(keyword)}」を外す`}
                 onClick={() => {
-                  removeAt(index, "keep");
+                  removeAt(index, "move");
                 }}
                 onKeyDown={(event) => {
                   const buttons = keywordsRef.current?.querySelectorAll("button");
