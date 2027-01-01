@@ -133,3 +133,11 @@ describe("RefreshJob(research R6、docs/画面構成.md「更新の様子の中�
     expect(job.status().failed).toEqual([]);
   });
 });
+
+describe("RefreshJob.markChanged(古い課題の削除のあと)", () => {
+  it("generation を 1 増やし、ほかは変えない", () => {
+    const job = new RefreshJob({ now: () => NOW, initialGeneration: 3 });
+    job.markChanged();
+    expect(job.status()).toMatchObject({ running: false, generation: 4, finishedAt: null });
+  });
+});

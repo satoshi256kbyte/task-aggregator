@@ -51,6 +51,11 @@ export class RefreshJob {
     return true;
   }
 
+  /** 控えの課題を、更新以外で変えたときに、画面の描き直しの確認のために `generation` を 1 増やす */
+  markChanged(): void {
+    this.current = { ...this.current, generation: this.current.generation + 1 };
+  }
+
   /** いまの処理が終わると解決する。止めるときに、書きかけの控えを残さないため */
   whenIdle(): Promise<void> {
     return this.running;

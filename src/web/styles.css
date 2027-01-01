@@ -83,16 +83,30 @@ input {
 .nav-common-actions {
   margin: 8px 0 12px;
 }
-.nav-common-actions .refetch {
+.nav-common-actions .refetch,
+.nav-common-actions .stale-tasks {
   width: 100%;
 }
-.nav-closed .nav-common-actions .refetch {
+.nav-common-actions .stale-tasks {
+  margin-top: 6px;
+}
+.nav-closed .nav-common-actions .refetch,
+.nav-closed .nav-common-actions .stale-tasks {
   font-size: 0;
   padding: 2px;
 }
 .nav-closed .nav-common-actions .refetch::before {
   content: "↻";
   font-size: 1rem;
+}
+.nav-closed .nav-common-actions .stale-tasks::before {
+  content: "🗑";
+  font-size: 1rem;
+}
+.stale-effects {
+  margin: 12px 0;
+  font-size: 0.85em;
+  color: var(--muted);
 }
 .nav-status {
   font-size: 0.85em;
