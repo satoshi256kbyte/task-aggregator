@@ -233,8 +233,8 @@ importers:
         specifier: 10.3.0
         version: 10.3.0(@types/node@26.6.12)
       '@stryker-mutator/typescript-checker':
-        specifier: 10.2.0
-        version: 10.2.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(typescript@6.0.3)
+        specifier: 10.3.0
+        version: 10.3.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(typescript@6.0.3)
       '@stryker-mutator/vitest-runner':
         specifier: 10.3.0
         version: 10.3.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(vitest@5.1.2)
@@ -1185,10 +1185,6 @@ packages:
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
 
-  '@stryker-mutator/api@10.2.0':
-    resolution: {integrity: sha512-Yx2Ypy24tOrs2zbsAf0YZ2IzXliZLa9ujZvUSi/66u2SqwZaLz9mwD9vKMm2RaOWESqvz06af/uDPYHpTN694w==}
-    engines: {node: '>=22.0.0'}
-
   '@stryker-mutator/api@10.3.0':
     resolution: {integrity: sha512-dg/DaObhuzb8HFpmyio5tQ1eNHGoBm7HLbgkAXV8NfMfEQNTaP88IB1LscYSR95goqBhk044YDtWhAF6rnfuaQ==}
     engines: {node: '>=22.0.0'}
@@ -1202,15 +1198,12 @@ packages:
     resolution: {integrity: sha512-PVCZCXF+jqbXQ7MWd3Xnw64kwMDOHTR7MI+9lhkmIDpe7l4xTBmguu+SVvIN87mXELt91PSjklV0OzF8ogI6Rg==}
     engines: {node: '>=22.0.0'}
 
-  '@stryker-mutator/typescript-checker@10.2.0':
-    resolution: {integrity: sha512-/RWgSGpZo1GdsQUltNLcHx3dicAFQ5hrx6uhHqQGkUvGPlm6tSk9TU6H3RjPRwL4VEFdvXGxVpU61Y71F8+KKA==}
+  '@stryker-mutator/typescript-checker@10.3.0':
+    resolution: {integrity: sha512-K3PVam8QXVNYd+ybdriInJVpMhOSDkLWU7s9jGIBSXsQmXLl4CM4z22mWeDA/wCX+KTjq2cxofl1iRzNfR97/g==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@stryker-mutator/core': 10.2.0
-      typescript: '>=3.6'
-
-  '@stryker-mutator/util@10.2.0':
-    resolution: {integrity: sha512-qO4brQ7IlXiQSBSh6hF9NRdNJ9jwBI4dX5+QS4Qq5DhXoMcW/2GWcEBMWHlEUzw4lcIR/lr7H4+8XQikymaOsg==}
+      '@stryker-mutator/core': 10.3.0
+      typescript: '>=3.6.0 <7.0.0 || >=7.1.0'
 
   '@stryker-mutator/util@10.3.0':
     resolution: {integrity: sha512-zZyMORBLfPj254d5RUN4ACTboNA4MYK7RxPQJlA9DsuqtFYlizsg6t7fTKrApgohptxM9TAXTPpx8SsQErjiCg==}
@@ -3861,13 +3854,6 @@ snapshots:
 
   '@sindresorhus/merge-streams@4.0.0': {}
 
-  '@stryker-mutator/api@10.2.0':
-    dependencies:
-      mutation-testing-metrics: 3.8.4
-      mutation-testing-report-schema: 3.8.4
-      tslib: 2.8.1
-      typed-inject: 5.0.0
-
   '@stryker-mutator/api@10.3.0':
     dependencies:
       mutation-testing-metrics: 3.8.4
@@ -3924,15 +3910,13 @@ snapshots:
       tslib: 2.8.1
       weapon-regex: 2.0.6
 
-  '@stryker-mutator/typescript-checker@10.2.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(typescript@6.0.3)':
+  '@stryker-mutator/typescript-checker@10.3.0(@stryker-mutator/core@10.3.0(@types/node@26.6.12))(typescript@6.0.3)':
     dependencies:
-      '@stryker-mutator/api': 10.2.0
+      '@stryker-mutator/api': 10.3.0
       '@stryker-mutator/core': 10.3.0(@types/node@26.6.12)
-      '@stryker-mutator/util': 10.2.0
+      '@stryker-mutator/util': 10.3.0
       semver: 7.8.6
       typescript: 6.0.3
-
-  '@stryker-mutator/util@10.2.0': {}
 
   '@stryker-mutator/util@10.3.0': {}
 
