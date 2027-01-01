@@ -4,6 +4,9 @@ import type {
   NavResponse,
   RefreshStatus,
   SavedSearchSummary,
+  StaleTasksConflict,
+  StaleTasksDeleteResponse,
+  StaleTasksResponse,
 } from "../../core/messages";
 import type { Keyword, MatchMode } from "../../core/search";
 
@@ -28,6 +31,16 @@ export type SavedSearchSaveOutcome =
 export type SavedSearchDeleteOutcome =
   { kind: "deleted"; saved: SavedSearchSummary } | { kind: "not-found" } | { kind: "failed" };
 
+/** 古い課題の件数。日数が範囲外(422)、または届かなかった */
+export type StaleCountOutcome =
+  { kind: "ok"; counts: StaleTasksResponse } | { kind: "invalid" } | { kind: "failed" };
+/** 削除の結果。件数が変わった(409)ときは、新しい件数を持つ。更新中(409)は busy。何も消していない */
+export type StaleDeleteOutcome =
+  | { kind: "deleted"; result: StaleTasksDeleteResponse }
+  | { kind: "changed"; current: StaleTasksResponse }
+  | { kind: "busy" }
+  | { kind: "failed" };
+
 export interface BoardApi {
   nav: () => Promise<NavResponse>;
   state: (query: BoardQuery) => Promise<StateOutcome>;
@@ -42,6 +55,10 @@ export interface BoardApi {
   refresh: (query: BoardQuery) => Promise<StartOutcome>;
   /** 全部の案件の取り直しを、裏で始める */
   refetch: () => Promise<StartOutcome>;
+  /** 古い課題の件数を数える。控えを読むだけ */
+  staleTasks?: (days: number) => Promise<StaleCountOutcome>;
+  /** 確かめた件数の古い課題を、手元の控えから消す */
+  deleteStaleTasks?: (days: number, expected: number) => Promise<StaleDeleteOutcome>;
   /** 更新の様子。読めなければ null */
   status: () => Promise<RefreshStatus | null>;
 }
@@ -168,6 +185,39 @@ export const httpBoardApi: BoardApi = {
         body: "{}",
       }),
     );
+  },
+  async staleTasks(days) {
+    let res: Response;
+    try {
+      res = await fetch(`/api/stale-tasks?days=${encodeURIComponent(String(days))}`);
+    } catch {
+      return { kind: "failed" };
+    }
+    if (res.status === 422) return { kind: "invalid" };
+    if (!res.ok) return { kind: "failed" };
+    return { kind: "ok", counts: (await res.json()) as StaleTasksResponse };
+  },
+  async deleteStaleTasks(days, expected) {
+    let res: Response;
+    try {
+      res = await fetch("/api/stale-tasks/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ days, expected }),
+      });
+    } catch {
+      return { kind: "failed" };
+    }
+    if (res.status === 200) {
+      return { kind: "deleted", result: (await res.json()) as StaleTasksDeleteResponse };
+    }
+    if (res.status === 409) {
+      const body = (await res.json()) as StaleTasksConflict;
+      return body.error === "changed"
+        ? { kind: "changed", current: body.current }
+        : { kind: "busy" };
+    }
+    return { kind: "failed" };
   },
   async status() {
     try {

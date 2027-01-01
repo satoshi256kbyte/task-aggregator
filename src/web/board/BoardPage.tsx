@@ -63,6 +63,8 @@ export interface BoardPageProps {
   onReloaded?: () => void;
   /** App と共有する更新状態の持ち主。渡さなければ、この画面だけで持つ */
   refreshStatus?: RefreshStatusStore;
+  /** 変わると、範囲とキーワードを残したまま、課題を読み直す(古い課題を消したあと) */
+  reloadToken?: number;
   /** リンクを書き込む先。渡さなければブラウザーのクリップボード。null は使えないこと */
   clipboard?: Clipboard | null;
   /** 名寄せの一時データを置く先。渡さなければ同じタブの sessionStorage。null は使えないこと */
@@ -534,6 +536,7 @@ export function BoardPage({
   },
   refreshStatus,
   historyStorage,
+  reloadToken = 0,
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const ownStore = useMemo(
@@ -592,6 +595,11 @@ export function BoardPage({
       onReloaded?.();
     });
   }, [load, onReloaded]);
+
+  const firstToken = useRef(reloadToken);
+  useEffect(() => {
+    if (reloadToken !== firstToken.current) redraw();
+  }, [reloadToken]);
 
   loadedKind.current = loaded.kind;
   const redrawRef = useRef(redraw);

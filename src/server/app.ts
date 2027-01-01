@@ -22,6 +22,7 @@ import { envPresenceRoutes } from "./routes/env-presence";
 import { healthRoutes } from "./routes/health";
 import { settingsRoutes } from "./routes/settings";
 import { savedSearchRoutes } from "./routes/saved-searches";
+import { staleTasksRoutes } from "./routes/stale-tasks";
 import { staticRoutes } from "./routes/static";
 
 const CONTENT_SECURITY_POLICY =
@@ -41,6 +42,8 @@ export interface AppOptions {
   board?: BoardContext;
   /** API の呼び先の上書き。なければ `env` から読み、外れた値は使わない(起動の検査は main が行う) */
   apiOverrides?: ApiOverrides;
+  /** 今。古い課題の削除の「今日」(UTC)を決める。なければ実際の時刻 */
+  now?: () => Date;
 }
 
 export function createApp(options: AppOptions): Hono {
@@ -91,6 +94,15 @@ export function createApp(options: AppOptions): Hono {
   app.route("/api/state", stateRoutes(options.db, board));
   app.route("/api/refresh", sync.refresh);
   app.route("/api/refetch", sync.refetch);
+  app.route(
+    "/api/stale-tasks",
+    staleTasksRoutes({
+      db: options.db,
+      job: board.job,
+      logger: options.logger,
+      now: options.now ?? (() => new Date()),
+    }),
+  );
   app.all("/api/*", (c) => c.json<ErrorResponse>({ error: "not-found" }, 404));
   // MCP も、Host/Origin ガードと認証スロットのあと(docs/セキュリティ.md)。読む口は、画面と同じ関数で作る
   app.route("/mcp", mcpRoutes(mcpReader(options.db, board)));

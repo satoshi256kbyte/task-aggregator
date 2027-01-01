@@ -11,6 +11,7 @@ import { REFRESH_POLL_MS, createRefreshStatusStore, useRefreshStatus } from "./r
 import { NavTree } from "./NavTree";
 import type { FocusRequest, ProjectMove } from "./NavTree";
 import { RefetchDialog } from "./RefetchDialog";
+import { StaleTasksDialog } from "./StaleTasksDialog";
 import { NotFound } from "./NotFound";
 import { readNavOpen, writeNavOpen } from "./nav-open";
 import type { SettingsApi } from "./settings/api";
@@ -34,6 +35,8 @@ function Navigation({
   nav,
   syncStatus,
   onRefetch,
+  boardApi,
+  onStaleDeleted,
   open,
   onToggle,
   currentProject,
@@ -47,6 +50,8 @@ function Navigation({
   nav: NavResponse;
   syncStatus: RefreshStatus | null;
   onRefetch: () => void;
+  boardApi: BoardApi;
+  onStaleDeleted: () => void;
   open: boolean;
   onToggle: () => void;
   currentProject: string | undefined;
@@ -77,6 +82,14 @@ function Navigation({
           disabled={syncStatus?.running === true}
           onConfirm={onRefetch}
         />
+        {boardApi.staleTasks !== undefined && boardApi.deleteStaleTasks !== undefined && (
+          <StaleTasksDialog
+            count={boardApi.staleTasks}
+            remove={boardApi.deleteStaleTasks}
+            disabled={syncStatus?.running === true}
+            onDeleted={onStaleDeleted}
+          />
+        )}
       </div>
       {statusMessage !== "" && (
         <p role="status" class="nav-status">
@@ -127,6 +140,8 @@ export function App({
     project: string;
     saved: SavedSearchSummary;
   } | null>(null);
+  // 古い課題を消したあとに、課題の画面を読み直す合図
+  const [reloadToken, setReloadToken] = useState(0);
   const settings = settingsApi ?? httpSettingsApi;
 
   const loadNav = useCallback(
@@ -312,6 +327,11 @@ export function App({
             nav={loaded.nav}
             syncStatus={syncStatus}
             onRefetch={refetch}
+            boardApi={boardApi}
+            onStaleDeleted={() => {
+              setReloadToken((n) => n + 1);
+              loadNav();
+            }}
             open={navOpen}
             onToggle={() => {
               const next = !navOpen;
@@ -364,6 +384,7 @@ export function App({
               api={boardApi}
               onReloaded={loadNav}
               refreshStatus={refreshStatus}
+              reloadToken={reloadToken}
             />
           )
         ) : (
