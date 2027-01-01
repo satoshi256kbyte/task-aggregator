@@ -1,6 +1,6 @@
 META = {
     "name": "speckit-full",
-    "description": "Run every Spec Kit step in a fixed order (task-multi-tracker)",
+    "description": "Run every Spec Kit step in a fixed order (task-aggregator)",
     "phases": [{"title": "Specify"}, {"title": "Review"}, {"title": "Clarify"}, {"title": "Plan"},
                {"title": "Checklist"}, {"title": "Tasks"}, {"title": "Analyze"}, {"title": "Implement"}],
 }

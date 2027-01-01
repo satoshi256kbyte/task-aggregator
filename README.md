@@ -138,7 +138,7 @@ Web アプリは、AI のクライアントが課題を読むための MCP の�
 1. 拡張機能を消します。
 
    ```bash
-   code --uninstall-extension task-multi-tracker.task-multi-tracker
+   code --uninstall-extension task-aggregator.task-aggregator
    ```
 
 2. 上の「起動」のとおり、コンテナを起動します。拡張機能の `settings.json` に書いた案件、トークンの割り当て、担当者の対応表を、
