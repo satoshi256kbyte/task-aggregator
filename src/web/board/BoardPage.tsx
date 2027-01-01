@@ -39,6 +39,7 @@ import type { AssigneeChoice } from "../../core/assignee";
 import { choiceKey, collectSpellings } from "../../core/name-matching";
 import { sessionStore, writeHandoff } from "../name-matching-store";
 import type { HandoffStore } from "../name-matching-store";
+import type { MatchingKind } from "./AssigneeNames";
 import { NameMatchingBar } from "./NameMatchingBar";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
@@ -182,6 +183,15 @@ function Board({
   // PR/MRの絞り込みは画面内だけで行い、/api/stateのクエリには含めない。
   const inScope = state.tasks.filter((task) => inFilter(task, filter));
   const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
+  // 組の題に、組に入れた元の名前を結ぶ。ポインターを合わせると見られる
+  const milestoneTips = new Map<string, string>();
+  for (const task of pullScope) {
+    for (const choice of task.milestoneChoices ?? []) {
+      if (choice.spellings.length >= 2) {
+        milestoneTips.set(choice.displayName, choice.spellings.join("、"));
+      }
+    }
+  }
   const shown = pullScope.filter((task) => matchesKeywords(task, keywords));
   const tasks = shown.filter((task) => inRange(task, range));
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
@@ -295,10 +305,12 @@ function Board({
   // 名寄せ中の選択。見えなくなった名前も、選んだままにする(更新や絞り込みで消さない)
   const [matching, setMatching] = useState<ReadonlyMap<string, AssigneeChoice> | null>(null);
   const [matchingNote, setMatchingNote] = useState("");
+  const [matchingKind, setMatchingKind] = useState<MatchingKind>("assignee");
   const matchingControl =
     matching === null
       ? undefined
       : {
+          kind: matchingKind,
           selected: new Set(matching.keys()),
           onToggle: (choice: AssigneeChoice) => {
             setMatching((current) => {
@@ -311,12 +323,14 @@ function Board({
           },
         };
   const chosenChoices = matching === null ? [] : [...matching.values()];
+  // マイルストーンの組は、名前が2つ以上ないと保存できない(docs/データ構造.md「milestoneGroups」)
+  const minSpellings = matchingKind === "milestone" ? 2 : 1;
   const saveMatching = () => {
     const spellings = collectSpellings(chosenChoices);
-    if (spellings.length === 0) return;
-    if (!writeHandoff(nameMatchingStore, { version: 1, kind: "assignee", spellings })) {
+    if (spellings.length < minSpellings) return;
+    if (!writeHandoff(nameMatchingStore, { version: 1, kind: matchingKind, spellings })) {
       setMatchingNote(
-        "選んだ担当者名を設定の画面へ渡せませんでした。このブラウザーでは、タブの一時保存を使えません",
+        `選んだ${matchingKind === "milestone" ? "マイルストーン名" : "担当者名"}を設定の画面へ渡せませんでした。このブラウザーでは、タブの一時保存を使えません`,
       );
       return;
     }
@@ -341,6 +355,7 @@ function Board({
         />
         <SearchBox
           tasks={pullScope}
+          milestoneTips={milestoneTips}
           keywords={keywords}
           onChange={setKeywords}
           onSave={onSaveSearch}
@@ -361,11 +376,20 @@ function Board({
         />
         <NameMatchingBar
           active={matching !== null}
+          kind={matchingKind}
+          onKind={(next) => {
+            // 種類が変わると、選んだ名前の意味が変わるので、選択を捨てる
+            setMatchingKind(next);
+            setMatching(new Map());
+            setMatchingNote("");
+          }}
+          minSpellings={minSpellings}
           canStart={view !== "burndown"}
           choiceCount={chosenChoices.length}
           spellingCount={collectSpellings(chosenChoices).length}
           note={matchingNote}
           onStart={() => {
+            setMatchingKind("assignee");
             setMatching(new Map());
             setMatchingNote("");
           }}

@@ -21,6 +21,7 @@ const valid: SettingsDocument = {
     { urlPrefix: "https://gitlab.example.co.jp/", service: "gitlab", tokenEnv: "GITLAB_TOKEN_X" },
   ],
   members: [{ name: "山田太郎", accounts: ["taro", "tyamada"] }],
+  milestoneGroups: [{ name: "v1.2", milestones: ["v1.2 リリース", "release-1.2"] }],
 };
 
 const errors = (input: unknown) => {
@@ -34,9 +35,11 @@ describe("checkSettings", () => {
   });
 
   it("空の設定は通る", () => {
-    expect(checkSettings({ projects: [], credentials: [], members: [] })).toEqual({
+    expect(
+      checkSettings({ projects: [], credentials: [], members: [], milestoneGroups: [] }),
+    ).toEqual({
       ok: true,
-      value: { projects: [], credentials: [], members: [] },
+      value: { projects: [], credentials: [], members: [], milestoneGroups: [] },
     });
   });
 
@@ -145,5 +148,106 @@ describe("usableSettings", () => {
       value: { ...valid, members: [{ name: "山田", accounts: ["a"] }] },
       issues: ["members[1].name"],
     });
+  });
+
+  it("マイルストーンの組: 名前の重なりは、その名前だけをあとの組から外す。2つ未満になった組と、ほかの間違いのある組は使わない", () => {
+    const document: SettingsDocument = {
+      ...valid,
+      milestoneGroups: [
+        { name: "上", milestones: ["a", "b"] },
+        { name: "下", milestones: ["b", "c", "d"] },
+        { name: "消える", milestones: ["a", "e"] },
+        { name: "", milestones: ["f", "g"] },
+        { name: "短い", milestones: ["h"] },
+      ],
+    };
+    expect(usableSettings(document)).toEqual({
+      value: {
+        ...valid,
+        milestoneGroups: [
+          { name: "上", milestones: ["a", "b"] },
+          { name: "下", milestones: ["c", "d"] },
+        ],
+      },
+      issues: [
+        "milestoneGroups[1].milestones[0]",
+        "milestoneGroups[2].milestones[0]",
+        "milestoneGroups[3].name",
+        "milestoneGroups[4].milestones",
+      ],
+    });
+  });
+});
+
+describe("マイルストーンの組の保存の検査(match-milestones/keep-one-group-per-name)", () => {
+  const group = (name: string, milestones: unknown) => ({ name, milestones });
+
+  it("正しい組は通る。milestoneGroups がなければ空として受ける", () => {
+    expect(checkSettings({ ...valid, milestoneGroups: [group("v", ["a", "b"])] }).ok).toBe(true);
+    const without = {
+      projects: valid.projects,
+      credentials: valid.credentials,
+      members: valid.members,
+    };
+    expect(checkSettings(without)).toEqual({ ok: true, value: { ...valid, milestoneGroups: [] } });
+  });
+
+  it("すでに別の組に入っている名前は断り、重なった場所を示す(同じ組の中も)", () => {
+    expect(
+      errors({
+        ...valid,
+        milestoneGroups: [
+          group("上", ["a", "b"]),
+          group("下", ["b", "c"]),
+          group("同", ["d", "d"]),
+        ],
+      }),
+    ).toEqual([
+      { path: "milestoneGroups[1].milestones[0]", code: "milestone-duplicate" },
+      { path: "milestoneGroups[2].milestones[1]", code: "milestone-duplicate" },
+    ]);
+  });
+
+  it("題の長さと重なり、名前が2つ未満を断る。名前が文字列でないときと配列でないときは shape", () => {
+    expect(
+      errors({
+        ...valid,
+        milestoneGroups: [
+          group("", ["a", "b"]),
+          group("x".repeat(101), ["c", "d"]),
+          group("同", ["e", "f"]),
+          group("同", ["g", "h"]),
+          group("短", ["i"]),
+        ],
+      }),
+    ).toEqual([
+      { path: "milestoneGroups[0].name", code: "name-length" },
+      { path: "milestoneGroups[1].name", code: "name-length" },
+      { path: "milestoneGroups[3].name", code: "name-duplicate" },
+      { path: "milestoneGroups[4].milestones", code: "milestones-short" },
+    ]);
+    expect(
+      errors({
+        ...valid,
+        milestoneGroups: [group("型", ["j", 1]), group("配列でない", "k")],
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        { path: "milestoneGroups[0].milestones[1]", code: "shape" },
+        { path: "milestoneGroups[1].milestones", code: "shape" },
+      ]),
+    );
+  });
+
+  it("milestoneGroups が配列でなければ shape。結果に入力した文字列を入れない", () => {
+    expect(errors({ ...valid, milestoneGroups: "x" })).toEqual([
+      { path: "milestoneGroups", code: "shape" },
+    ]);
+    const secret = "SECRET-MILESTONE";
+    expect(
+      JSON.stringify(
+        checkSettings({ ...valid, milestoneGroups: [group(secret, [secret, secret])] }),
+      ),
+    ).not.toContain(secret);
   });
 });

@@ -4,7 +4,7 @@ import type { BoardTask } from "../../core/messages";
 import type { ListEntry } from "../../core/list-tree";
 import type { ListSort, ListSortColumn } from "../../core/list-sort";
 import { statusLabel } from "./labels";
-import { AssigneeNames } from "./AssigneeNames";
+import { AssigneeNames, MilestoneNames, choosingMilestones } from "./AssigneeNames";
 import type { NameMatchingControl } from "./AssigneeNames";
 import { TaskIcons } from "./TaskIcons";
 import { PullTags } from "./PullTags";
@@ -160,6 +160,11 @@ export function TaskList({
                     </button>
                   )}
                 </div>
+                {choosingMilestones(task, nameMatching) && (
+                  <div class="task-milestones">
+                    <MilestoneNames task={task} matching={nameMatching} />
+                  </div>
+                )}
                 <PullTags task={task} />
                 {child && entry.task.kind !== "issue" && entry.strength === "comment" && (
                   <span class="task-relationship-strength">コメントで言及</span>

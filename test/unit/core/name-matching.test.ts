@@ -50,7 +50,7 @@ describe("受け渡しデータの検査", () => {
     ["JSON でない", "{"],
     ["配列", "[]"],
     ["未知のバージョン", JSON.stringify({ ...ok, version: 2 })],
-    ["未知の種類", JSON.stringify({ ...ok, kind: "milestone" })],
+    ["未知の種類", JSON.stringify({ ...ok, kind: "tag" })],
     ["表記が配列でない", JSON.stringify({ ...ok, spellings: "a" })],
     ["表記が空", JSON.stringify({ ...ok, spellings: [] })],
     ["文字列でない表記", JSON.stringify({ ...ok, spellings: ["a", 1] })],

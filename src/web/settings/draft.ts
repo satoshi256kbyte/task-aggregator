@@ -32,6 +32,10 @@ export function toDraft(settings: SettingsDocument): SettingsDraft {
       tokenEnv: c.tokenEnv,
     })),
     members: settings.members.map((m) => ({ name: m.name, accounts: [...m.accounts] })),
+    milestoneGroups: settings.milestoneGroups.map((g) => ({
+      name: g.name,
+      milestones: [...g.milestones],
+    })),
   };
 }
 
@@ -59,6 +63,10 @@ export function fromDraft(draft: SettingsDraft): SettingsDocument {
       return credential;
     }),
     members: draft.members.map((row) => ({ name: row.name, accounts: [...row.accounts] })),
+    milestoneGroups: draft.milestoneGroups.map((row) => ({
+      name: row.name,
+      milestones: [...row.milestones],
+    })),
   };
 }
 

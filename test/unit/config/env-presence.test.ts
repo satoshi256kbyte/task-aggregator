@@ -9,6 +9,7 @@ const settings: SettingsDocument = {
   ],
   credentials: [{ urlPrefix: "https://other.backlog.jp/", tokenEnv: "BACKLOG_API_KEY_OTHER" }],
   members: [],
+  milestoneGroups: [],
 };
 
 describe("presenceNames", () => {

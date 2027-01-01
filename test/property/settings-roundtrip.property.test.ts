@@ -58,6 +58,8 @@ const documentArb: fc.Arbitrary<SettingsDocument> = fc
     withKey: fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
     prefixes: fc.uniqueArray(slug, { maxLength: 3 }),
     memberNames: fc.uniqueArray(text, { maxLength: 3 }),
+    groupNames: fc.uniqueArray(text, { maxLength: 3 }),
+    groupMilestones: fc.uniqueArray(slug, { minLength: 6, maxLength: 6 }),
     accounts: fc.array(
       fc.array(fc.stringMatching(/^[a-z0-9]{1,8}$/), { minLength: 1, maxLength: 3 }),
       {
@@ -80,6 +82,11 @@ const documentArb: fc.Arbitrary<SettingsDocument> = fc
       tokenEnv: `GITHUB_TOKEN_${p.toUpperCase().replace(/-/g, "_")}`,
     })),
     members: r.memberNames.map((name, i) => ({ name, accounts: r.accounts[i] ?? ["x"] })),
+    // 名前は組どうしで重ならないよう、全体で重複のない6つを2つずつ配る
+    milestoneGroups: r.groupNames.map((name, i) => ({
+      name,
+      milestones: r.groupMilestones.slice(i * 2, i * 2 + 2),
+    })),
   }));
 
 test.prop([documentArb], { numRuns: 100 })(

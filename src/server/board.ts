@@ -59,6 +59,7 @@ export interface LoadedBoardSettings {
   /** 正規化したトークンの割り当て。重なった行は使わない */
   credentials: CredentialRule[];
   members: { name: string; accounts: string[] }[];
+  milestoneGroups: { name: string; milestones: string[] }[];
 }
 
 /**
@@ -71,7 +72,12 @@ export function loadBoardSettings(db: Db): LoadedBoardSettings {
     origin: "user",
     home: "/",
   });
-  return { projects, credentials, members: settings.members };
+  return {
+    projects,
+    credentials,
+    members: settings.members,
+    milestoneGroups: settings.milestoneGroups,
+  };
 }
 
 function savedSearchesForProject(db: Db, projectName: string): SavedSearchSummary[] {
@@ -149,7 +155,7 @@ export function buildBoard(
   memory: SyncMemory,
   refresh: RefreshStatus,
 ): BoardState | null {
-  const { projects, members } = loadBoardSettings(db);
+  const { projects, members, milestoneGroups } = loadBoardSettings(db);
   const project = projects.find((p) => p.name === query.project);
   if (project === undefined) return null;
   const scope = scopeOf(query, project);
@@ -167,6 +173,7 @@ export function buildBoard(
     memory.comments,
     memory.reviewFailed,
     memory.incompleteWaits,
+    milestoneGroups,
   );
   const urls = openUrls(project.sources, cache);
   const tasks: BoardTask[] = state.tasks.map((task) => {

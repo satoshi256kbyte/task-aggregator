@@ -129,7 +129,7 @@ describe("0005 の親課題の列(docs/データ構造.md「マイグレーシ�
     db.prepare("INSERT INTO projects (id, position, name) VALUES (1, 0, '残る案件')").run();
     db.prepare("INSERT INTO source_cache VALUES ('k', '2026-12-01T00:00:00Z', 1, NULL)").run();
     const result = migrate(db, loadMigrations());
-    expect(result).toMatchObject({ ok: true, applied: [5] });
+    expect(result).toMatchObject({ ok: true, applied: [5, 6] });
     expect(rebuiltCache(result)).toBe(true);
     expect(db.prepare("SELECT COUNT(*) AS n FROM source_cache").get()).toEqual({ n: 0 });
     expect(db.prepare("SELECT name FROM projects").all()).toEqual([{ name: "残る案件" }]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { draftFromSettings, draftToSettings, validateDraft } from "../../src/config/settings-draft";
 import type { SettingsDraft } from "../../src/core/settings-messages";
 
-const empty: SettingsDraft = { projects: [], credentials: [], members: [] };
+const empty: SettingsDraft = { projects: [], credentials: [], members: [], milestoneGroups: [] };
 const src = (url: string, startField = "", dueField = "", csv = "") => ({
   url,
   startField,
@@ -238,6 +238,7 @@ describe("draftToSettings(FR-003、FR-010)", () => {
         ],
         credentials: [cred("https://github.com/", "T"), cred("https://g.example/", "U", "gitlab")],
         members: [{ name: "山田", accounts: ["y"] }],
+        milestoneGroups: [{ name: "v1", milestones: ["a", "b"] }],
       }),
     ).toEqual({
       projects: [
@@ -256,6 +257,7 @@ describe("draftToSettings(FR-003、FR-010)", () => {
         { urlPrefix: "https://g.example/", tokenEnv: "U", service: "gitlab" },
       ],
       members: [{ name: "山田", accounts: ["y"] }],
+      milestoneGroups: [{ name: "v1", milestones: ["a", "b"] }],
     });
   });
 
@@ -282,6 +284,7 @@ describe("draftToSettings(FR-003、FR-010)", () => {
       projects: undefined,
       credentials: undefined,
       members: undefined,
+      milestoneGroups: undefined,
     });
   });
 });
@@ -298,6 +301,7 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
       ],
       credentials: undefined,
       members: [{ name: "山田", accounts: ["y"] }],
+      milestoneGroups: undefined,
     });
     expect(out.draft).toEqual({
       projects: [
@@ -309,6 +313,7 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
       ],
       credentials: [],
       members: [{ name: "山田", accounts: ["y"] }],
+      milestoneGroups: [],
     });
     expect(out.shapeNotice).toEqual([]);
     expect(out.oversize).toBe(false);
@@ -319,6 +324,7 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
       projects: [{ name: "A", sources: [{ url: BACKLOG, csv: "/data/issues.csv" }] }],
       credentials: undefined,
       members: undefined,
+      milestoneGroups: undefined,
     };
     const out = draftFromSettings(raw);
     expect(out.draft.projects[0]?.sources).toEqual([src(BACKLOG, "", "", "/data/issues.csv")]);
@@ -331,6 +337,7 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
       projects: [{ name: 123, sources: [{ url: "https://github.com/o/r" }] }, "x"],
       credentials: [{ urlPrefix: "https://github.com/", tokenEnv: ["A"] }],
       members: [{ name: "a", accounts: ["x", 5] }],
+      milestoneGroups: [{ name: "v1", milestones: ["a", 5] }],
     });
     expect(out.draft.projects[0]).toEqual({
       name: "123",
@@ -340,11 +347,13 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
     expect(out.draft.projects[1]).toEqual({ name: "", key: "", sources: [] });
     expect(out.draft.credentials[0]?.tokenEnv).toBe('["A"]');
     expect(out.draft.members[0]?.accounts).toEqual(["x", "5"]);
+    expect(out.draft.milestoneGroups[0]?.milestones).toEqual(["a", "5"]);
     const got = out.loadIssues.map((i) => `${i.path}:${i.kind}`);
     expect(got).toContain("projects[0].name:shape");
     expect(got).toContain("projects[1]:shape");
     expect(got).toContain("credentials[0].tokenEnv:shape");
     expect(got).toContain("members[0].accounts[1]:shape");
+    expect(got).toContain("milestoneGroups[0].milestones[1]:shape");
   });
 
   it("URL のクエリとユーザー情報は、形の違う行だけ *** にする", () => {
@@ -357,6 +366,7 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
       ],
       credentials: [{ urlPrefix: "http://x.example/?k=SECRET", tokenEnv: "T" }],
       members: [],
+      milestoneGroups: [],
     });
     const text = JSON.stringify(out.draft);
     expect(text).not.toContain("SECRET");
@@ -366,14 +376,24 @@ describe("draftFromSettings(FR-003、FR-010、FR-025、FR-028)", () => {
   });
 
   it("配列でない設定は空の表と shapeNotice", () => {
-    const out = draftFromSettings({ projects: "x", credentials: {}, members: 1 });
+    const out = draftFromSettings({
+      projects: "x",
+      credentials: {},
+      members: 1,
+      milestoneGroups: "y",
+    });
     expect(out.draft).toEqual(empty);
-    expect(out.shapeNotice).toEqual(["projects", "credentials", "members"]);
+    expect(out.shapeNotice).toEqual(["projects", "credentials", "members", "milestoneGroups"]);
   });
 
   it("上限を超えたら oversize で表に出さない", () => {
     const members = Array.from({ length: 1001 }, (_, i) => ({ name: String(i), accounts: ["a"] }));
-    const out = draftFromSettings({ projects: [project("A")], credentials: [], members });
+    const out = draftFromSettings({
+      projects: [project("A")],
+      credentials: [],
+      members,
+      milestoneGroups: [],
+    });
     expect(out.oversize).toBe(true);
     expect(out.draft).toEqual(empty);
   });

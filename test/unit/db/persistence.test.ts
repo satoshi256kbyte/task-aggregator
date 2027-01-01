@@ -19,6 +19,7 @@ const doc = {
   projects: [{ name: "残る案件", sources: ["https://github.com/org/repo"] }],
   credentials: [],
   members: [{ name: "山田", accounts: ["a"] }],
+  milestoneGroups: [{ name: "v1", milestones: ["a", "b"] }],
 };
 
 describe("設定の永続化", () => {
@@ -44,6 +45,7 @@ describe("設定の永続化", () => {
       projects: [],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     });
     db.close();
   });

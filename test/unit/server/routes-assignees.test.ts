@@ -47,6 +47,7 @@ beforeEach(() => {
       ],
       credentials: [],
       members: [{ name: "山田 太郎", accounts: ["taro", "t-yamada"] }],
+      milestoneGroups: [],
     },
     0,
   );
