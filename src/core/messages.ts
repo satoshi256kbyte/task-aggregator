@@ -195,6 +195,38 @@ export interface RefetchSummary {
   csv: number;
 }
 
+/** `GET /api/stale-tasks` の応答(docs/画面構成.md「HTTP API」)。控えの単位ごとの対象の件数 */
+export interface StaleTasksResponse {
+  days: number;
+  sources: {
+    /** 取得元の控えのキー */
+    sourceKey: string;
+    /** 控えが案件のキーで分かれているときだけ、案件の名前 */
+    projectName?: string;
+    label: string;
+    count: number;
+  }[];
+  total: number;
+  /** 控え全体の課題の件数 */
+  cacheTotal: number;
+}
+
+/** `POST /api/stale-tasks/delete` の本文 */
+export interface StaleTasksDeleteRequest {
+  days: number;
+  /** 確かめた合計の件数 */
+  expected: number;
+}
+
+export interface StaleTasksDeleteResponse {
+  deleted: number;
+  remaining: number;
+}
+
+/** 確かめたあとに件数が変わったとき(`changed`)と、更新中(`busy`)の 409 の本文。何も消していない */
+export type StaleTasksConflict =
+  { error: "changed"; current: StaleTasksResponse } | { error: "busy" };
+
 /** 範囲のクエリのない `GET /api/state` の応答 */
 export interface NavResponse {
   projects: NavProject[];
