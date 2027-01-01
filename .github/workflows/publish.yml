@@ -1,0 +1,85 @@
+name: publish
+
+# 版のタグ(v1.2.3 の形)を push したときだけ、イメージを非公開の ghcr.io へ置く。
+# PR と main への push では動かさない(docs/コンテナ.md の「イメージの置き場所」)。
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/task-aggregator
+      KEEP_VERSIONS: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: タグのコミットが main にあることを確かめる
+        run: |
+          set -eu
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
+      - name: 同じコミットの品質ゲートがすべて成功したことを確かめる
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # 自分自身(publish)は数えない。1つでも成功か飛ばしでないもの、または実行中のものがあれば止める
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.name != "publish") | "\(.name)\t\(.status)\t\(.conclusion)"' > checks.tsv
+          cat checks.tsv
+          for name in static unit mutation e2e image secrets workflows sca sast; do
+            grep --quiet --line-regexp "${name}"$'\tcompleted\t'"success" checks.tsv || {
+              echo "品質ゲート ${name} が、このコミットで成功していません" >&2
+              exit 1
+            }
+          done
+          if grep --invert-match --extended-regexp $'\tcompleted\t(success|skipped|neutral)$' checks.tsv; then
+            echo "成功していない検査があります" >&2
+            exit 1
+          fi
+      - name: ghcr.io にログインする
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+      - name: イメージをビルドして置く
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          docker build --tag "${IMAGE}:${version}" --tag "${IMAGE}:latest" .
+          docker push "${IMAGE}:${version}"
+          docker push "${IMAGE}:latest"
+      - name: 古い版を消す(版のタグは新しい KEEP_VERSIONS 個だけ残す)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          api="users/${GITHUB_REPOSITORY_OWNER}/packages/container/task-aggregator/versions"
+          gh api --paginate "${api}?per_page=100" > versions.json
+          # 新しい順に並べ、先頭の KEEP_VERSIONS 個と、latest が付いたものは残す
+          jq --slurp --raw-output --argjson keep "${KEEP_VERSIONS}" '
+            add
+            | [.[] | select(.metadata.container.tags | length > 0)]
+            | sort_by(.created_at) | reverse
+            | .[$keep:]
+            | map(select(.metadata.container.tags | index("latest") | not))
+            | .[].id
+          ' versions.json > old-ids.txt
+          while read -r id; do
+            echo "削除: ${id}"
+            gh api --method DELETE "${api}/${id}"
+          done < old-ids.txt
