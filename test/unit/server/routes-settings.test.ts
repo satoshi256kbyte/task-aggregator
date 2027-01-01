@@ -14,6 +14,7 @@ const doc = {
   projects: [{ name: "試験", sources: ["https://github.com/org/repo"] }],
   credentials: [],
   members: [],
+  milestoneGroups: [],
 };
 const put = (body: unknown) => t.app.request(`${BASE}/api/settings`, json(body));
 const get = () => t.app.request(`${BASE}/api/settings`);
@@ -22,7 +23,13 @@ describe("GET /api/settings", () => {
   it("revision 0 の空の設定", async () => {
     const res = await get();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ revision: 0, projects: [], credentials: [], members: [] });
+    expect(await res.json()).toEqual({
+      revision: 0,
+      projects: [],
+      credentials: [],
+      members: [],
+      milestoneGroups: [],
+    });
   });
 });
 
@@ -66,6 +73,7 @@ describe("PUT /api/settings", () => {
       projects: [],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     });
   });
 

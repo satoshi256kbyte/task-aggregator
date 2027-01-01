@@ -241,3 +241,48 @@ describe("キーワードで絞る", () => {
     );
   });
 });
+
+describe("マイルストーンの組の題(match-milestones/filter-by-group)", () => {
+  const GROUPED = [
+    task("1", {
+      milestones: ["v1.2"],
+      milestoneChoices: [{ displayName: "v1.2", spellings: ["v1.2 リリース", "release-1.2"] }],
+    }),
+    task("2", {
+      milestones: ["v1.2", "別"],
+      milestoneChoices: [
+        { displayName: "v1.2", spellings: ["v1.2 リリース", "release-1.2"] },
+        { displayName: "別", spellings: ["別"] },
+      ],
+    }),
+  ];
+
+  it("候補と札に、組の題を出し、ポインターを合わせると元の名前が見える。組でない名前には付けない", async () => {
+    const root = await mount(GROUPED);
+    await type(root, "v1");
+    expect(options(root)).toEqual(["マイルストーン: v1.2"]);
+    expect(root.querySelector("[role='option']")?.getAttribute("title")).toBe(
+      "v1.2 リリース、release-1.2",
+    );
+    await key(root, "Enter");
+    expect(keywords(root)).toEqual(["マイルストーン: v1.2"]);
+    expect(root.querySelector(".keyword-text")?.getAttribute("title")).toBe(
+      "v1.2 リリース、release-1.2",
+    );
+    await type(root, "別");
+    expect(root.querySelector("[role='option']")?.hasAttribute("title")).toBe(false);
+  });
+
+  it("組に入った元の名前は、候補に出ない", async () => {
+    const root = await mount(GROUPED);
+    await type(root, "release");
+    expect(options(root)).toEqual([]);
+  });
+
+  it("組の題を選ぶと、組に入ったどのマイルストーンの課題も並ぶ", async () => {
+    const root = await mount(GROUPED);
+    await showList(root);
+    await pick(root, "v1.2");
+    expect(listTitles(root)).toEqual(["題名 1", "題名 2"]);
+  });
+});

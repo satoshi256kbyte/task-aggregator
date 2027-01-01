@@ -1,4 +1,6 @@
 // 課題の画面に見せる内容を決める。保存した内容(控え)だけから作り、通信はしない(FR-003)。
+import { buildMilestoneIndex, resolveMilestones } from "./milestone";
+import type { MilestoneGroup, MilestoneIndex } from "./milestone";
 import { buildAssigneeIndex, choiceFor, resolve } from "./assignee";
 import type { AssigneeChoice, AssigneeEntry, AssigneeIndex, Member } from "./assignee";
 import type { SourceErrorKind } from "./errors";
@@ -46,7 +48,12 @@ export function sourcesInScope<S extends { key: string; service: Service }>(
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 
 /** Task から url を外す。Webview は id だけを持つ(FR-009) */
-function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView {
+function toView(
+  task: Task,
+  source: SourceInfo,
+  index: AssigneeIndex,
+  milestoneIndex: MilestoneIndex,
+): TaskView {
   const names: string[] = [];
   const tips: string[] = [];
   const choices: AssigneeChoice[] = [];
@@ -60,6 +67,7 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     }
     if (person.tip !== null && !tips.includes(person.tip)) tips.push(person.tip);
   }
+  const milestones = resolveMilestones(milestoneIndex, task.milestones);
   return {
     id: task.id,
     kind: task.kind,
@@ -72,7 +80,7 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     due: task.due,
     closedAt: task.closedAt,
     tags: task.tags,
-    milestones: task.milestones,
+    milestones: milestones.names,
     updatedAt: task.updatedAt,
     review: task.review,
     sourceKey: source.key,
@@ -80,6 +88,7 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     assigneeNames: names,
     assigneeTip: tips.length === 0 ? null : tips.join("、"),
     assigneeChoices: choices,
+    milestoneChoices: milestones.choices,
   };
 }
 
@@ -112,8 +121,10 @@ export function buildState(
   comments: ReadonlyMap<string, CommentStatus> = new Map(),
   reviewFailed: ReadonlySet<string> = new Set(),
   incompleteWaits: ReadonlyMap<string, number> = new Map(),
+  milestoneGroups: readonly MilestoneGroup[] = [],
 ): StateMessage {
   const index = indexOf(cache, members);
+  const milestoneIndex = buildMilestoneIndex(milestoneGroups);
   const views: TaskView[] = [];
   const stored: Task[] = [];
   const statuses: SourceStatus[] = [];
@@ -137,7 +148,7 @@ export function buildState(
     if (reviewFailed.has(source.key)) status.reviewFailed = true;
     statuses.push(status);
     for (const task of entry?.tasks ?? []) {
-      views.push(toView(task, source, index));
+      views.push(toView(task, source, index, milestoneIndex));
       stored.push(task);
     }
   }

@@ -28,10 +28,16 @@ export interface MemberRow {
   accounts: string[];
 }
 
+export interface MilestoneGroupRow {
+  name: string;
+  milestones: string[];
+}
+
 export interface SettingsDraft {
   projects: ProjectRow[];
   credentials: CredentialRow[];
   members: MemberRow[];
+  milestoneGroups: MilestoneGroupRow[];
 }
 
 export type SettingsName = keyof SettingsDraft;
@@ -51,7 +57,9 @@ export type IssueKind =
   | "prefix-duplicate"
   | "env-format"
   | "accounts-empty"
-  | "account-blank";
+  | "account-blank"
+  | "milestones-short"
+  | "milestone-duplicate";
 
 export interface SettingsIssue {
   /** `projects[1].sources[0]` の形。添字は0から */

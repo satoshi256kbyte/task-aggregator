@@ -20,6 +20,7 @@ const settings: SettingsDocument = {
     { urlPrefix: "https://gitlab.example.co.jp/", service: "gitlab", tokenEnv: "GITLAB_TOKEN_X" },
   ],
   members: [{ name: "山田", accounts: ["a", "b"] }],
+  milestoneGroups: [{ name: "v1", milestones: ["a", "b"] }],
 };
 
 describe("下書きの変換", () => {

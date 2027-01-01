@@ -9,7 +9,7 @@ export type SaveResult =
   | { ok: false; reason: "conflict"; revision: number };
 
 /**
- * 3つの設定を、1つのトランザクションで入れ直し、`revision` を 1 増やす。
+ * 4つの設定を、1つのトランザクションで入れ直し、`revision` を 1 増やす。
  * `expectedRevision` が、いまの値と違えば、何も書かない。検査は、呼び出し側が済ませてから渡す。
  */
 export function saveSettings(
@@ -22,7 +22,7 @@ export function saveSettings(
     if (current !== expectedRevision) return { ok: false, reason: "conflict", revision: current };
 
     db.exec(
-      "DELETE FROM project_sources; DELETE FROM projects; DELETE FROM credentials; DELETE FROM member_accounts; DELETE FROM members;",
+      "DELETE FROM project_sources; DELETE FROM projects; DELETE FROM credentials; DELETE FROM member_accounts; DELETE FROM members; DELETE FROM milestone_group_names; DELETE FROM milestone_groups;",
     );
 
     const insertProject = db.prepare("INSERT INTO projects (position, name, key) VALUES (?, ?, ?)");
@@ -66,6 +66,17 @@ export function saveSettings(
       const id = Number(insertMember.run(position, member.name).lastInsertRowid);
       member.accounts.forEach((account, order) => {
         insertAccount.run(id, order, account);
+      });
+    });
+
+    const insertGroup = db.prepare("INSERT INTO milestone_groups (position, name) VALUES (?, ?)");
+    const insertMilestone = db.prepare(
+      "INSERT INTO milestone_group_names (group_id, position, milestone) VALUES (?, ?, ?)",
+    );
+    document.milestoneGroups.forEach((group, position) => {
+      const id = Number(insertGroup.run(position, group.name).lastInsertRowid);
+      group.milestones.forEach((milestone, order) => {
+        insertMilestone.run(id, order, milestone);
       });
     });
 

@@ -2,6 +2,7 @@
 import { usableSettings } from "../config/settings-api";
 import type {
   ApiMember,
+  ApiMilestoneGroup,
   ApiProject,
   ApiSourceObject,
   SettingsDocument,
@@ -45,6 +46,15 @@ interface MemberRow {
 interface AccountRow {
   member_id: number;
   account: string;
+}
+
+interface GroupRow {
+  id: number;
+  name: string;
+}
+interface GroupNameRow {
+  group_id: number;
+  milestone: string;
 }
 
 function readDocument(db: Db): SettingsDocument {
@@ -96,7 +106,17 @@ function readDocument(db: Db): SettingsDocument {
     accounts: accounts.filter((a) => a.member_id === row.id).map((a) => a.account),
   }));
 
-  return { projects, credentials, members };
+  const groupNames = db
+    .prepare("SELECT group_id, milestone FROM milestone_group_names ORDER BY group_id, position")
+    .all() as GroupNameRow[];
+  const milestoneGroups: ApiMilestoneGroup[] = (
+    db.prepare("SELECT id, name FROM milestone_groups ORDER BY position").all() as GroupRow[]
+  ).map((row) => ({
+    name: row.name,
+    milestones: groupNames.filter((n) => n.group_id === row.id).map((n) => n.milestone),
+  }));
+
+  return { projects, credentials, members, milestoneGroups };
 }
 
 /**

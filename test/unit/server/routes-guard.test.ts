@@ -54,6 +54,7 @@ describe("許可リストにない Host と Origin は、どの入口でも 403"
       projects: [],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     });
   });
 

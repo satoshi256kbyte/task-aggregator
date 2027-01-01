@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import type { ApiMember, ApiProject } from "../../src/core/messages";
+import type { ApiMember, ApiMilestoneGroup, ApiProject } from "../../src/core/messages";
 import {
   gitlabReviewNode as fakeGitlabReviewNode,
   gitlabReviewsReply as fakeGitlabReviewsReply,
@@ -18,10 +18,11 @@ export async function putProjects(
   request: APIRequestContext,
   projects: ApiProject[],
   members: ApiMember[] = [],
+  milestoneGroups: ApiMilestoneGroup[] = [],
 ): Promise<void> {
   const current = (await (await request.get("/api/settings")).json()) as { revision: number };
   const res = await request.put("/api/settings", {
-    data: { revision: current.revision, projects, credentials: [], members },
+    data: { revision: current.revision, projects, credentials: [], members, milestoneGroups },
   });
   expect(res.status()).toBe(200);
 }

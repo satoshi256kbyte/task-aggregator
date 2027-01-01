@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { AssigneeChoice } from "../../../../src/core/assignee";
 import type { BoardTask } from "../../../../src/core/messages";
 import { choiceKey } from "../../../../src/core/name-matching";
+import type { NameMatchingControl } from "../../../../src/web/board/AssigneeNames";
+import { choosingMilestones } from "../../../../src/web/board/AssigneeNames";
 import { GanttView } from "../../../../src/web/board/GanttView";
 import { TaskList } from "../../../../src/web/board/TaskList";
 
@@ -50,15 +52,13 @@ function task(over: Partial<BoardTask> = {}): BoardTask {
 
 function control(selected: string[] = []) {
   const toggled: AssigneeChoice[] = [];
-  return {
-    toggled,
-    matching: {
-      selected: new Set(selected),
-      onToggle: (choice: AssigneeChoice) => {
-        toggled.push(choice);
-      },
+  const matching: NameMatchingControl = {
+    selected: new Set(selected),
+    onToggle: (choice: AssigneeChoice) => {
+      toggled.push(choice);
     },
   };
+  return { toggled, matching };
 }
 
 function mountGantt(tasks: BoardTask[], matching?: ReturnType<typeof control>["matching"]) {
@@ -155,5 +155,60 @@ describe("一覧の担当者名(名寄せ)", () => {
     const root = mountList([task({ assigneeChoices: [] })], control().matching);
     expect(cell(root)?.querySelector("button")).toBeNull();
     expect(cell(root)?.textContent).toBe("山田 太郎、zed");
+  });
+});
+
+describe("マイルストーンの名寄せ(match-milestones/start-from-board)", () => {
+  const release: AssigneeChoice = {
+    displayName: "v1.2",
+    spellings: ["v1.2 リリース", "release-1.2"],
+  };
+  const solo: AssigneeChoice = { displayName: "別", spellings: ["別"] };
+  const withMilestones = (over: Partial<BoardTask> = {}) =>
+    task({ milestones: ["v1.2", "別"], milestoneChoices: [release, solo], ...over });
+
+  it("ガント: マイルストーンを選ぶときだけ、題名の横に名前ごとの選択ボタンを出す。読み上げに課題の題名を含め、組の題には元の名前を付ける", () => {
+    const { matching } = control([choiceKey(release)]);
+    const root = mountGantt([withMilestones()], { ...matching, kind: "milestone" });
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>(".gantt-assignees button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(["v1.2", "別"]);
+    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    expect(buttons[0]?.getAttribute("aria-label")).toBe(
+      "「ログインを直す」のマイルストーン「v1.2」を選ぶ",
+    );
+    // 元の名前は、ポインターを合わせると見られる。組でない名前には付けない
+    expect(buttons[0]?.getAttribute("title")).toBe("v1.2 リリース、release-1.2");
+    expect(buttons[1]?.hasAttribute("title")).toBe(false);
+    // 担当者は、選ぶボタンにせず、文字のまま
+    expect(root.querySelectorAll(".gantt-assignees")[1]?.querySelector("button")).toBeNull();
+  });
+
+  it("一覧: 題名の下にマイルストーンの選択ボタンを出し、担当列は文字のまま。押すとその選択肢を渡す", async () => {
+    const { matching, toggled } = control();
+    const root = mountList([withMilestones()], { ...matching, kind: "milestone" });
+    expect(root.querySelector("tbody tr td:nth-child(6) button")).toBeNull();
+    await act(() => {
+      root.querySelectorAll<HTMLButtonElement>(".task-milestones button")[1]?.click();
+    });
+    expect(toggled).toEqual([solo]);
+  });
+
+  it("担当者を選ぶときと、通常のときは、マイルストーンのボタンを出さない", () => {
+    const { matching } = control();
+    expect(mountList([withMilestones()], matching).querySelector(".task-milestones")).toBeNull();
+    host?.remove();
+    expect(mountList([withMilestones()]).querySelector(".task-milestones")).toBeNull();
+    host?.remove();
+    const gantt = mountGantt([withMilestones()], matching);
+    expect(gantt.querySelector(".gantt-assignees")?.textContent).toBe("山田 太郎、zed");
+  });
+
+  it("マイルストーンのない課題には、マイルストーンを選ぶときも何も足さない", () => {
+    const { matching } = control();
+    const milestoneMatching = { ...matching, kind: "milestone" as const };
+    expect(choosingMilestones(task(), milestoneMatching)).toBe(false);
+    expect(choosingMilestones(withMilestones(), milestoneMatching)).toBe(true);
+    expect(choosingMilestones(withMilestones(), undefined)).toBe(false);
+    expect(choosingMilestones(withMilestones(), matching)).toBe(false);
   });
 });

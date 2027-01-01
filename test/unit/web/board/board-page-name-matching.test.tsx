@@ -42,7 +42,11 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
       { displayName: "zed", spellings: ["zed"] },
     ],
     tags: [],
-    milestones: [],
+    milestones: ["v1.2", "別"],
+    milestoneChoices: [
+      { displayName: "v1.2", spellings: ["v1.2 リリース", "release-1.2"] },
+      { displayName: "別", spellings: ["別"] },
+    ],
     assigneeTip: null,
     parentId: null,
     ...over,
@@ -57,6 +61,8 @@ const state: BoardState = {
     task("2", {
       assigneeNames: ["山田 太郎"],
       assigneeChoices: [{ displayName: "山田 太郎", spellings: ["yamada", "t-yamada"] }],
+      milestones: ["v1.2"],
+      milestoneChoices: [{ displayName: "v1.2", spellings: ["v1.2 リリース", "release-1.2"] }],
     }),
   ],
   sources: [
@@ -229,5 +235,81 @@ describe("名寄せ中の選択は、見せ方を変えても保つ", () => {
       ),
     );
     expect(button(root, "名寄せ")).toBeUndefined();
+  });
+});
+
+describe.each([
+  ["ガント", false],
+  ["一覧", true],
+])("課題の画面のマイルストーンの名寄せ(%s)", (_view, list) => {
+  const radio = (root: HTMLElement, label: string) =>
+    [...root.querySelectorAll<HTMLInputElement>("input[type='radio']")].find(
+      (r) => r.parentElement?.textContent === label,
+    );
+  const milestones = (root: HTMLElement) => names(root);
+
+  it("始めると種類は担当者。マイルストーンを選ぶと、担当者の名前のボタンは消え、マイルストーンの名前が選べる。種類を替えると選択を捨てる", async () => {
+    const { root } = await mount({ list });
+    await click(button(root, "名寄せ"));
+    expect(radio(root, "担当者")?.checked).toBe(true);
+    await click(names(root)[0]);
+    expect(button(root, "名寄せを保存")?.disabled).toBe(false);
+
+    await click(radio(root, "マイルストーン"));
+    expect(radio(root, "マイルストーン")?.checked).toBe(true);
+    expect(milestones(root).map((b) => b.textContent)).toEqual(["v1.2", "別", "v1.2"]);
+    expect(milestones(root).every((b) => b.getAttribute("aria-pressed") === "false")).toBe(true);
+    expect(status(root)).toContain("選んでいるマイルストーン名は0件");
+    expect(button(root, "名寄せを保存")?.disabled).toBe(true);
+  });
+
+  it("名前が2つ以上にならないと、保存できない。組の名前は、その組の全部の名前として数える", async () => {
+    const { root } = await mount({ list });
+    await click(button(root, "名寄せ"));
+    await click(radio(root, "マイルストーン"));
+    // 「別」は名前1つだけ
+    await click(milestones(root)[1]);
+    expect(button(root, "名寄せを保存")?.disabled).toBe(true);
+    await click(milestones(root)[1]);
+    // 組の題は、元の名前が2つある
+    await click(milestones(root)[0]);
+    expect(status(root)).toContain("選んでいるマイルストーン名は1件です(表記 2件)");
+    expect(button(root, "名寄せを保存")?.disabled).toBe(false);
+  });
+
+  it("保存すると、kind が milestone の一時データに、選んだ名前を重複なしで置き、設定へ移る", async () => {
+    const { store, data } = fakeStore();
+    const { root, navigate } = await mount({ list, store });
+    await click(button(root, "名寄せ"));
+    await click(radio(root, "マイルストーン"));
+    await click(milestones(root)[0]);
+    await click(milestones(root)[1]);
+    await click(button(root, "名寄せを保存"));
+    expect(JSON.parse(data.get(NAME_MATCHING_STORAGE_KEY) ?? "null")).toEqual({
+      version: 1,
+      kind: "milestone",
+      spellings: ["v1.2 リリース", "release-1.2", "別"],
+    });
+    expect(navigate).toHaveBeenCalledWith("/settings");
+  });
+
+  it("一時データを書けなければ、移らずにマイルストーン名だと知らせる", async () => {
+    const { store } = fakeStore(true);
+    const { root, navigate } = await mount({ list, store });
+    await click(button(root, "名寄せ"));
+    await click(radio(root, "マイルストーン"));
+    await click(milestones(root)[0]);
+    await click(button(root, "名寄せを保存"));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(root.querySelector(".name-matching-note")?.textContent).toContain("マイルストーン名");
+  });
+
+  it("やめて始め直すと、種類は担当者に戻る", async () => {
+    const { root } = await mount({ list });
+    await click(button(root, "名寄せ"));
+    await click(radio(root, "マイルストーン"));
+    await click(button(root, "名寄せをやめる"));
+    await click(button(root, "名寄せ"));
+    expect(radio(root, "担当者")?.checked).toBe(true);
   });
 });

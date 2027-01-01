@@ -41,12 +41,16 @@ const sample: SettingsDocument = {
     { name: "山田", accounts: ["b", "a"] },
     { name: "佐藤", accounts: ["s"] },
   ],
+  milestoneGroups: [
+    { name: "v1.2", milestones: ["v1.2 リリース", "v1.2", "release-1.2"] },
+    { name: "v2", milestones: ["v2.0", "release-2"] },
+  ],
 };
 
 describe("設定の読み書き", () => {
   it("空の DB を読むと、revision 0 の空の設定", () => {
     expect(readSettings(db)).toEqual({
-      settings: { revision: 0, projects: [], credentials: [], members: [] },
+      settings: { revision: 0, projects: [], credentials: [], members: [], milestoneGroups: [] },
       issues: [],
     });
   });
@@ -58,18 +62,21 @@ describe("設定の読み書き", () => {
 
   it("保存は、前の中身を入れ直す", () => {
     saveSettings(db, sample, 0);
-    saveSettings(db, { projects: [], credentials: [], members: [] }, 1);
+    saveSettings(db, { projects: [], credentials: [], members: [], milestoneGroups: [] }, 1);
     expect(readSettings(db).settings).toEqual({
       revision: 2,
       projects: [],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     });
   });
 
   it("revision が違えば、何も書かずに、いまの revision を返す", () => {
     saveSettings(db, sample, 0);
-    expect(saveSettings(db, { projects: [], credentials: [], members: [] }, 0)).toEqual({
+    expect(
+      saveSettings(db, { projects: [], credentials: [], members: [], milestoneGroups: [] }, 0),
+    ).toEqual({
       ok: false,
       reason: "conflict",
       revision: 1,
@@ -83,6 +90,7 @@ describe("設定の読み書き", () => {
       projects: [{ name: "壊れる", sources: [123 as unknown as string] }],
       credentials: [],
       members: [],
+      milestoneGroups: [],
     };
     expect(() => saveSettings(db, broken, 1)).toThrow();
     expect(readSettings(db).settings).toEqual({ revision: 1, ...sample });

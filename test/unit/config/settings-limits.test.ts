@@ -33,6 +33,13 @@ function full(): SettingsDocument {
           ? Array.from({ length: 1000 }, (_, j) => `a${at(j)}`)
           : [`m${at(i)}`, "x".repeat(4096)],
     })),
+    milestoneGroups: Array.from({ length: 1000 }, (_, i) => ({
+      name: `組${at(i)}`,
+      milestones:
+        i === 0
+          ? Array.from({ length: 1000 }, (_, j) => `a${at(j)}`)
+          : [`m${at(i)}`, `${"x".repeat(4090)}${at(i)}`],
+    })),
   };
 }
 

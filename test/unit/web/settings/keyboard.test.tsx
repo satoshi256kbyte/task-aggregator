@@ -23,6 +23,7 @@ const settings: SettingsResponse = {
   projects: [{ name: "A", sources: ["https://github.com/o/r"] }],
   credentials: [{ urlPrefix: "https://github.com/o/", tokenEnv: "T" }],
   members: [{ name: "山田", accounts: ["a"] }],
+  milestoneGroups: [{ name: "v1", milestones: ["a", "b"] }],
 };
 const api: SettingsApi = {
   load: () => Promise.resolve(settings),
@@ -55,23 +56,23 @@ describe("キーボードだけで操作できる", () => {
     const root = await mount();
     expect(
       [...root.querySelectorAll("[role='tab']")].map((t) => t.getAttribute("tabindex")),
-    ).toEqual(["0", "-1", "-1"]);
+    ).toEqual(["0", "-1", "-1", "-1"]);
     await key(document.getElementById("tab-projects"), "ArrowRight");
     expect(selected(root)).toBe("tab-credentials");
     expect(document.activeElement?.id).toBe("tab-credentials");
     await key(document.getElementById("tab-credentials"), "End");
-    expect(selected(root)).toBe("tab-members");
-    await key(document.getElementById("tab-members"), "ArrowRight");
+    expect(selected(root)).toBe("tab-milestoneGroups");
+    await key(document.getElementById("tab-milestoneGroups"), "ArrowRight");
     expect(selected(root)).toBe("tab-projects");
     await key(document.getElementById("tab-projects"), "ArrowLeft");
-    expect(selected(root)).toBe("tab-members");
-    await key(document.getElementById("tab-members"), "Home");
+    expect(selected(root)).toBe("tab-milestoneGroups");
+    await key(document.getElementById("tab-milestoneGroups"), "Home");
     expect(selected(root)).toBe("tab-projects");
   });
 
   it("どの表でも、入力欄とボタンに読み上げの名前があり、ボタンは button 要素", async () => {
     const root = await mount();
-    for (const id of ["tab-projects", "tab-credentials", "tab-members"]) {
+    for (const id of ["tab-projects", "tab-credentials", "tab-members", "tab-milestoneGroups"]) {
       await act(() => {
         document.getElementById(id)?.click();
       });

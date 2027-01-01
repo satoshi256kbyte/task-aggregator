@@ -6,11 +6,8 @@ import { MAX_ITEMS, MAX_STRING } from "./settings-messages";
 /** 同じタブの sessionStorage に置くときの名前 */
 export const NAME_MATCHING_STORAGE_KEY = "task-multi-tracker:name-matching";
 
-/**
- * 受け渡す種類。今回は担当者だけ。
- * マイルストーン(Issue #86)は、ここへ足す。形(version、kind、spellings)は変えない
- */
-export const HANDOFF_KINDS = ["assignee"] as const;
+/** 受け渡す種類。担当者とマイルストーン。形(version、kind、spellings)は種類によらず同じ */
+export const HANDOFF_KINDS = ["assignee", "milestone"] as const;
 export type HandoffKind = (typeof HANDOFF_KINDS)[number];
 
 export interface NameMatchingHandoff {
