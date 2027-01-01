@@ -44,7 +44,8 @@ TMT_E2E_PORT_BASE=28080 corepack pnpm run test:e2e
 corepack pnpm exec playwright install chromium
 ```
 
-配るのは Docker のイメージだけで、どのレジストリにも公開しません。作り方と起動のしかたは [docs/コンテナ.md](docs/コンテナ.md) にあります。
+配るのは Docker のイメージだけです。公開のレジストリには置きません。
+置くのは、非公開の GitHub Container Registry(`ghcr.io`)だけです。作り方と起動のしかたは [docs/コンテナ.md](docs/コンテナ.md) にあります。
 
 ## 動かして試す
 
