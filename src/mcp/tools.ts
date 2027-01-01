@@ -34,6 +34,7 @@ export const listTasksInput = {
   assignees: keywordList,
   milestones: keywordList,
   tags: keywordList,
+  match: z.enum(["by-kind", "all", "any"]).optional(),
   limit: z.number().int().min(1).max(MAX_LIMIT).optional(),
   cursor: z.string().min(1).max(MAX_TEXT_LENGTH).optional(),
 };
@@ -55,6 +56,7 @@ function filterOf(args: ListTasksArgs): TaskFilter {
     ...(args.assignees === undefined ? {} : { assignees: args.assignees }),
     ...(args.milestones === undefined ? {} : { milestones: args.milestones }),
     ...(args.tags === undefined ? {} : { tags: args.tags }),
+    ...(args.match === undefined ? {} : { match: args.match }),
   };
 }
 

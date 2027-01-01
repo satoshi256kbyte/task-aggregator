@@ -15,6 +15,7 @@ describe("保存した検索条件の検査", () => {
       ok: true,
       value: {
         name: "今週の担当分",
+        match: "by-kind",
         keywords: [
           { kind: "assignee", value: "山田 太郎" },
           { kind: "tag", value: "重要" },
@@ -26,8 +27,21 @@ describe("保存した検索条件の検査", () => {
   it("空のキーワード配列は受け付ける", () => {
     expect(validateSavedSearchInput({ name: "全部", keywords: [] })).toEqual({
       ok: true,
-      value: { name: "全部", keywords: [] },
+      value: { name: "全部", match: "by-kind", keywords: [] },
     });
+  });
+
+  it("組み合わせ方は by-kind、all、any を受け付け、省略は by-kind、ほかは値を返さず断る", () => {
+    for (const match of ["by-kind", "all", "any"]) {
+      expect(validateSavedSearchInput({ name: "x", match, keywords: [] })).toMatchObject({
+        ok: true,
+        value: { match },
+      });
+    }
+    const bad = validateSavedSearchInput({ name: "x", match: "秘密", keywords: [] });
+    expect(bad).toEqual({ ok: false, errors: [{ path: "match", code: "match" }] });
+    expect(JSON.stringify(bad)).not.toContain("秘密");
+    expect(validateSavedSearchInput({ name: "x", match: null, keywords: [] }).ok).toBe(false);
   });
 
   it("名前の長さ、キーワードの形、種類ごとの上限を返す", () => {

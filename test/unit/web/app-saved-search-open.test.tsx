@@ -24,7 +24,14 @@ it("App は URL の保存条件を BoardPage へ渡す", async () => {
       {
         name: "案件A",
         services: [],
-        savedSearches: [{ id: 3, name: "条件", keywords: [{ kind: "tag", value: "重要" }] }],
+        savedSearches: [
+          {
+            id: 3,
+            name: "条件",
+            match: "by-kind" as const,
+            keywords: [{ kind: "tag", value: "重要" }],
+          },
+        ],
       },
     ],
     missingConnections: [],

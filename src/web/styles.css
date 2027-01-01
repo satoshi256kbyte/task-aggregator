@@ -191,16 +191,19 @@ input {
   gap: 6px;
   border: 1px solid var(--border);
 }
-/* 候補の一覧は、入力欄の下に重ねる */
+/* 候補の一覧は、入力欄の下に重ねる。検索ボックスと札は、上の帯の残りの幅を使い、札は折り返す */
 .search {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 24rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
-.search input {
-  min-width: 18em;
+.search input[role="combobox"] {
+  flex: 1 1 12rem;
+  min-width: 8rem;
 }
 .search-candidates {
   position: absolute;
@@ -210,27 +213,66 @@ input {
   margin: 2px 0 0;
   padding: 2px 0;
   min-width: 18em;
-  list-style: none;
+  max-width: 100%;
   background: var(--bg);
   color: var(--fg);
   border: 1px solid var(--border);
 }
-.search-candidates li {
+.search-group-title {
+  padding: 2px 8px;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.search-candidates [role="option"] {
   padding: 2px 8px;
   cursor: pointer;
 }
-.search-candidates li.active {
+.search-candidates [role="option"].active {
   background: var(--accent);
   color: var(--on-accent);
 }
-.search-none {
+.search-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.search-history-text {
+  overflow-wrap: anywhere;
+}
+.search-history-row button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.search-none,
+.search-announce,
+.search-history-note {
   margin: 0;
   color: var(--muted);
 }
-.keywords {
+.search-announce:empty {
+  display: none;
+}
+.search-history-note {
+  flex-basis: 100%;
+}
+.match-modes {
   display: inline-flex;
+  gap: 2px;
+}
+.match-modes [aria-checked="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.keywords {
+  display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 4px;
+  max-height: 7.5rem;
+  overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -239,9 +281,15 @@ input {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  max-width: 100%;
   padding: 0 2px 0 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+.keyword-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .keyword button {
   border: none;

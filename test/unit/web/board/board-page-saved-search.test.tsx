@@ -47,7 +47,12 @@ it("保存条件を初期の札へ反映する", async () => {
       <BoardPage
         api={api}
         query={{ project: "案件A", savedSearch: "3" }}
-        savedSearch={{ id: 3, name: "条件", keywords: [{ kind: "tag", value: "重要" }] }}
+        savedSearch={{
+          id: 3,
+          name: "条件",
+          match: "by-kind" as const,
+          keywords: [{ kind: "tag", value: "重要" }],
+        }}
         today="2026-12-26"
       />,
       host as HTMLElement,

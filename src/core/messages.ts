@@ -1,6 +1,6 @@
 // 画面とサーバーがやり取りする型。ここだけに書き、画面とサーバーの両方が使う。
 import type { AssigneeChoice, Person } from "./assignee";
-import type { Keyword } from "./search";
+import type { Keyword, MatchMode } from "./search";
 import type { SourceErrorKind } from "./errors";
 import type { Link } from "./links";
 import type { Service, Task } from "./types";
@@ -173,6 +173,8 @@ export interface NavSource {
 export interface SavedSearchSummary {
   id: number;
   name: string;
+  /** 保存したときの組み合わせ方。開いたときに画面の組み合わせ方にする */
+  match: MatchMode;
   keywords: Keyword[];
 }
 

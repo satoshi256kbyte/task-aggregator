@@ -2,7 +2,7 @@
 import type { Link } from "../core/links";
 import type { BoardTask, CommentStatus, SourceStatus } from "../core/messages";
 import { matchesKeywords } from "../core/search";
-import type { Keyword, KeywordKind } from "../core/search";
+import type { Keyword, KeywordKind, MatchMode } from "../core/search";
 import type { Service } from "../core/types";
 
 export interface TaskFilter {
@@ -12,6 +12,8 @@ export interface TaskFilter {
   assignees?: readonly string[];
   milestones?: readonly string[];
   tags?: readonly string[];
+  /** 組み合わせ方。省略は by-kind(これまでの決まり) */
+  match?: MatchMode;
 }
 
 /** 画面へ送るタスクから、元の表記を含むツールチップと、クエリのあるかもしれない URL を外したもの */
@@ -51,7 +53,7 @@ export function filterTasks(tasks: readonly BoardTask[], filter: TaskFilter): Bo
       (filter.service === undefined || task.service === filter.service) &&
       (filter.source === undefined || task.sourceKey === filter.source) &&
       (filter.closed === undefined || task.closed === filter.closed) &&
-      matchesKeywords(task, keywords),
+      matchesKeywords(task, keywords, filter.match),
   );
 }
 

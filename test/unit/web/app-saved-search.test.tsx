@@ -18,7 +18,12 @@ afterEach(async () => {
   host?.remove();
 });
 
-const savedSearch = { id: 3, name: "今週", keywords: [{ kind: "tag" as const, value: "重要" }] };
+const savedSearch = {
+  id: 3,
+  name: "今週",
+  match: "by-kind" as const,
+  keywords: [{ kind: "tag" as const, value: "重要" }],
+};
 
 const nav: NavResponse = {
   projects: [

@@ -50,6 +50,20 @@ describe("保存した検索条件の API", () => {
     expect(await res.json()).toMatchObject({ project: "案件A", name: "今週" });
   });
 
+  it("組み合わせ方を保存して返し、省略は by-kind、ほかの値は 422", async () => {
+    await put({});
+    const saved = await post({ project: "案件A", name: "全部", match: "all", keywords: [] });
+    expect(saved.status).toBe(201);
+    expect(await saved.json()).toMatchObject({ name: "全部", match: "all" });
+    const omitted = await post({ project: "案件A", name: "省略", keywords: [] });
+    expect(await omitted.json()).toMatchObject({ match: "by-kind" });
+    const bad = await post({ project: "案件A", name: "不正", match: "some", keywords: [] });
+    expect(bad.status).toBe(422);
+    expect(await bad.json()).toEqual({ errors: [{ path: "match", code: "match" }] });
+    const removed = await deleteSearch("案件A", 1);
+    expect(await removed.json()).toMatchObject({ match: "all" });
+  });
+
   it("案件がなく、または形が違うと値を返さず 422/404", async () => {
     expect((await post({ project: "ない", name: "x", keywords: [] })).status).toBe(404);
     await put({});

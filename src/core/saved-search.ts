@@ -1,8 +1,10 @@
-import type { Keyword } from "./search";
+import { isMatchMode } from "./search";
+import type { Keyword, MatchMode } from "./search";
 
 export type SavedSearchIssueCode =
   | "shape"
   | "name-length"
+  | "match"
   | "keyword-shape"
   | "keyword-kind"
   | "keyword-value"
@@ -16,6 +18,8 @@ export interface SavedSearchIssue {
 
 export interface SavedSearchInput {
   name: string;
+  /** 組み合わせ方。省略されたときは by-kind */
+  match: MatchMode;
   keywords: Keyword[];
 }
 
@@ -47,6 +51,12 @@ export function validateSavedSearchInput(input: unknown): SavedSearchValidation 
   const name = typeof rawName === "string" ? rawName.trim() : "";
   if (typeof rawName !== "string" || name.length < 1 || name.length > MAX_NAME) {
     errors.push({ path: "name", code: "name-length" });
+  }
+
+  // match は省略できる。省略すると by-kind(これまでの決まり)
+  const rawMatch = record.match;
+  if (rawMatch !== undefined && !isMatchMode(rawMatch)) {
+    errors.push({ path: "match", code: "match" });
   }
 
   const rawKeywords = record.keywords;
@@ -85,7 +95,14 @@ export function validateSavedSearchInput(input: unknown): SavedSearchValidation 
   });
 
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, value: { name, keywords: normalizeKeywords(keywords) } };
+  return {
+    ok: true,
+    value: {
+      name,
+      match: isMatchMode(rawMatch) ? rawMatch : "by-kind",
+      keywords: normalizeKeywords(keywords),
+    },
+  };
 }
 
 /** DB から読んだ行が保存条件として使えるかを値なしで確かめる。 */

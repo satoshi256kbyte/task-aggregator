@@ -83,7 +83,12 @@ export function loadBoardSettings(db: Db): LoadedBoardSettings {
 function savedSearchesForProject(db: Db, projectName: string): SavedSearchSummary[] {
   const projectId = projectIdByName(db, projectName);
   if (projectId === null) return [];
-  return readSavedSearches(db, projectId).map(({ id, name, keywords }) => ({ id, name, keywords }));
+  return readSavedSearches(db, projectId).map(({ id, name, match, keywords }) => ({
+    id,
+    name,
+    match,
+    keywords,
+  }));
 }
 
 export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavResponse {

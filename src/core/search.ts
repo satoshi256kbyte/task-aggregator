@@ -15,6 +15,26 @@ export interface Searchable {
   tags: readonly string[];
 }
 
+export const KIND_LABELS: Record<KeywordKind, string> = {
+  assignee: "担当者",
+  milestone: "マイルストーン",
+  tag: "タグ",
+};
+
+/** 読み上げの短い名前(「組み合わせ方: すべて。12件」) */
+export const MATCH_NAMES: Record<MatchMode, string> = {
+  "by-kind": "標準",
+  all: "すべて",
+  any: "どれか",
+};
+
+/** 切り替えの選びの名前 */
+export const MATCH_LABELS: Record<MatchMode, string> = {
+  "by-kind": "標準",
+  all: "すべて(AND)",
+  any: "どれか(OR)",
+};
+
 const KINDS: readonly KeywordKind[] = ["assignee", "milestone", "tag"];
 const MAX_PER_KIND = 10;
 
@@ -54,15 +74,37 @@ export function suggestions(tasks: readonly Searchable[], text: string): Keyword
   return result;
 }
 
+/** 組み合わせ方。`by-kind` が標準(これまでの決まり)、`all` はすべて(AND)、`any` はどれか(OR) */
+export type MatchMode = "by-kind" | "all" | "any";
+
+export const MATCH_MODES: readonly MatchMode[] = ["by-kind", "all", "any"];
+
+export function isMatchMode(value: unknown): value is MatchMode {
+  return value === "by-kind" || value === "all" || value === "any";
+}
+
+function hasValue(task: Searchable, keyword: Keyword): boolean {
+  const wanted = keyword.value.toLowerCase();
+  return valuesOf(task, keyword.kind).some((value) => value.toLowerCase() === wanted);
+}
+
 /**
- * キーワードに当てはまるか。種類の違うキーワードはすべてに、同じ種類のキーワードはどれかに当てはまるもの。
- * 値が同じかは、大文字と小文字を区別しない。キーワードがなければ、いつも当てはまる
+ * キーワードに当てはまるか。`by-kind`(既定)は、種類の違うキーワードはすべてに、同じ種類のキーワードはどれかに当てはまるもの。
+ * `all` は、すべてのキーワードに。`any` は、どれか1つに当てはまるもの。
+ * 値が同じかは、大文字と小文字を区別しない。キーワードがなければ、どの組み合わせ方でも、いつも当てはまる
  */
-export function matchesKeywords(task: Searchable, keywords: readonly Keyword[]): boolean {
+export function matchesKeywords(
+  task: Searchable,
+  keywords: readonly Keyword[],
+  match: MatchMode = "by-kind",
+): boolean {
+  if (keywords.length === 0) return true;
+  if (match === "all") return keywords.every((keyword) => hasValue(task, keyword));
+  if (match === "any") return keywords.some((keyword) => hasValue(task, keyword));
   return KINDS.every((kind) => {
-    const wanted = keywords.filter((k) => k.kind === kind).map((k) => k.value.toLowerCase());
-    if (wanted.length === 0) return true;
-    return valuesOf(task, kind).some((value) => wanted.includes(value.toLowerCase()));
+    const ofKind = keywords.filter((k) => k.kind === kind);
+    if (ofKind.length === 0) return true;
+    return ofKind.some((keyword) => hasValue(task, keyword));
   });
 }
 
@@ -72,4 +114,9 @@ export function addKeyword(keywords: readonly Keyword[], keyword: Keyword): Keyw
     (k) => k.kind === keyword.kind && k.value.toLowerCase() === keyword.value.toLowerCase(),
   );
   return exists ? [...keywords] : [...keywords, keyword];
+}
+
+/** 札を1つ外す。外したあとの並びは、外した1つを除いた元の並びと同じ */
+export function removeKeywordAt(keywords: readonly Keyword[], index: number): Keyword[] {
+  return keywords.filter((_, i) => i !== index);
 }

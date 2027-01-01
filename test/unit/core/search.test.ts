@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addKeyword, matchesKeywords, suggestions } from "../../../src/core/search";
+import {
+  addKeyword,
+  isMatchMode,
+  matchesKeywords,
+  removeKeywordAt,
+  suggestions,
+} from "../../../src/core/search";
 import type { Searchable } from "../../../src/core/search";
 
 const t = (assigneeNames: string[], milestones: string[], tags: string[]): Searchable => ({
@@ -83,5 +89,50 @@ describe("matchesKeywords", () => {
     const one = addKeyword([], { kind: "tag", value: "Bug" });
     expect(addKeyword(one, { kind: "tag", value: "bug" })).toEqual(one);
     expect(addKeyword(one, { kind: "milestone", value: "bug" })).toHaveLength(2);
+  });
+});
+
+describe("matchesKeywords の組み合わせ方(docs/機能-課題の絞り込み.md「条件の組み合わせ方を選ぶ」)", () => {
+  const task = t(["山田"], ["v1"], ["bug", "ui"]);
+  const assignee = { kind: "assignee" as const, value: "山田" };
+  const tagBug = { kind: "tag" as const, value: "BUG" };
+  const tagPerf = { kind: "tag" as const, value: "perf" };
+  const v2 = { kind: "milestone" as const, value: "v2" };
+
+  it("省略と by-kind は、違う種類はすべてに、同じ種類はどれかに当てはまる", () => {
+    expect(matchesKeywords(task, [assignee, tagBug, tagPerf])).toBe(true);
+    expect(matchesKeywords(task, [assignee, v2], "by-kind")).toBe(false);
+  });
+
+  it("all は、同じ種類でも、すべてのキーワードに当てはまるものだけ", () => {
+    expect(matchesKeywords(task, [tagBug, tagPerf], "all")).toBe(false);
+    expect(matchesKeywords(task, [tagBug, { kind: "tag", value: "UI" }, assignee], "all")).toBe(
+      true,
+    );
+  });
+
+  it("any は、種類にかかわらず、どれか1つに当てはまる", () => {
+    expect(matchesKeywords(task, [v2, tagPerf], "any")).toBe(false);
+    expect(matchesKeywords(task, [v2, assignee], "any")).toBe(true);
+  });
+
+  it("キーワードがなければ、どの組み合わせ方でも当てはまる", () => {
+    for (const mode of ["by-kind", "all", "any"] as const) {
+      expect(matchesKeywords(task, [], mode)).toBe(true);
+    }
+  });
+});
+
+describe("札を外す・組み合わせ方の型", () => {
+  it("removeKeywordAt は、指した1つだけを除く", () => {
+    const a = { kind: "tag" as const, value: "a" };
+    const b = { kind: "tag" as const, value: "b" };
+    expect(removeKeywordAt([a, b], 0)).toEqual([b]);
+    expect(removeKeywordAt([a, b], 5)).toEqual([a, b]);
+  });
+
+  it("isMatchMode は3つの名前だけ通す", () => {
+    expect(["by-kind", "all", "any"].every(isMatchMode)).toBe(true);
+    expect([undefined, "ALL", "", 1].some(isMatchMode)).toBe(false);
   });
 });

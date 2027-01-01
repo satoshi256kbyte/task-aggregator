@@ -21,7 +21,7 @@ import { BurndownView } from "./BurndownView";
 import { GanttView } from "./GanttView";
 import { SearchBox } from "./SearchBox";
 import { matchesKeywords } from "../../core/search";
-import type { Keyword } from "../../core/search";
+import type { Keyword, MatchMode } from "../../core/search";
 import { Problems } from "./Problems";
 import { RefreshStatus } from "./RefreshStatus";
 import { SERVICE_NAMES } from "./labels";
@@ -69,6 +69,8 @@ export interface BoardPageProps {
   nameMatchingStore?: HandoffStore | null;
   /** 設定の画面へ移る。渡さなければブラウザーの移動 */
   navigate?: (path: string) => void;
+  /** 検索の履歴を置く先。渡さなければブラウザーの localStorage。null は使えないこと */
+  historyStorage?: Storage | null;
 }
 
 /** 書き込みだけを使う。テストでは作り物を渡す */
@@ -145,8 +147,15 @@ interface BoardProps {
   nameMatchingStore: HandoffStore | null;
   navigate: (path: string) => void;
   initialKeywords: Keyword[];
+  initialMatch: MatchMode;
+  historyStorage?: Storage | null;
   onSaveSearch?:
-    ((name: string, keywords: readonly Keyword[]) => Promise<SavedSearchSaveOutcome>) | undefined;
+    | ((
+        name: string,
+        keywords: readonly Keyword[],
+        match: MatchMode,
+      ) => Promise<SavedSearchSaveOutcome>)
+    | undefined;
 }
 
 function Board({
@@ -163,6 +172,8 @@ function Board({
   nameMatchingStore,
   navigate,
   initialKeywords,
+  initialMatch,
+  historyStorage,
   onSaveSearch,
 }: BoardProps) {
   const initial = useMemo(() => defaultRange(today), [today]);
@@ -180,6 +191,8 @@ function Board({
   const sources = visibleSources(state.sources, filter);
   // 保存条件を開いたときだけ初期値にし、以後の札変更は画面内だけにする
   const [keywords, setKeywords] = useState<Keyword[]>(() => [...initialKeywords]);
+  // 組み合わせ方も、保存条件を開いたときだけ初期値にする。札がなくなったら標準に戻す
+  const [match, setMatch] = useState<MatchMode>(initialMatch);
   // PR/MRの絞り込みは画面内だけで行い、/api/stateのクエリには含めない。
   const inScope = state.tasks.filter((task) => inFilter(task, filter));
   const pullScope = pullOnly ? pullRequestsOnly(inScope) : inScope;
@@ -192,7 +205,7 @@ function Board({
       }
     }
   }
-  const shown = pullScope.filter((task) => matchesKeywords(task, keywords));
+  const shown = pullScope.filter((task) => matchesKeywords(task, keywords, match));
   const tasks = shown.filter((task) => inRange(task, range));
   const [selectedTags, setSelectedTags] = useState<ReadonlySet<Tag>>(new Set());
   const [listSort, setListSort] = useState<ListSort | null>(null);
@@ -357,7 +370,14 @@ function Board({
           tasks={pullScope}
           milestoneTips={milestoneTips}
           keywords={keywords}
-          onChange={setKeywords}
+          onChange={(next) => {
+            setKeywords(next);
+            if (next.length === 0) setMatch("by-kind");
+          }}
+          match={match}
+          onMatchChange={setMatch}
+          resultCount={shown.length}
+          {...(historyStorage === undefined ? {} : { historyStorage })}
           onSave={onSaveSearch}
         />
         <ViewSwitch
@@ -513,6 +533,7 @@ export function BoardPage({
     window.location.assign(path);
   },
   refreshStatus,
+  historyStorage,
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const ownStore = useMemo(
@@ -642,11 +663,13 @@ export function BoardPage({
           nameMatchingStore={nameMatchingStore}
           navigate={navigate}
           initialKeywords={savedSearch?.keywords ?? []}
+          initialMatch={savedSearch?.match ?? "by-kind"}
+          {...(historyStorage === undefined ? {} : { historyStorage })}
           onSaveSearch={
             saveSearch === undefined
               ? undefined
-              : async (name, keywords) => {
-                  const outcome = await saveSearch(loaded.state.projectName, name, keywords);
+              : async (name, keywords, match) => {
+                  const outcome = await saveSearch(loaded.state.projectName, name, keywords, match);
                   if (outcome.kind === "saved") onReloaded?.();
                   return outcome;
                 }

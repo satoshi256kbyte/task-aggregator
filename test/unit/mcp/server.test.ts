@@ -169,6 +169,47 @@ describe("list_tasks", () => {
     expect((tagged["tasks"] as { id: string }[]).map((t) => t.id)).toEqual(["1", "3", "5"]);
   });
 
+  it("match で組み合わせ方を選べ、cursor は match も含めた同じ入力でだけ使える", async () => {
+    const c = await connect();
+    const byKind = structured(
+      await c.callTool({
+        name: "list_tasks",
+        arguments: { project: "案件A", tags: ["bug"], assignees: ["山田"] },
+      }),
+    );
+    // 担当者の指定はどのタスクにも当てはまらないので、標準(違う種類はすべて)では0件
+    const omitted = (byKind["tasks"] as { id: string }[]).map((t) => t.id);
+    expect(omitted).toEqual([]);
+    const explicit = structured(
+      await c.callTool({
+        name: "list_tasks",
+        arguments: { project: "案件A", tags: ["bug"], assignees: ["山田"], match: "by-kind" },
+      }),
+    );
+    expect((explicit["tasks"] as { id: string }[]).map((t) => t.id)).toEqual(omitted);
+    const any = structured(
+      await c.callTool({
+        name: "list_tasks",
+        arguments: { project: "案件A", tags: ["bug"], assignees: ["山田"], match: "any", limit: 1 },
+      }),
+    );
+    expect((any["tasks"] as { id: string }[]).map((t) => t.id)).toEqual(["1"]);
+    const cursor = any["nextCursor"];
+    expect(cursor).not.toBeNull();
+    const mismatch = await c.callTool({
+      name: "list_tasks",
+      arguments: {
+        project: "案件A",
+        tags: ["bug"],
+        assignees: ["山田"],
+        match: "all",
+        limit: 1,
+        cursor,
+      },
+    });
+    expect(structured(mismatch)).toEqual({ error: "invalid-cursor" });
+  });
+
   it("別の入力の cursor と、控えが変わったあとの cursor は invalid-cursor で断る", async () => {
     const c = await connect();
     const first = structured(
@@ -211,6 +252,7 @@ describe("list_tasks", () => {
       { project: "案件A", tags: Array.from({ length: 21 }, (_, i) => `t${String(i)}`) },
       { project: "案件A", assignees: ["x".repeat(101)] },
       { project: "案件A", closed: "yes" },
+      { project: "案件A", match: "some" },
     ]) {
       const result = await call("list_tasks", args);
       expect(result.isError, JSON.stringify(args).slice(0, 80)).toBe(true);

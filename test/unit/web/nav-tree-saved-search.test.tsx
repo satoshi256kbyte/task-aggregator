@@ -22,7 +22,14 @@ const nav: NavResponse = {
     {
       name: "案件A",
       services: [],
-      savedSearches: [{ id: 3, name: "今週", keywords: [{ kind: "tag", value: "重要" }] }],
+      savedSearches: [
+        {
+          id: 3,
+          name: "今週",
+          match: "by-kind" as const,
+          keywords: [{ kind: "tag", value: "重要" }],
+        },
+      ],
     },
   ],
   missingConnections: [],
