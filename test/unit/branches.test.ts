@@ -9,6 +9,7 @@ function view(
   kind: TaskView["kind"],
   service: TaskView["service"] = "github",
   closed = false,
+  parentId: string | null = null,
 ): TaskView {
   return {
     id,
@@ -17,6 +18,7 @@ function view(
     title: id,
     status: "open",
     closed,
+    parentId,
     start: null,
     due: null,
     closedAt: null,
@@ -107,5 +109,46 @@ describe("ganttEntries", () => {
     const result = ganttEntries(tasks, [], all);
     expect(result.entries).toEqual([]);
     expect(result.unlinked).toBe(2);
+  });
+});
+
+describe("ganttEntries: 親課題と子課題(parent-child/see-issue-tree)", () => {
+  const tasks = [
+    view("a", "issue"),
+    view("b", "issue", "github", false, "a"),
+    view("p1", "pull_request"),
+    view("p2", "pull_request"),
+    view("z", "issue"),
+  ];
+  const links = [link("a", "p1"), link("b", "p2")];
+
+  it("一覧と同じ木の順で、親課題、親の枝、子課題、子課題の枝を並べ、深さを持つ", () => {
+    const { entries } = ganttEntries(tasks, links, all);
+    expect(shape(entries)).toEqual(["issue:a", "branch:p1", "issue:b", "branch:p2", "issue:z"]);
+    expect(entries.map((e) => e.depth)).toEqual([1, 2, 2, 3, 1]);
+  });
+
+  it("子課題を隠すと、子課題とその枝を隠す。隠した枝は、ほかの PR と MR の数に入れない", () => {
+    const result = ganttEntries(tasks, links, all, true);
+    expect(shape(result.entries)).toEqual(["issue:a", "branch:p1", "issue:z"]);
+    expect(result.unlinked).toBe(0);
+  });
+
+  it("親課題が絞り込みで見えない子課題は最上位に出し、子課題を隠しても残す", () => {
+    const filtered = ganttEntries(tasks, links, { services: ["github"], sourceKey: "none" });
+    expect(filtered.entries).toEqual([]);
+    const only = [tasks[1] as TaskView, tasks[2] as TaskView, tasks[3] as TaskView];
+    const result = ganttEntries(only, links, all, true);
+    expect(shape(result.entries)).toEqual(["issue:b", "branch:p2"]);
+    expect(result.entries.map((e) => e.depth)).toEqual([1, 2]);
+    expect(result.unlinked).toBe(1);
+  });
+
+  it("親子関係が循環していても、すべての課題が出る", () => {
+    const loop = [
+      view("a", "issue", "github", false, "b"),
+      view("b", "issue", "github", false, "a"),
+    ];
+    expect(shape(ganttEntries(loop, [], all).entries).sort()).toEqual(["issue:a", "issue:b"]);
   });
 });

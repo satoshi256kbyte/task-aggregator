@@ -12,6 +12,7 @@ function task(id: string, title: string, due: string | null): TaskView {
     title,
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due,
     updatedAt: "2026-12-01T00:00:00Z",

@@ -29,6 +29,12 @@ const PER_PAGE = 100;
 /** Backlog の「完了」の状態の id */
 const CLOSED_STATUS_ID = 4;
 
+/** 課題の応答の親(`parentIssueId`)。数の id で、課題キーではない。なし、null、数でないときは null */
+function parentIssueIdOf(raw: unknown): number | null {
+  const value = isRecord(raw) ? raw["parentIssueId"] : undefined;
+  return typeof value === "number" ? value : null;
+}
+
 function toTask(raw: unknown, host: string): Task | null {
   if (!isRecord(raw)) return null;
   const key = text(raw["issueKey"]);
@@ -83,6 +89,9 @@ export async function fetchBacklog(
 
   const refetch = options.refetch;
   const since = refetch === undefined ? toDate(options.since) : null;
+  // 親は数の id で返るので、今回読んだ課題の id から課題キーへ引く。親の詳細は呼ばない(docs/外部API.md)
+  const taskIdOf = new Map<number, string>();
+  const parentOf = new Map<string, number>();
   const pages = await collectPages<Task>(
     async (position) => {
       // 続きの位置はページの番号(1 から)。Backlog の API は offset なので、呼ぶときに直す(docs/データ構造.md)
@@ -99,7 +108,15 @@ export async function fetchBacklog(
       if (since !== null) query.set("updatedSince", since);
       const { json } = await requestJson(ctx, `${base}/issues?${query.toString()}`);
       const raw = expectArray(json, source.label);
-      const items = raw.flatMap((r) => toTask(r, source.host) ?? []);
+      const items = raw.flatMap((r) => {
+        const task = toTask(r, source.host);
+        if (task === null) return [];
+        const issueId = isRecord(r) ? r["id"] : undefined;
+        if (typeof issueId === "number") taskIdOf.set(issueId, task.id);
+        const parent = parentIssueIdOf(r);
+        if (parent !== null) parentOf.set(task.id, parent);
+        return task;
+      });
       return { items, next: raw.length < PER_PAGE ? null : String(page + 1) };
     },
     restResume(refetch?.resume),
@@ -109,7 +126,19 @@ export async function fetchBacklog(
   // 全部取り直しの続きは、止まったページの1つ前から。回の間に課題が消えても取りこぼさない
   const next =
     refetch !== undefined && pages.next !== null ? String(Number(pages.next) - 1) : pages.next;
-  return { tasks: pages.items, complete: pages.complete, next };
+  const unresolved = new Set<string>();
+  const tasks = pages.items.map((task) => {
+    const parent = parentOf.get(task.id);
+    if (parent === undefined) return task;
+    const parentId = taskIdOf.get(parent);
+    if (parentId === undefined) {
+      unresolved.add(task.id);
+      return task;
+    }
+    // 自分自身を親にした壊れた応答は、親なしにする
+    return parentId === task.id ? task : { ...task, parentId };
+  });
+  return { tasks, complete: pages.complete, next, unresolvedParents: unresolved };
 }
 
 /** 「課題にコメント」の活動の種類(docs/外部API.md) */

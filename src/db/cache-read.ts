@@ -1,6 +1,7 @@
 // 課題の控えを SQLite から読み、進行の論理が使う `CacheFile` の形にする(docs/データ構造.md「控え(SQLite)」)。
 // 読むだけ。MCP からも使える。
 import { cleanAssignees, cleanMilestones, cleanTags, toDate } from "../core/normalize";
+import { isSameSourceParent } from "../core/parent";
 import { isValidNext } from "../core/refetch-position";
 import { isRef, MAX_REFS } from "../core/refs";
 import type {
@@ -29,6 +30,7 @@ interface TaskRow {
   title: string;
   status: string;
   closed: number;
+  parent_id: string | null;
   start: string | null;
   due: string | null;
   closed_at: string | null;
@@ -74,6 +76,13 @@ function closedAtOf(row: TaskRow, kind: TaskKind, closed: boolean): string | nul
   return toDate(row.closed_at) === row.closed_at && row.closed_at.length === 10
     ? row.closed_at
     : null;
+}
+
+/** 課題で、同じ取得元の別の課題を指すときだけ親にする。ほかは null(行は捨てない) */
+function parentIdOf(row: TaskRow, kind: TaskKind): string | null {
+  const parent = row.parent_id;
+  if (kind !== "issue" || typeof parent !== "string" || parent === "") return null;
+  return isSameSourceParent(row.id, parent) ? parent : null;
 }
 
 /** 子の表の行を、タスクごとに、入れた順でまとめる */
@@ -138,6 +147,7 @@ function readSource(db: Db, source: SourceRow): SourceCache {
       title: row.title,
       status: row.status,
       closed,
+      parentId: parentIdOf(row, row.kind),
       assignees: cleanAssignees((assigneeRows.get(row.id) ?? []).map((r) => r.assignee)),
       tags: cleanTags((tagRows.get(row.id) ?? []).map((r) => r.tag)),
       milestones: cleanMilestones((milestoneRows.get(row.id) ?? []).map((r) => r.milestone)),

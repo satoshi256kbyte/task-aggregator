@@ -63,3 +63,21 @@ describe("computeProgressGroups", () => {
     ]);
   });
 });
+
+describe("computeProgressGroups: 親子関係(parent-child/hide-children)", () => {
+  it("全体と分類別の総件数は、親課題と子課題をどちらも数え、親子関係で変わらない", () => {
+    const flat = [issue({ milestones: ["v1"] }), issue({ milestones: ["v1"] })];
+    const family = [
+      { ...issue({ milestones: ["v1"] }), parentId: null },
+      { ...issue({ milestones: ["v1"] }), parentId: "親" },
+    ];
+    const metrics = (tasks: ProgressInput[]) =>
+      computeProgressGroups(tasks, "2026-12-10").map(({ kind, name, metrics }) => ({
+        kind,
+        name,
+        metrics,
+      }));
+    expect(metrics(family)).toEqual(metrics(flat));
+    expect(computeProgressGroups(family, "2026-12-10")[0]?.metrics.total).toBe(2);
+  });
+});

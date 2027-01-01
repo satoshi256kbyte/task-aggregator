@@ -15,7 +15,8 @@ export interface TaskFilter {
 }
 
 /** 画面へ送るタスクから、元の表記を含むツールチップと、クエリのあるかもしれない URL を外したもの */
-export type McpTask = Omit<BoardTask, "assigneeTip" | "openUrl"> & {
+// 親子関係(parentId)は、MCP の約束(docs/MCP.md)にないので出さない
+export type McpTask = Omit<BoardTask, "assigneeTip" | "openUrl" | "parentId"> & {
   /** 元の課題を開いてよい URL。クエリとフラグメントは外す。開いてよい URL がなければ null */
   url: string | null;
 };

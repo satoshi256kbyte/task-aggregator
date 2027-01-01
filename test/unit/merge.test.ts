@@ -3,6 +3,7 @@ import {
   appendCommentRefs,
   applyReviews,
   mergeDiff,
+  mergeFull,
   mergeAcrossSources,
 } from "../../src/core/merge";
 import type { PullRequestState, Task } from "../../src/core/types";
@@ -15,6 +16,7 @@ function pull(over: Partial<Task> = {}): Task {
     title: "PR",
     status: "open",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],
@@ -79,6 +81,72 @@ describe("案件の中で取得元をまたいで重なったとき", () => {
     const a = view("a", { id: "x#1" });
     const b = view("a", { id: "x#2" });
     expect(mergeAcrossSources([a, b])).toEqual([a, b]);
+  });
+});
+
+describe("親課題の統合(docs/外部API.md「GitHub の親子課題」)", () => {
+  const issue = (over: Partial<Task> = {}) =>
+    pull({ id: "github:github.com/org/repo#2", kind: "issue", ...over });
+  const parent = "github:github.com/org/repo#1";
+
+  it("差分の統合では、取れた課題の親を新しい値に置き換える(外れた親も反映する)", () => {
+    const old = [issue({ parentId: parent })];
+    const [moved] = mergeDiff(old, [
+      issue({ parentId: "github:github.com/org/repo#5", updatedAt: "2026-12-02T00:00:00Z" }),
+    ]);
+    expect(moved?.parentId).toBe("github:github.com/org/repo#5");
+    const [removed] = mergeDiff(old, [
+      issue({ parentId: null, updatedAt: "2026-12-02T00:00:00Z" }),
+    ]);
+    expect(removed?.parentId).toBeNull();
+  });
+
+  it("今回取れなかった課題の親は、前回のまま残る", () => {
+    const merged = mergeDiff(
+      [issue({ parentId: parent }), issue({ id: "github:github.com/org/repo#3" })],
+      [issue({ id: "github:github.com/org/repo#3", updatedAt: "2026-12-02T00:00:00Z" })],
+    );
+    expect(merged.find((t) => t.id.endsWith("#2"))?.parentId).toBe(parent);
+  });
+
+  it("親を決められなかった課題(keepParentOf)は、前回の親を残す。前回がなければ親なし", () => {
+    const old = [issue({ parentId: parent })];
+    const fetched = [issue({ parentId: null, updatedAt: "2026-12-02T00:00:00Z" })];
+    const keep = new Set([fetched[0]?.id ?? ""]);
+    expect(mergeDiff(old, fetched, keep)[0]?.parentId).toBe(parent);
+    expect(mergeDiff([], fetched, keep)[0]?.parentId).toBeNull();
+    // 決められた課題は、keepParentOf に入っていなければ、取れた値のまま
+    expect(mergeDiff(old, fetched)[0]?.parentId).toBeNull();
+  });
+
+  it("全部取り直しの統合でも、取れた課題の親で置き換える", () => {
+    const old = [issue({ parentId: parent })];
+    const result = mergeFull(old, [issue({ parentId: null })], [], true);
+    expect(result.tasks[0]?.parentId).toBeNull();
+  });
+
+  it("同じ課題がリポジトリと Projects から来たとき、新しい方が親なしでも、リポジトリ側の親を使う", () => {
+    const view = (sourceKey: string, over: Partial<Task> = {}) => ({ ...issue(over), sourceKey });
+    const repo = view("github:github.com/org/repo", {
+      parentId: parent,
+      updatedAt: "2026-12-01T00:00:00Z",
+    });
+    const projects = view("github:github.com/orgs/org/projects/1", {
+      parentId: null,
+      updatedAt: "2026-12-03T00:00:00Z",
+    });
+    for (const order of [
+      [repo, projects],
+      [projects, repo],
+    ]) {
+      const [merged] = mergeAcrossSources(order);
+      expect(merged).toMatchObject({ parentId: parent, sourceKey: projects.sourceKey });
+    }
+  });
+
+  it("Projects だけから来た課題は親なしのまま", () => {
+    const projects = { ...issue(), sourceKey: "github:github.com/orgs/org/projects/1" };
+    expect(mergeAcrossSources([projects])[0]?.parentId).toBeNull();
   });
 });
 
@@ -181,6 +249,7 @@ describe("applyReviews の forget(FR-004)", () => {
     title: id,
     status: "open",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],

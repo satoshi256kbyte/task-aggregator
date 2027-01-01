@@ -45,6 +45,23 @@ function nextLink(header: string | null): string | null {
   return null;
 }
 
+/**
+ * 課題の応答の `parent_issue_url`(親がなければ null)から、同じリポジトリの親の id を作る。
+ * 別のリポジトリ、課題でない URL、形が読めない値は null。リポジトリ名の大文字小文字は区別しない(GitHub は区別しない)
+ */
+function parentIdOf(value: unknown, base: string, repoPath: string): string | null {
+  if (typeof value !== "string") return null;
+  let pathname: string;
+  try {
+    pathname = new URL(value).pathname;
+  } catch {
+    return null;
+  }
+  const match = /\/repos(\/[^/]+\/[^/]+)\/issues\/([1-9][0-9]*)$/.exec(pathname);
+  if (match?.[1] === undefined || match[1].toLowerCase() !== repoPath.toLowerCase()) return null;
+  return `${base}#${match[2] ?? ""}`;
+}
+
 function toTask(raw: unknown, source: ResolvedSource): Task | null {
   if (!isRecord(raw)) return null;
   const number = raw["number"];
@@ -54,7 +71,10 @@ function toTask(raw: unknown, source: ResolvedSource): Task | null {
   const updatedAt = text(raw["updated_at"]);
   if (typeof number !== "number" || title === null || state === null) return null;
   if (url === null || updatedAt === null) return null;
-  const id = `github:${source.host}${new URL(source.url).pathname}#${String(number)}`;
+  const repoPath = new URL(source.url).pathname;
+  const idBase = `github:${source.host}${repoPath}`;
+  const id = `${idBase}#${String(number)}`;
+  const parentId = parentIdOf(raw["parent_issue_url"], idBase, repoPath);
   // 課題の API は、プルリクエストも `pull_request` 付きで返す。呼び出しは増やさない(FR-003)
   const pull = raw["pull_request"];
   const { status, closed } = isRecord(pull)
@@ -71,6 +91,7 @@ function toTask(raw: unknown, source: ResolvedSource): Task | null {
     title,
     status,
     closed,
+    parentId: parentId === id ? null : parentId,
     assignees: textsAt(raw, "assignees", "login"),
     tags: labelNames(raw["labels"]),
     milestones: [textAt(raw, "milestone", "title")],

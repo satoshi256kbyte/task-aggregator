@@ -14,6 +14,7 @@ function task(id: string, service: Task["service"], assignees: string[]): Task {
     title: "題名",
     status: "open",
     closed: false,
+    parentId: null,
     assignees,
     tags: [],
     milestones: [],

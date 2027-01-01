@@ -44,6 +44,7 @@ function stateOf(title: string, refresh: RefreshStatus = idle): BoardState {
         title,
         status: "open",
         closed: false,
+        parentId: null,
         start: null,
         due: null,
         closedAt: null,

@@ -53,6 +53,7 @@ function task(id: string, service: Service): Task {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],
@@ -840,5 +841,46 @@ describe("csv の取得元の全部取り直し(refetch-all-tasks/refetch-every-
     expect(outcomes[0]?.result).toBe("updated");
     expect(notificationsForRefetch(outcomes)).toEqual([]);
     expect(usageLines(outcomes, [])).toEqual(["DEMO: CSV を読みました(2 件)"]);
+  });
+});
+
+describe("全部取り直しの親課題(FR-014、FR-015)", () => {
+  const child = (id: string, parentId: string | null): Task => ({
+    ...task(id, "github"),
+    parentId,
+  });
+  const prior = (): CacheFile => {
+    const cache = cacheOf();
+    cache.sources[B.key] = {
+      ...entryOf(cache, B.key),
+      tasks: [task("b1", "github"), child("b2", "b1")],
+    };
+    return cache;
+  };
+
+  it("取れた課題の親で置き換え、親を外した課題は親なしになる", async () => {
+    const { deps } = depsOf((s) =>
+      done(s.key === B.key ? [child("b1", null), child("b2", null)] : []),
+    );
+    const { cache } = await refetchSources([B_ONLY], prior(), deps);
+    expect(entryOf(cache, B.key).tasks.map((t) => t.parentId)).toEqual([null, null]);
+  });
+
+  it("途中で止まって続きがあるときも、取れた課題の親を保存し、前回の親を失わない", async () => {
+    const { deps } = depsOf(() => stopped([child("b1", "b2")], "19"));
+    const { cache } = await refetchSources([B_ONLY], prior(), deps);
+    const tasks = entryOf(cache, B.key).tasks;
+    expect(tasks.find((t) => t.id === "b1")?.parentId).toBe("b2");
+    expect(tasks.find((t) => t.id === "b2")?.parentId).toBe("b1");
+    expect(entryOf(cache, B.key).refetch).not.toBeNull();
+  });
+
+  it("親を決められなかった課題は、前回の親を残す", async () => {
+    const { deps } = depsOf(() => ({
+      ...done([child("b1", null), child("b2", null)]),
+      unresolvedParents: new Set(["b2"]),
+    }));
+    const { cache } = await refetchSources([B_ONLY], prior(), deps);
+    expect(entryOf(cache, B.key).tasks.map((t) => t.parentId)).toEqual([null, "b1"]);
   });
 });

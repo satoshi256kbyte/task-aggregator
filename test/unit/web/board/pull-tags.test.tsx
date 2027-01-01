@@ -31,6 +31,7 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due: null,
     closedAt: null,

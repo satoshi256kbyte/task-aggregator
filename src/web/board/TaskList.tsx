@@ -156,7 +156,7 @@ export function TaskList({
                   )}
                 </div>
                 <PullTags task={task} />
-                {child && entry.strength === "comment" && (
+                {child && entry.task.kind !== "issue" && entry.strength === "comment" && (
                   <span class="task-relationship-strength">コメントで言及</span>
                 )}
               </td>

@@ -315,3 +315,16 @@ describe("computeBurndown: 今日", () => {
     expect(remainings(computeBurndown(tasks, "2026-12-01"))).toEqual([2, null, null, null, null]);
   });
 });
+
+describe("computeBurndown: 親子関係(parent-child/hide-children)", () => {
+  it("親課題と子課題をどちらも数え、親子関係や表示の深さで件数を変えない", () => {
+    const parent = { ...issue({ due: "2026-12-05" }), parentId: null };
+    const child = { ...issue({ due: "2026-12-05" }), parentId: "親" };
+    const flat = computeBurndown(
+      [issue({ due: "2026-12-05" }), issue({ due: "2026-12-05" })],
+      "2026-12-10",
+    );
+    expect(computeBurndown([parent, child], "2026-12-10")).toEqual(flat);
+    expect(remainings(computeBurndown([parent, child], "2026-12-10")).at(-1)).toBe(2);
+  });
+});
