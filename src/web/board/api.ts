@@ -8,7 +8,7 @@ import type {
   StaleTasksDeleteResponse,
   StaleTasksResponse,
 } from "../../core/messages";
-import type { Keyword } from "../../core/search";
+import type { Keyword, MatchMode } from "../../core/search";
 
 /** URL のクエリで持つ、見せている範囲(docs/画面構成.md「画面の経路」) */
 export interface BoardQuery {
@@ -48,6 +48,7 @@ export interface BoardApi {
     project: string,
     name: string,
     keywords: readonly Keyword[],
+    match: MatchMode,
   ) => Promise<SavedSearchSaveOutcome>;
   deleteSearch?: (project: string, id: number) => Promise<SavedSearchDeleteOutcome>;
   /** 見せている範囲の取得元の更新を、裏で始める */
@@ -130,19 +131,19 @@ export const httpBoardApi: BoardApi = {
     if (!res.ok) return { kind: "failed" };
     return { kind: "ok", state: (await res.json()) as BoardState };
   },
-  async saveSearch(project, name, keywords) {
+  async saveSearch(project, name, keywords, match) {
     let res: Response;
     try {
       res = await fetch("/api/saved-searches", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ project, name, keywords }),
+        body: JSON.stringify({ project, name, match, keywords }),
       });
     } catch {
       return { kind: "failed" };
     }
     if (res.status === 201) {
-      const body = (await res.json()) as { id: number; name: string; keywords: Keyword[] };
+      const body = (await res.json()) as SavedSearchSummary;
       return { kind: "saved", saved: body };
     }
     if (res.status === 422) return { kind: "invalid" };
@@ -163,7 +164,7 @@ export const httpBoardApi: BoardApi = {
     }
     if (res.status === 404) return { kind: "not-found" };
     if (!res.ok) return { kind: "failed" };
-    const body = (await res.json()) as { id: number; name: string; keywords: Keyword[] };
+    const body = (await res.json()) as SavedSearchSummary;
     return { kind: "deleted", saved: body };
   },
   refresh(query) {

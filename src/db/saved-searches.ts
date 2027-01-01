@@ -1,4 +1,4 @@
-import type { Keyword } from "../core/search";
+import type { Keyword, MatchMode } from "../core/search";
 import { usableSavedSearch } from "../core/saved-search";
 import type { Db } from "./open";
 
@@ -7,6 +7,7 @@ export interface SavedSearchRecord {
   projectId: number;
   position: number;
   name: string;
+  match: MatchMode;
   keywords: Keyword[];
 }
 
@@ -15,6 +16,7 @@ interface Row {
   project_id: number;
   position: number;
   name: string;
+  match: string;
   keywords: string;
 }
 
@@ -25,13 +27,14 @@ function recordOf(row: Row): SavedSearchRecord | null {
   } catch {
     return null;
   }
-  const value = usableSavedSearch({ name: row.name, keywords: parsed });
+  const value = usableSavedSearch({ name: row.name, match: row.match, keywords: parsed });
   if (value === null) return null;
   return {
     id: row.id,
     projectId: row.project_id,
     position: row.position,
     name: value.name,
+    match: value.match,
     keywords: value.keywords,
   };
 }
@@ -39,7 +42,7 @@ function recordOf(row: Row): SavedSearchRecord | null {
 export function readSavedSearches(db: Db, projectId: number): SavedSearchRecord[] {
   const rows = db
     .prepare(
-      "SELECT id, project_id, position, name, keywords FROM saved_searches WHERE project_id = ? ORDER BY position, id",
+      "SELECT id, project_id, position, name, match, keywords FROM saved_searches WHERE project_id = ? ORDER BY position, id",
     )
     .all(projectId) as Row[];
   return rows.flatMap((row) => {
@@ -55,7 +58,7 @@ export function readSavedSearchById(
 ): SavedSearchRecord | null {
   const row = db
     .prepare(
-      "SELECT id, project_id, position, name, keywords FROM saved_searches WHERE project_id = ? AND id = ?",
+      "SELECT id, project_id, position, name, match, keywords FROM saved_searches WHERE project_id = ? AND id = ?",
     )
     .get(projectId, id) as Row | undefined;
   return row === undefined ? null : recordOf(row);
@@ -65,6 +68,7 @@ export function insertSavedSearch(
   db: Db,
   projectId: number,
   name: string,
+  match: MatchMode,
   keywords: readonly Keyword[],
 ): SavedSearchRecord {
   const run = db.transaction(() => {
@@ -75,11 +79,13 @@ export function insertSavedSearch(
       .get(projectId) as { position: number };
     const result = db
       .prepare(
-        "INSERT INTO saved_searches (project_id, position, name, keywords) VALUES (?, ?, ?, ?)",
+        "INSERT INTO saved_searches (project_id, position, name, match, keywords) VALUES (?, ?, ?, ?, ?)",
       )
-      .run(projectId, positionRow.position + 1, name, JSON.stringify(keywords));
+      .run(projectId, positionRow.position + 1, name, match, JSON.stringify(keywords));
     const row = db
-      .prepare("SELECT id, project_id, position, name, keywords FROM saved_searches WHERE id = ?")
+      .prepare(
+        "SELECT id, project_id, position, name, match, keywords FROM saved_searches WHERE id = ?",
+      )
       .get(Number(result.lastInsertRowid)) as Row;
     const value = recordOf(row);
     if (value === null) throw new Error("saved-search-invalid");
@@ -92,7 +98,7 @@ export function deleteSavedSearch(db: Db, id: number, projectId: number): SavedS
   const run = db.transaction(() => {
     const row = db
       .prepare(
-        "SELECT id, project_id, position, name, keywords FROM saved_searches WHERE id = ? AND project_id = ?",
+        "SELECT id, project_id, position, name, match, keywords FROM saved_searches WHERE id = ? AND project_id = ?",
       )
       .get(id, projectId) as Row | undefined;
     if (row === undefined) return null;

@@ -35,7 +35,11 @@ export function savedSearchRoutes(db: Db): Hono {
         ? c.json<ErrorResponse>({ error: "not-found" }, 404)
         : c.json(shape("project"), 422);
     }
-    const validation = validateSavedSearchInput({ name: record.name, keywords: record.keywords });
+    const validation = validateSavedSearchInput({
+      name: record.name,
+      match: record.match,
+      keywords: record.keywords,
+    });
     if (!validation.ok) return c.json({ errors: validation.errors }, 422);
     const duplicate = readSavedSearches(db, projectId).some(
       (saved) => saved.name.toLowerCase() === validation.value.name.toLowerCase(),
@@ -46,6 +50,7 @@ export function savedSearchRoutes(db: Db): Hono {
         db,
         projectId,
         validation.value.name,
+        validation.value.match,
         validation.value.keywords,
       );
       return c.json(
@@ -53,6 +58,7 @@ export function savedSearchRoutes(db: Db): Hono {
           id: saved.id,
           project: projectName as string,
           name: saved.name,
+          match: saved.match,
           keywords: saved.keywords,
         },
         201,
@@ -76,6 +82,7 @@ export function savedSearchRoutes(db: Db): Hono {
       id: saved.id,
       project: projectName,
       name: saved.name,
+      match: saved.match,
       keywords: saved.keywords,
     });
   });

@@ -39,7 +39,7 @@ export function createMcpServer(reader: McpReader): McpServer {
       description:
         "1つの案件の課題、プルリクエスト、マージリクエストを、画面と同じ並びで返す。前回取った内容だけを返し、取りに行かない。" +
         "サービス、取得元、完了の有無、担当者(名寄せしたあとの名前)、マイルストーン、タグで絞れる。" +
-        `違う種類の指定はすべて、同じ種類の指定はどれかに当てはまるもの。1回に ${String(MAX_LIMIT)} 件まで。続きは nextCursor を cursor に渡す。`,
+        `match で組み合わせ方を選ぶ(by-kind: 違う種類の指定はすべて、同じ種類の指定はどれか。all: すべて。any: どれか。省略は by-kind)。1回に ${String(MAX_LIMIT)} 件まで。続きは nextCursor を cursor に渡す。`,
       inputSchema: listTasksInput,
       annotations: READ_ONLY,
     },

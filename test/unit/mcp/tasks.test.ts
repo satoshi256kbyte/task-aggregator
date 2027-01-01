@@ -52,6 +52,18 @@ describe("絞り込み(docs/MCP.md、設計 PR #98)", () => {
     expect(ids(filterTasks(TASKS, { closed: true }))).toEqual(["2"]);
   });
 
+  it("match の all はすべてに、any はどれかに当てはまるものを返し、省略と by-kind は同じ", () => {
+    const filter = { assignees: ["山田 太郎"], tags: ["ui"] };
+    expect(ids(filterTasks(TASKS, { ...filter, match: "all" }))).toEqual(["2"]);
+    expect(ids(filterTasks(TASKS, { ...filter, match: "any" }))).toEqual(["1", "2", "3"]);
+    expect(ids(filterTasks(TASKS, { ...filter, match: "by-kind" }))).toEqual(
+      ids(filterTasks(TASKS, filter)),
+    );
+    // 同じ種類の指定を2つ入れたとき、all は2つとも持つもの
+    expect(ids(filterTasks(TASKS, { tags: ["ui", "bug"], match: "all" }))).toEqual([]);
+    expect(ids(filterTasks(TASKS, { match: "all" }))).toEqual(["1", "2", "3"]);
+  });
+
   it("担当者、マイルストーン、タグは、検索ボックスと同じ決まりで当てはめる", () => {
     // 同じ種類はどれか、大文字と小文字は区別しない
     expect(ids(filterTasks(TASKS, { tags: ["ui", "BUG"] }))).toEqual(["1", "2", "3"]);

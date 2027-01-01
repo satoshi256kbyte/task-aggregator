@@ -286,7 +286,7 @@ export function App({
   const undoSavedSearchAction = useCallback(() => {
     if (undoSavedSearch === null || boardApi.saveSearch === undefined) return;
     const { project, saved } = undoSavedSearch;
-    void boardApi.saveSearch(project, saved.name, saved.keywords).then((outcome) => {
+    void boardApi.saveSearch(project, saved.name, saved.keywords, saved.match).then((outcome) => {
       if (outcome.kind === "saved") {
         setUndoSavedSearch(null);
         setNavStatus("保存した検索を元に戻しました");

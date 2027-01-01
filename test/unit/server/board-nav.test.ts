@@ -25,7 +25,7 @@ beforeEach(() => {
     },
     0,
   );
-  insertSavedSearch(db, 1, "条件", [{ kind: "tag", value: "重要" }]);
+  insertSavedSearch(db, 1, "条件", "any", [{ kind: "tag", value: "重要" }]);
 });
 afterEach(() => {
   db.close();
@@ -36,6 +36,10 @@ it("ナビゲーションへ保存条件を作成順で含める", () => {
   const nav = buildNav(db, emptySyncMemory());
   const saved = nav.projects[0]?.savedSearches ?? [];
   expect(saved).toHaveLength(1);
-  expect(saved[0]).toMatchObject({ name: "条件", keywords: [{ kind: "tag", value: "重要" }] });
+  expect(saved[0]).toMatchObject({
+    name: "条件",
+    match: "any",
+    keywords: [{ kind: "tag", value: "重要" }],
+  });
   expect(typeof saved[0]?.id).toBe("number");
 });
