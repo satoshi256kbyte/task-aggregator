@@ -481,7 +481,7 @@ describe("GitHub Projects の複数の担当者(設計 PR #87)", () => {
     );
     const { tasks } = await fetchGithubProjects(org, TOKEN, { since: null });
     expect(query).toContain("assignees(first: 20)");
-    expect(tasks.map((t: Task) => t.assignees)).toEqual([["b", "a"]]);
+    expect(tasks.map((t) => t.assignees)).toEqual([["b", "a"]]);
   });
 });
 
@@ -509,6 +509,6 @@ describe("GitHub Projects のラベルとマイルストーン(docs/外部API.md
     const { tasks } = await fetchGithubProjects(org, TOKEN, { since: null });
     expect(query).toContain("labels(first: 50)");
     expect(query).toContain("milestone { title }");
-    expect(tasks.map((t: Task) => [t.tags, t.milestones])).toEqual([[["x", "y"], ["Q1"]]]);
+    expect(tasks.map((t) => [t.tags, t.milestones])).toEqual([[["x", "y"], ["Q1"]]]);
   });
 });
