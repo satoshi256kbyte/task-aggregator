@@ -10,7 +10,7 @@ test.describe("edit-settings/refuse-invalid-settings", () => {
     await openSettings(page);
 
     const start = await page.locator(".project-row").count();
-    await page.getByRole("button", { name: "案件を足す" }).click();
+    await page.getByRole("main").getByRole("button", { name: "案件を足す" }).click();
     const row = page.locator(".project-row").nth(start);
     await row.locator("input.project-name").fill(name);
     await row.locator("input.project-key").fill("lower-case");
