@@ -118,10 +118,20 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await shoot(page, "saved-search-undo");
   await page.getByRole("button", { name: "元に戻す", exact: true }).click();
   await shoot(page, "board-gantt");
+  // 名寄せ(Spec 025)。ガントで始め、名前を選んだ状態を撮る
+  await page.getByRole("button", { name: "名寄せ", exact: true }).click();
+  await shoot(page, "name-matching-gantt");
+  await page.locator(".gantt-assignees .name-choice").first().click();
+  await shoot(page, "name-matching-gantt-selected");
+  await page.getByRole("button", { name: "名寄せをやめる", exact: true }).click();
   await showList(page);
   await page.getByRole("checkbox", { name: "見えている課題をすべて選ぶ" }).check();
   await page.getByRole("button", { name: "期限を昇順に並べる" }).click();
   await shoot(page, "board-list");
+  await page.getByRole("button", { name: "名寄せ", exact: true }).click();
+  await page.locator("table.task-list .name-choice").first().click();
+  await shoot(page, "name-matching-list-selected");
+  await page.getByRole("button", { name: "名寄せをやめる", exact: true }).click();
   await page.getByRole("button", { name: "案件の一覧を閉じる", exact: true }).click();
   await shoot(page, "board-nav-closed");
   await page.getByRole("button", { name: "案件の一覧を開く", exact: true }).click();
@@ -142,4 +152,14 @@ test("課題の画面と設定の画面を撮る", async ({ page, request }) => 
   await page.getByRole("tab", { name: "担当者の対応表" }).click();
   await page.getByRole("heading", { name: "担当者の対応表" }).waitFor();
   await shoot(page, "settings-members");
+
+  // 名寄せで選んだ表記が、設定の新しい行に入った画面
+  await openBoard(page, project);
+  await showList(page);
+  await page.getByRole("button", { name: "名寄せ", exact: true }).click();
+  await page.locator("table.task-list .name-choice").first().click();
+  await page.getByRole("button", { name: "名寄せを保存", exact: true }).click();
+  await page.waitForURL("**/settings");
+  await page.getByRole("heading", { name: "担当者の対応表" }).waitFor();
+  await shoot(page, "name-matching-settings-prefilled");
 });

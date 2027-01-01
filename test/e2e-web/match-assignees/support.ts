@@ -83,3 +83,28 @@ export async function assigneeTipOf(page: Page, title: string): Promise<string |
   const row = page.locator("table.task-list tbody tr", { hasText: title });
   return row.locator("td").nth(5).getAttribute("title");
 }
+
+/** 課題の画面で「名寄せ」を始める。始めると、保存とやめるの操作が出る */
+export async function startMatching(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "名寄せ", exact: true }).click();
+  await page.getByRole("button", { name: "名寄せを保存", exact: true }).waitFor();
+}
+
+/** 課題の題名ごとの、担当者の名前の選択ボタン(ガントでも一覧でも、読み上げの名前は同じ) */
+export function nameButton(page: Page, title: string, name: string) {
+  return page.getByRole("button", { name: `「${title}」の担当者「${name}」を選ぶ`, exact: true });
+}
+
+/** 設定の画面の「担当者の対応表」の、名前と表記を行ごとに読む */
+export async function memberRows(page: Page): Promise<{ name: string; accounts: string[] }[]> {
+  // 設定を読み終えて、受け渡しの行が下書きに入るまで待つ
+  await page.locator(".member-row").first().waitFor();
+  return page.locator(".member-row").evaluateAll((rows) =>
+    rows.map((row) => ({
+      name: row.querySelector<HTMLInputElement>("input.member-name")?.value ?? "",
+      accounts: [...row.querySelectorAll<HTMLInputElement>("input.member-account")].map(
+        (input) => input.value,
+      ),
+    })),
+  );
+}

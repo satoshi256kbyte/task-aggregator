@@ -4,6 +4,8 @@ import type { BoardTask } from "../../core/messages";
 import type { ListEntry } from "../../core/list-tree";
 import type { ListSort, ListSortColumn } from "../../core/list-sort";
 import { statusLabel } from "./labels";
+import { AssigneeNames } from "./AssigneeNames";
+import type { NameMatchingControl } from "./AssigneeNames";
 import { TaskIcons } from "./TaskIcons";
 import { PullTags } from "./PullTags";
 
@@ -19,6 +21,8 @@ export interface TaskListProps {
   onToggle: (key: string) => void;
   onToggleAll: (select: boolean) => void;
   onCopy: (task: BoardTask) => void;
+  /** 名寄せ中だけ渡す。担当列の名前が選択のボタンになる */
+  nameMatching?: NameMatchingControl;
 }
 
 function Title({ task }: { task: BoardTask }) {
@@ -68,6 +72,7 @@ export function TaskList({
   onToggle,
   onToggleAll,
   onCopy,
+  nameMatching,
 }: TaskListProps) {
   const visibleKeys = [...new Set(entries.map((entry) => rowKey(entry.task)))];
   const selectedCount = visibleKeys.filter((key) => selected.has(key)).length;
@@ -162,7 +167,9 @@ export function TaskList({
               </td>
               <td>{task.sourceLabel}</td>
               <td>{statusLabel(task)}</td>
-              <td title={task.assigneeTip ?? undefined}>{task.assigneeNames.join("、")}</td>
+              <td title={task.assigneeTip ?? undefined}>
+                <AssigneeNames task={task} matching={nameMatching} />
+              </td>
               <td>{task.start ?? ""}</td>
               <td>{task.due ?? ""}</td>
             </tr>

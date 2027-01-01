@@ -35,6 +35,11 @@ import type { ListSort, ListSortColumn } from "../../core/list-sort";
 import { countTags, matchesTags } from "../../core/tags";
 import type { Tag } from "../../core/tags";
 import { TagControls } from "./PullTags";
+import type { AssigneeChoice } from "../../core/assignee";
+import { choiceKey, collectSpellings } from "../../core/name-matching";
+import { sessionStore, writeHandoff } from "../name-matching-store";
+import type { HandoffStore } from "../name-matching-store";
+import { NameMatchingBar } from "./NameMatchingBar";
 
 const SERVICE_ORDER: readonly Service[] = ["backlog", "github", "gitlab"];
 
@@ -59,6 +64,10 @@ export interface BoardPageProps {
   refreshStatus?: RefreshStatusStore;
   /** リンクを書き込む先。渡さなければブラウザーのクリップボード。null は使えないこと */
   clipboard?: Clipboard | null;
+  /** 名寄せの一時データを置く先。渡さなければ同じタブの sessionStorage。null は使えないこと */
+  nameMatchingStore?: HandoffStore | null;
+  /** 設定の画面へ移る。渡さなければブラウザーの移動 */
+  navigate?: (path: string) => void;
 }
 
 /** 書き込みだけを使う。テストでは作り物を渡す */
@@ -132,6 +141,8 @@ interface BoardProps {
   onRedraw: () => void;
   onPostpone: () => void;
   clipboard: Clipboard | null;
+  nameMatchingStore: HandoffStore | null;
+  navigate: (path: string) => void;
   initialKeywords: Keyword[];
   onSaveSearch?:
     ((name: string, keywords: readonly Keyword[]) => Promise<SavedSearchSaveOutcome>) | undefined;
@@ -148,6 +159,8 @@ function Board({
   onRedraw,
   onPostpone,
   clipboard,
+  nameMatchingStore,
+  navigate,
   initialKeywords,
   onSaveSearch,
 }: BoardProps) {
@@ -279,6 +292,36 @@ function Board({
       return next;
     });
   };
+  // 名寄せ中の選択。見えなくなった名前も、選んだままにする(更新や絞り込みで消さない)
+  const [matching, setMatching] = useState<ReadonlyMap<string, AssigneeChoice> | null>(null);
+  const [matchingNote, setMatchingNote] = useState("");
+  const matchingControl =
+    matching === null
+      ? undefined
+      : {
+          selected: new Set(matching.keys()),
+          onToggle: (choice: AssigneeChoice) => {
+            setMatching((current) => {
+              const next = new Map(current ?? []);
+              const key = choiceKey(choice);
+              if (next.has(key)) next.delete(key);
+              else next.set(key, choice);
+              return next;
+            });
+          },
+        };
+  const chosenChoices = matching === null ? [] : [...matching.values()];
+  const saveMatching = () => {
+    const spellings = collectSpellings(chosenChoices);
+    if (spellings.length === 0) return;
+    if (!writeHandoff(nameMatchingStore, { version: 1, kind: "assignee", spellings })) {
+      setMatchingNote(
+        "選んだ担当者名を設定の画面へ渡せませんでした。このブラウザーでは、タブの一時保存を使えません",
+      );
+      return;
+    }
+    navigate("/settings");
+  };
   const neverFetched = sources.length > 0 && sources.every((s) => s.fetchedAt === null);
 
   return (
@@ -314,6 +357,22 @@ function Board({
                 window.history.replaceState(null, "", url);
               }
             }
+          }}
+        />
+        <NameMatchingBar
+          active={matching !== null}
+          canStart={view !== "burndown"}
+          choiceCount={chosenChoices.length}
+          spellingCount={collectSpellings(chosenChoices).length}
+          note={matchingNote}
+          onStart={() => {
+            setMatching(new Map());
+            setMatchingNote("");
+          }}
+          onSave={saveMatching}
+          onCancel={() => {
+            setMatching(null);
+            setMatchingNote("");
           }}
         />
         {pullOnly && (
@@ -381,6 +440,7 @@ function Board({
           today={today}
           showLine={showLine}
           onShowLineChange={setShowLine}
+          {...(matchingControl === undefined ? {} : { nameMatching: matchingControl })}
           hideChildren={hideChildren}
         />
       ) : (
@@ -408,6 +468,7 @@ function Board({
               setSelected(select ? new Set(visibleKeys) : new Set());
             }}
             onCopy={copyOne}
+            {...(matchingControl === undefined ? {} : { nameMatching: matchingControl })}
           />
         </>
       )}
@@ -423,6 +484,10 @@ export function BoardPage({
   pollMs = REFRESH_POLL_MS,
   onReloaded,
   clipboard = browserClipboard(),
+  nameMatchingStore = sessionStore(),
+  navigate = (path) => {
+    window.location.assign(path);
+  },
   refreshStatus,
 }: BoardPageProps) {
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
@@ -550,6 +615,8 @@ export function BoardPage({
             setPostponed(true);
           }}
           clipboard={clipboard}
+          nameMatchingStore={nameMatchingStore}
+          navigate={navigate}
           initialKeywords={savedSearch?.keywords ?? []}
           onSaveSearch={
             saveSearch === undefined

@@ -203,6 +203,33 @@ describe("設定の画面への経路", () => {
   });
 });
 
+describe("名寄せの受け渡し(Spec 025)", () => {
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("同じタブに置かれた表記を、/settings の担当者の対応表の新しい行に入れる", async () => {
+    window.sessionStorage.setItem(
+      "task-multi-tracker:name-matching",
+      JSON.stringify({ version: 1, kind: "assignee", spellings: ["yamada"] }),
+    );
+    const empty: SettingsResponse = { revision: 0, projects: [], credentials: [], members: [] };
+    const api = {
+      load: () => Promise.resolve(empty),
+      save: () => Promise.resolve({ kind: "failed" as const }),
+      presence: () => Promise.resolve(null),
+      assignees: () => Promise.resolve({ people: [] }),
+    };
+    const root = await mount(
+      "/settings",
+      navApi(() => Promise.resolve(emptyNav)),
+      { settingsApi: api },
+    );
+    expect(root.querySelector<HTMLInputElement>("input.member-account")?.value).toBe("yamada");
+    expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
 describe("控えの作り直しの知らせ(docs/画面構成.md、設計 PR #92)", () => {
   const notice = "保存した内容の形が変わりました。全部取り直してください";
 

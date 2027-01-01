@@ -15,6 +15,8 @@ import type { BoardTask } from "../../core/messages";
 import type { ViewFilter } from "../../core/view-state";
 import { BranchTags } from "./PullTags";
 import { ProgressGauge, ProgressGaugeLegend } from "./ProgressGauge";
+import { AssigneeNames } from "./AssigneeNames";
+import type { NameMatchingControl } from "./AssigneeNames";
 import { TaskIcons } from "./TaskIcons";
 
 export interface GanttViewProps {
@@ -30,6 +32,8 @@ export interface GanttViewProps {
   showLine: boolean;
   /** イナズマ線のスイッチが切り替えられた */
   onShowLineChange: (showLine: boolean) => void;
+  /** 名寄せ中だけ渡す。担当者の名前が選択のボタンになる */
+  nameMatching?: NameMatchingControl;
   /** 子課題とその枝を隠す。進捗横棒の件数は変えない */
   hideChildren?: boolean;
 }
@@ -123,7 +127,15 @@ function Name({ task }: { task: BoardTask }) {
   );
 }
 
-function Title({ task, child }: { task: BoardTask; child: boolean }) {
+function Title({
+  task,
+  child,
+  matching,
+}: {
+  task: BoardTask;
+  child: boolean;
+  matching?: NameMatchingControl | undefined;
+}) {
   return (
     <span class="gantt-title">
       {child && (
@@ -136,6 +148,11 @@ function Title({ task, child }: { task: BoardTask; child: boolean }) {
       )}
       <TaskIcons task={task} />
       <Name task={task} />
+      {task.assigneeNames.length > 0 && (
+        <span class="gantt-assignees" title={task.assigneeTip ?? undefined}>
+          <AssigneeNames task={task} matching={matching} />
+        </span>
+      )}
     </span>
   );
 }
@@ -212,6 +229,7 @@ export function GanttView({
   today,
   showLine,
   onShowLineChange,
+  nameMatching,
   hideChildren = false,
 }: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
@@ -244,7 +262,7 @@ export function GanttView({
         key={task.id}
         class={`gantt-row${task.closed ? " closed" : ""}${entry.depth > 1 ? ` gantt-depth-${String(entry.depth)}` : ""}`}
       >
-        <Title task={task} child={entry.depth > 1} />
+        <Title task={task} child={entry.depth > 1} matching={nameMatching} />
         <span class="gantt-source">{task.sourceLabel}</span>
         <Track task={task} place={place} point={point} calendar={calendar} />
       </div>
