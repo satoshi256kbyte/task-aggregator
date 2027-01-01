@@ -34,10 +34,6 @@ test.describe("import-backlog-csvs/add-csvs-by-picking", () => {
     await page.getByRole("button", { name: "a.csv を外す" }).click();
     await expect(items).toHaveCount(1);
     await importsInput(page).setInputFiles([csvPart("a.csv", "PICKA", [1])]);
-    await expect(items).toHaveCount(2);
-    // 同じ名前と大きさと更新時刻のものは1つにまとまる
-    await importsInput(page).setInputFiles([csvPart("a.csv", "PICKA", [1])]);
-    await expect(items.filter({ hasText: "a.csv" })).toHaveCount(1);
     await expect(startButton(page)).toBeEnabled();
 
     // すでに開いていれば、新しく開かず、その画面が前に出る

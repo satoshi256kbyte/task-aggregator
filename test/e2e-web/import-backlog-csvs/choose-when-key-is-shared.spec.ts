@@ -48,9 +48,12 @@ test.describe("import-backlog-csvs/choose-when-key-is-shared", () => {
     await first.getByRole("radio", { name: new RegExp(hostTwo) }).check();
     await page.getByRole("button", { name: "選んで進める" }).click();
     await expect(page.locator("fieldset")).toHaveCount(0);
-    await expect(resultRow(page, "s1.csv")).toContainText("取り込み済み");
-    await expect(resultRow(page, "s2.csv")).toContainText("取り込み済み");
-    expect(await taskTitles(request, two)).toEqual(["二つ目 2"]);
+    // 2つとも選んだ取得元へ向き、同じ取得元なので、新しい1つだけが使われる
+    await expect(resultRow(page, "s1.csv")).toContainText(two);
+    await expect(resultRow(page, "s2.csv")).toContainText(two);
+    await expect(page.locator(".csv-results tbody tr", { hasText: "取り込み済み" })).toHaveCount(1);
+    await expect(page.locator(".csv-results tbody tr", { hasText: "使わなかった" })).toHaveCount(1);
+    expect((await taskTitles(request, two)).length).toBe(1);
     expect(await taskTitles(request, one)).toEqual([]);
   });
 });

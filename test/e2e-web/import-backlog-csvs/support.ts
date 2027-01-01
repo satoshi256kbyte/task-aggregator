@@ -78,7 +78,11 @@ export async function postCsvs(
 
 /** 行のテキスト(ファイルごとの状態の表) */
 export const resultRow = (page: Page, name: string) =>
-  page.locator(".csv-results tbody tr", { hasText: name });
+  page.locator(".csv-results tbody tr").filter({
+    has: page.locator("td:first-child", {
+      hasText: new RegExp(`^${name.replaceAll(".", "\\.")}$`),
+    }),
+  });
 
 /** 課題の一覧の題名を、API で読む(案件の範囲) */
 export async function taskTitles(request: APIRequestContext, project: string): Promise<string[]> {

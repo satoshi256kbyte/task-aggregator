@@ -36,7 +36,9 @@ test.describe("import-backlog-csvs/import-in-background", () => {
     // すぐ離れても、止まらない
     await page.goto("/");
     const done = await waitIdle(request);
-    expect(done.done).toBe(2);
+    // 取得元のないキーの CSV は選択待ちで残り、ほかは最後まで取り込まれる
+    expect(done.done).toBe(1);
+    expect(done.waiting).toBe(1);
     expect(await taskTitles(request, project)).toEqual(["裏 1", "裏 2"]);
     await expect(page.getByRole("link", { name: "CSV の取り込み", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "全部の案件を取り直す" })).toBeEnabled();
