@@ -1,6 +1,11 @@
 // 課題の画面の経路(docs/画面構成.md「HTTP API」、specs/013-web-task-board/contracts/http.md)。
 import { Hono } from "hono";
-import type { ErrorResponse, ValidationErrorResponse, ViewScope } from "../../core/messages";
+import type {
+  CsvImportSummary,
+  ErrorResponse,
+  ValidationErrorResponse,
+  ViewScope,
+} from "../../core/messages";
 import type { Db } from "../../db/open";
 import { buildBoard, buildNav, loadBoardSettings } from "../board";
 import type { ScopeQuery, SyncMemory } from "../board";
@@ -31,11 +36,18 @@ function queryOf(params: Record<string, string | undefined>): ScopeQuery | "nav"
   };
 }
 
-export function stateRoutes(db: Db, context: BoardContext): Hono {
+const NO_CSV_IMPORT: CsvImportSummary = { running: false, done: 0, total: 0, waiting: 0 };
+
+export function stateRoutes(
+  db: Db,
+  context: BoardContext,
+  csvImport: () => CsvImportSummary = () => NO_CSV_IMPORT,
+): Hono {
   const routes = new Hono();
   routes.get("/", (c) => {
     const query = queryOf(c.req.query());
-    if (query === "nav") return c.json(buildNav(db, context.memory, context.cacheRebuilt));
+    if (query === "nav")
+      return c.json(buildNav(db, context.memory, context.cacheRebuilt, csvImport()));
     const state =
       query === null ? null : buildBoard(db, query, context.memory, context.job.status());
     return state === null ? c.json<ErrorResponse>({ error: "not-found" }, 404) : c.json(state);

@@ -1,6 +1,6 @@
 // 課題の控えを SQLite に書く(docs/データ構造.md「控え(SQLite)」)。取得元ごとに1つのトランザクションで入れ直す。
 // 読み取り専用の層(MCP)は、このファイルを import できない。
-import type { CacheFile, SourceCache } from "../core/types";
+import type { CacheFile, SourceCache, Task } from "../core/types";
 import type { Db } from "./open";
 
 export interface SaveCacheResult {
@@ -103,4 +103,29 @@ export function saveCacheSources(
     for (const { cache_key: key } of rows) if (!usedKeys.has(key)) remove.run(key);
   }).immediate();
   return { failed };
+}
+
+/**
+ * 1つの取得元を、渡された課題で置き換える(CSV の一括取り込み)。1つのトランザクションで入れ替える。
+ * `comments_since` は、前のまま残す。置き換えた課題の数を返す。失敗したら、前のままで、例外を投げる
+ */
+export function replaceSourceTasks(
+  db: Db,
+  key: string,
+  tasks: readonly Task[],
+  fetchedAt: string,
+): number {
+  db.transaction(() => {
+    const row = db
+      .prepare("SELECT comments_since FROM source_cache WHERE cache_key = ?")
+      .get(key) as { comments_since: string | null } | undefined;
+    writeSource(db, key, {
+      fetchedAt,
+      complete: true,
+      tasks: [...tasks],
+      commentsSince: row?.comments_since ?? null,
+      refetch: null,
+    });
+  }).immediate();
+  return tasks.length;
 }

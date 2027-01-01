@@ -42,7 +42,14 @@ export const hostOriginGuard: MiddlewareHandler = async (c, next) => {
 /** 読むだけのメソッド以外(`POST`、`PUT` など)は、`application/json` だけ。フォームからの送信を断る */
 const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** 例外は、CSV の取り込みを始める経路だけ。`multipart/form-data` を受け付ける(docs/セキュリティ.md「CSV のアップロード」)。型の検査は経路の側で行う */
+const MULTIPART_ROUTE = "/api/csv-imports";
+
 export const jsonOnlyGuard: MiddlewareHandler = async (c, next) => {
+  if (c.req.method === "POST" && new URL(c.req.url).pathname === MULTIPART_ROUTE) {
+    await next();
+    return undefined;
+  }
   if (!SAFE_METHODS.has(c.req.method)) {
     const type = (c.req.header("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
     if (type !== "application/json") return reject(415);

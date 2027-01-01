@@ -6,6 +6,7 @@ import type {
   BoardState,
   BoardTask,
   CommentStatus,
+  CsvImportSummary,
   NavResponse,
   RefreshStatus,
   RefetchSummary,
@@ -105,7 +106,14 @@ function sourcePositions(
   return positions;
 }
 
-export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavResponse {
+const NO_CSV_IMPORT: CsvImportSummary = { running: false, done: 0, total: 0, waiting: 0 };
+
+export function buildNav(
+  db: Db,
+  memory: SyncMemory,
+  cacheRebuilt = false,
+  csvImport: CsvImportSummary = NO_CSV_IMPORT,
+): NavResponse {
   const { projects, credentials } = loadBoardSettings(db);
   const raw = readSettings(db).settings.projects;
   return {
@@ -139,6 +147,7 @@ export function buildNav(db: Db, memory: SyncMemory, cacheRebuilt = false): NavR
     missingConnections: projectsWithoutSources(db),
     cacheRebuilt,
     refetch: refetchSummary(projects),
+    csvImport,
   };
 }
 

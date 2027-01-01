@@ -1212,3 +1212,63 @@ button.task-link:hover {
 .tree-dialog-searches {
   margin: 4px 0 12px;
 }
+
+.csv-import-link {
+  display: inline-block;
+  margin-top: 6px;
+}
+.csv-import-progress,
+.csv-import-waiting {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.nav-closed .csv-import-link {
+  font-size: 0;
+}
+.nav-closed .csv-import-link::before {
+  content: "⇪";
+  font-size: 1rem;
+}
+.csv-drop {
+  border: 2px dashed var(--muted);
+  border-radius: 6px;
+  padding: 16px;
+  margin: 12px 0;
+}
+.csv-drop-over {
+  border-style: solid;
+}
+.csv-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.csv-picked {
+  padding-left: 1.2em;
+}
+.csv-size {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.csv-waiting {
+  margin: 8px 0;
+}
+.csv-choice {
+  display: block;
+  margin: 4px 0;
+}
+.csv-results {
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.csv-results th,
+.csv-results td {
+  border: 1px solid var(--muted);
+  padding: 4px 8px;
+  text-align: left;
+}
+.csv-back {
+  margin-left: 12px;
+}

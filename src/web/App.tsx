@@ -2,7 +2,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { localDate } from "../core/date-range";
 import { CACHE_SHAPE_CHANGED } from "../core/messages";
-import type { NavResponse, RefreshStatus, SavedSearchSummary } from "../core/messages";
+import type {
+  CsvImportSummary,
+  NavResponse,
+  RefreshStatus,
+  SavedSearchSummary,
+} from "../core/messages";
 import { moveProject } from "../core/project-order";
 import { EMPTY_SOURCE_FORM, applyTreeEdit, formOf } from "../core/tree-edit";
 import type { TreeEdit } from "../core/tree-edit";
@@ -22,6 +27,15 @@ import { readNavOpen, writeNavOpen } from "./nav-open";
 import type { SettingsApi } from "./settings/api";
 import { httpSettingsApi } from "./settings/api";
 import { SettingsPage } from "./settings/SettingsPage";
+import type { CsvImportApi } from "./csv-import/api";
+import { httpCsvImportApi } from "./csv-import/api";
+import { CsvImportPage } from "./csv-import/CsvImportPage";
+import {
+  CSV_IMPORT_POLL_MS,
+  createCsvImportStore,
+  useCsvAnnouncement,
+  useCsvImportState,
+} from "./csv-import/store";
 
 type Loaded = { state: "loading" } | { state: "error" } | { state: "ready"; nav: NavResponse };
 
@@ -32,6 +46,7 @@ export interface AppProps {
   search?: string;
   boardApi?: BoardApi;
   settingsApi?: SettingsApi;
+  csvImportApi?: CsvImportApi;
   /** ブラウザーの地域の今日(YYYY-MM-DD) */
   today?: string;
 }
@@ -54,9 +69,56 @@ function focusTree(id: string) {
   }, 0);
 }
 
+const IDLE_CSV_IMPORT: CsvImportSummary = { running: false, done: 0, total: 0, waiting: 0 };
+
+/** 「CSV の取り込み」。共通操作の領域に置き、折りたたんでも隠さない。進み具合と選択待ちを添える */
+function CsvImportLink({
+  summary,
+  current,
+  announcement,
+}: {
+  summary: CsvImportSummary;
+  current: boolean;
+  announcement: string;
+}) {
+  return (
+    <>
+      <a
+        href="/csv-import"
+        class="csv-import-link"
+        title="CSV の取り込み"
+        aria-label="CSV の取り込み"
+        aria-current={current ? "page" : undefined}
+        onClick={(event) => {
+          // すでに開いていれば、新しく開かず、その画面を前に出す
+          if (!current) return;
+          event.preventDefault();
+          document.getElementById("csv-import-title")?.focus();
+        }}
+      >
+        CSV の取り込み
+      </a>
+      {summary.running && (
+        <span class="csv-import-progress">{` ${String(summary.done)}/${String(summary.total)}`}</span>
+      )}
+      {summary.waiting > 0 && (
+        <span class="csv-import-waiting">{` 選択待ち ${String(summary.waiting)}件`}</span>
+      )}
+      {announcement !== "" && (
+        <p role="status" class="nav-status csv-import-announcement">
+          {announcement}
+        </p>
+      )}
+    </>
+  );
+}
+
 function Navigation({
   nav,
   syncStatus,
+  csvImport,
+  csvCurrent,
+  csvAnnouncement,
   onRefetch,
   boardApi,
   onStaleDeleted,
@@ -74,6 +136,9 @@ function Navigation({
 }: {
   nav: NavResponse;
   syncStatus: RefreshStatus | null;
+  csvImport: CsvImportSummary;
+  csvCurrent: boolean;
+  csvAnnouncement: string;
   onRefetch: () => void;
   boardApi: BoardApi;
   onStaleDeleted: () => void;
@@ -106,17 +171,18 @@ function Navigation({
       <div class="nav-common-actions">
         <RefetchDialog
           summary={nav.refetch}
-          disabled={syncStatus?.running === true}
+          disabled={syncStatus?.running === true || csvImport.running}
           onConfirm={onRefetch}
         />
         {boardApi.staleTasks !== undefined && boardApi.deleteStaleTasks !== undefined && (
           <StaleTasksDialog
             count={boardApi.staleTasks}
             remove={boardApi.deleteStaleTasks}
-            disabled={syncStatus?.running === true}
+            disabled={syncStatus?.running === true || csvImport.running}
             onDeleted={onStaleDeleted}
           />
         )}
+        <CsvImportLink summary={csvImport} current={csvCurrent} announcement={csvAnnouncement} />
       </div>
       {statusMessage !== "" && (
         <p role="status" class="nav-status">
@@ -340,6 +406,7 @@ export function App({
   search = "",
   boardApi = httpBoardApi,
   settingsApi,
+  csvImportApi = httpCsvImportApi,
   today = localDate(new Date()),
 }: AppProps) {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
@@ -393,6 +460,72 @@ export function App({
     [refreshStatus],
   );
   const syncStatus = useRefreshStatus(refreshStatus);
+
+  const csvStore = useMemo(
+    () => createCsvImportStore(csvImportApi, CSV_IMPORT_POLL_MS),
+    [csvImportApi],
+  );
+  useEffect(
+    () => () => {
+      csvStore.dispose();
+    },
+    [csvStore],
+  );
+  const csvState = useCsvImportState(csvStore);
+  const csvAnnouncement = useCsvAnnouncement(csvState);
+  const navCsv =
+    loaded.state === "ready" ? (loaded.nav.csvImport ?? IDLE_CSV_IMPORT) : IDLE_CSV_IMPORT;
+  const csvSummary: CsvImportSummary =
+    csvState === null
+      ? navCsv
+      : {
+          running: csvState.running,
+          done: csvState.done,
+          total: csvState.total,
+          waiting: csvState.waiting,
+        };
+
+  // ナビゲーションが、進んでいる取り込みや選択待ちを知らせたら、様子を読み始める(ほかのタブで始めたものも)
+  const navKnowsCsv = navCsv.running || navCsv.waiting > 0;
+  useEffect(() => {
+    if (navKnowsCsv) void csvStore.refresh();
+  }, [csvStore, navKnowsCsv]);
+
+  // 取り込みが進んでいる間は、更新と同じ「更新中」を使うので、課題の画面も、その終わりを見張る
+  const csvRunning = csvState?.running === true || navCsv.running;
+  useEffect(() => {
+    if (!csvRunning) return;
+    const stamp = refreshStatus.stamp();
+    void boardApi.status().then((next) => {
+      if (next !== null) refreshStatus.accept(stamp, next);
+    });
+  }, [csvRunning, refreshStatus, boardApi]);
+
+  // 取り込みが終わったら、ナビゲーションの数を読み直す
+  const csvWasRunning = useRef(false);
+  useEffect(() => {
+    if (csvWasRunning.current && csvState?.running === false) loadNav();
+    csvWasRunning.current = csvState?.running === true;
+  }, [csvState?.running, loadNav]);
+
+  // 課題の画面に戻ってきたとき、ほかのタブの更新や取り込みの様子を確かめる
+  useEffect(() => {
+    if (path !== "/") return undefined;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      const stamp = refreshStatus.stamp();
+      void boardApi.status().then((next) => {
+        if (next !== null) refreshStatus.accept(stamp, next);
+      });
+      void csvStore.refresh();
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [path, boardApi, refreshStatus, csvStore]);
 
   const refetch = useCallback(() => {
     const stamp = refreshStatus.stamp();
@@ -667,6 +800,9 @@ export function App({
           <Navigation
             nav={loaded.nav}
             syncStatus={syncStatus}
+            csvImport={csvSummary}
+            csvCurrent={path === "/csv-import"}
+            csvAnnouncement={path === "/csv-import" ? "" : csvAnnouncement}
             onRefetch={refetch}
             boardApi={boardApi}
             onStaleDeleted={() => {
@@ -701,9 +837,18 @@ export function App({
             {CACHE_SHAPE_CHANGED}
           </p>
         )}
-        {path === "/settings" ? (
+        {path === "/csv-import" ? (
+          <CsvImportPage
+            api={csvImportApi}
+            store={csvStore}
+            onSettled={() => {
+              loadNav();
+            }}
+          />
+        ) : path === "/settings" ? (
           <SettingsPage
             api={settings}
+            csvWaiting={csvSummary.waiting}
             onSaved={() => {
               // 設定を保存したら、ナビゲーションを作り直す(docs/画面構成.md「ナビゲーション」)
               loadNav();

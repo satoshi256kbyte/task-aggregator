@@ -611,7 +611,14 @@ export function BoardPage({
         sawRunning.current = true;
         return;
       }
-      if (!sawRunning.current) return;
+      if (!sawRunning.current) {
+        // ほかのタブの更新や取り込みが、見ていないあいだに終わっていたとき
+        if (next.generation > shown.current && loadedKind.current === "ready") {
+          setPending(true);
+          setPostponed(false);
+        }
+        return;
+      }
       sawRunning.current = false;
       if (next.generation > shown.current) {
         setPending(true);
