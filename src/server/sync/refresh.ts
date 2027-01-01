@@ -234,7 +234,10 @@ function applyResult(
   result: FetchResult,
   startedAt: string,
 ): SourceCache {
-  const tasks = withReviews(mergeDiff(previous?.tasks ?? [], result.tasks), result.reviews);
+  const tasks = withReviews(
+    mergeDiff(previous?.tasks ?? [], result.tasks, result.unresolvedParents),
+    result.reviews,
+  );
   const refetch = previous?.refetch ?? null;
   const commentsSince = previous?.commentsSince ?? null;
   if (result.complete) {

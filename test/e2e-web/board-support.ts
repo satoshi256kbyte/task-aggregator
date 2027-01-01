@@ -39,7 +39,7 @@ export function daysFromToday(days: number): string {
   return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-const CSV_HEAD = "キー,件名,詳細,状態ID,状態,担当者,開始日,期限日,更新日\n";
+const CSV_HEAD = "キー,件名,詳細,状態ID,状態,担当者,開始日,期限日,更新日";
 
 /** 作り物の Backlog の CSV を、一時フォルダーに書いてパスを返す。日付は YYYY-MM-DD で渡す */
 export function writeCsv(
@@ -50,10 +50,13 @@ export function writeCsv(
     assignee?: string;
     start?: string;
     due?: string;
+    /** 親課題の列。1行でも渡すと、列を足す */
+    parent?: string;
   }[],
 ): string {
   const dir = mkdtempSync(join(tmpdir(), "tmt-e2e-csv-"));
   const file = join(dir, "issues.csv");
+  const withParent = rows.some((row) => row.parent !== undefined);
   const lines = rows.map((row) => {
     const done = row.status === "完了";
     const start = (row.start ?? "").replaceAll("-", "/");
@@ -68,11 +71,12 @@ export function writeCsv(
       start,
       due,
       "2026/01/10 09:30",
+      ...(withParent ? [row.parent ?? ""] : []),
     ]
       .map((value) => `"${value}"`)
       .join(",");
   });
-  writeFileSync(file, `${CSV_HEAD}${lines.join("\n")}\n`, "utf8");
+  writeFileSync(file, `${CSV_HEAD}${withParent ? ",親課題" : ""}\n${lines.join("\n")}\n`, "utf8");
   return file;
 }
 

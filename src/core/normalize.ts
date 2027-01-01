@@ -9,6 +9,8 @@ export interface RawTask {
   title: string;
   status: string;
   closed: boolean;
+  /** 親課題の Task.id。なければ null か省く */
+  parentId?: string | null;
   assignees: readonly (string | null)[];
   /** なければ空 */
   tags?: readonly (string | null)[];
@@ -78,6 +80,8 @@ export function normalizeTask(raw: RawTask): Task | null {
     title: raw.title,
     status: raw.status,
     closed: raw.closed,
+    // 親を持つのは課題だけ。PR と MR は、渡されても捨てる
+    parentId: raw.kind === "issue" ? (raw.parentId ?? null) : null,
     assignees: cleanAssignees(raw.assignees),
     // タグとマイルストーンは、PR と MR も持つ(開始日と期限と違い、空にしない)
     tags: cleanTags(raw.tags ?? []),

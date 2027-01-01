@@ -10,6 +10,7 @@ function task(id: string, over: Partial<TaskView> = {}): TaskView {
     title: id,
     status: "open",
     closed: false,
+    parentId: null,
     start: null,
     due: null,
     updatedAt: "2026-12-01T00:00:00Z",

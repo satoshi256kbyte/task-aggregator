@@ -37,6 +37,11 @@ export interface FetchResult {
   stream?: FetchStream;
   /** 開いている PR/MR の状態。Backlog は付けない */
   reviews?: ReviewResult;
+  /**
+   * 親課題があるのに、今回の取得に親が入っていなくて親の id を決められなかった課題の id。
+   * Backlog の課題の応答は親を数の id でしか返さず、追加の呼び出しをしないため。控えへ入れるときに前回の親を残す
+   */
+  unresolvedParents?: ReadonlySet<string>;
 }
 
 /** Backlog の CSV の取得結果。更新時刻はファイルのもの(ISO 8601)。パスは持たない(FR-012) */

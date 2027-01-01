@@ -23,6 +23,75 @@ function issue(n: number, over: Record<string, unknown> = {}) {
   };
 }
 
+describe("GitHub の親課題(docs/外部API.md「GitHub の親子課題」)", () => {
+  const parentUrl = (n: number, repo = "org/repo") =>
+    `https://api.github.com/repos/${repo}/issues/${String(n)}`;
+
+  it("課題の応答の parent_issue_url から、同じリポジトリの親の id を作る。追加の呼び出しはしない", async () => {
+    let calls = 0;
+    server.use(
+      http.get(ISSUES, () => {
+        calls += 1;
+        return HttpResponse.json([
+          issue(1),
+          issue(2, { parent_issue_url: parentUrl(1) }),
+          issue(3, { parent_issue_url: null }),
+        ]);
+      }),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null });
+    expect(tasks.map((t) => t.parentId)).toEqual([null, "github:github.com/org/repo#1", null]);
+    expect(calls).toBe(1);
+  });
+
+  it("別のリポジトリ、形が読めない URL、数でない値は親なし。大文字小文字は区別しない", async () => {
+    server.use(
+      http.get(ISSUES, () =>
+        HttpResponse.json([
+          issue(2, { parent_issue_url: parentUrl(1, "other/repo") }),
+          issue(3, { parent_issue_url: "https://api.github.com/repos/org/repo/pulls/1" }),
+          issue(4, { parent_issue_url: "not a url" }),
+          issue(5, { parent_issue_url: 12 }),
+          issue(6, { parent_issue_url: parentUrl(1, "Org/Repo") }),
+          issue(7, { parent_issue_url: parentUrl(7) }),
+        ]),
+      ),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null });
+    expect(tasks.map((t) => t.parentId)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      "github:github.com/org/repo#1",
+      null,
+    ]);
+  });
+
+  it("PR は parent_issue_url があっても親を持たない", async () => {
+    server.use(
+      http.get(ISSUES, () =>
+        HttpResponse.json([issue(2, { pull_request: {}, parent_issue_url: parentUrl(1) })]),
+      ),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null });
+    expect(tasks[0]?.parentId).toBeNull();
+  });
+
+  it("全部取り直しでも同じように読み、呼び出しは増えない", async () => {
+    let calls = 0;
+    server.use(
+      http.get(ISSUES, () => {
+        calls += 1;
+        return HttpResponse.json([issue(2, { parent_issue_url: parentUrl(1) })]);
+      }),
+    );
+    const { tasks } = await fetchGithub(source, TOKEN, { since: null, refetch: { resume: null } });
+    expect(tasks[0]?.parentId).toBe("github:github.com/org/repo#1");
+    expect(calls).toBe(1);
+  });
+});
+
 describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
   it("トークンと版のヘッダーをつけ、全状態の課題を100件ずつ取る", async () => {
     const seen: Request[] = [];
@@ -58,6 +127,7 @@ describe("GitHub(リポジトリ)の呼び方(docs/外部API.md)", () => {
     expect(tasks).toHaveLength(3);
     expect(tasks[0]).toEqual({
       closedAt: null,
+      parentId: null,
       id: "github:github.com/org/repo#1",
       kind: "issue",
       service: "github",

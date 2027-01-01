@@ -54,6 +54,31 @@ describe("Backlog の呼び方(docs/外部API.md)", () => {
     expect(result.next).toBeNull();
   });
 
+  it("parentIssueId を、同じ取得で読んだ課題の id から、同じ取得元の parentId にする。親の詳細は呼ばない", async () => {
+    const { issueCalls, projectCalls } = useApi(() => [
+      issue(1, { id: 101, parentIssueId: null }),
+      issue(2, { id: 102, parentIssueId: 101 }),
+      issue(3, { id: 103, parentIssueId: 999 }),
+    ]);
+    const { tasks, unresolvedParents } = await fetchBacklog(source, KEY, { since: null });
+    expect(tasks.map((t) => t.parentId)).toEqual([
+      null,
+      "backlog:example.backlog.com/PROJ_A-1",
+      null,
+    ]);
+    // 今回の取得に親がいない課題は、親なしと区別するため id を知らせる。前回の親を残す判断に使う
+    expect([...(unresolvedParents ?? [])]).toEqual(["backlog:example.backlog.com/PROJ_A-3"]);
+    expect(issueCalls).toHaveLength(1);
+    expect(projectCalls).toHaveLength(1);
+  });
+
+  it("parentIssueId がない、null、数でない課題は親なし", async () => {
+    useApi(() => [issue(1, { id: 1 }), issue(2, { id: 2, parentIssueId: "x" })]);
+    const result = await fetchBacklog(source, KEY, { since: null });
+    expect(result.tasks.map((t) => t.parentId)).toEqual([null, null]);
+    expect(result.unresolvedParents?.size ?? 0).toBe(0);
+  });
+
   it("課題を共通のタスクに変える", async () => {
     useApi(() => [issue(1), issue(2, { status: { id: 4, name: "完了" }, assignee: null })]);
     const { tasks } = await fetchBacklog(source, KEY, { since: null });
@@ -65,6 +90,7 @@ describe("Backlog の呼び方(docs/外部API.md)", () => {
       title: "課題 1",
       status: "未対応",
       closed: false,
+      parentId: null,
       assignees: ["山田"],
       tags: [],
       milestones: [],

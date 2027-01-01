@@ -44,6 +44,7 @@ function task(id: string, over: Partial<BoardTask> = {}): BoardTask {
     tags: [],
     milestones: [],
     assigneeTip: null,
+    parentId: null,
     ...over,
   };
 }

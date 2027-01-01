@@ -31,6 +31,8 @@ const REQUIRED = [
 const MAX_COMMENTS = 200;
 const COMMENT_COLUMN = /^コメント([1-9][0-9]*)$/;
 const KEY_FORM = /^([A-Z][A-Z0-9_]*)-([0-9]+)$/;
+/** 親課題の列。両方あるときは、親課題キーを先に使う */
+const PARENT_COLUMNS = ["親課題キー", "親課題"] as const;
 const DATE = /^([0-9]{4})\/([0-9]{2})\/([0-9]{2})$/;
 const DATE_TIME = /^([0-9]{4})\/([0-9]{2})\/([0-9]{2}) ([0-9]{2}):([0-9]{2})$/;
 const CLOSED_STATUS_ID = 4;
@@ -84,6 +86,19 @@ function toInstant(value: string): string | null {
   return new Date(year, month - 1, day, hour, minute).toISOString();
 }
 
+/** 親課題の列の値を、同じプロジェクトの課題の id にする。空、形が違う、別のプロジェクトは null */
+function parentIdOf(row: CsvRow, source: CsvSource): string | null {
+  for (const column of PARENT_COLUMNS) {
+    const value = (row[column] ?? "").trim();
+    if (value === "") continue;
+    const match = KEY_FORM.exec(value);
+    return match !== null && match[1] === source.projectKey
+      ? `backlog:${source.host}/${value}`
+      : null;
+  }
+  return null;
+}
+
 /** 1行を課題にする。検査に通らなければ "skip"(値は持たない) */
 export function rowToTask(row: CsvRow, source: CsvSource): Task | "skip" {
   const key = row["キー"] ?? "";
@@ -121,6 +136,7 @@ export function rowToTask(row: CsvRow, source: CsvSource): Task | "skip" {
     title,
     status: row["状態"] ?? "",
     closed: Number(statusText) === CLOSED_STATUS_ID,
+    parentId: parentIdOf(row, source),
     // 完了日の列はないので、API と同じく null(010 の plan)
     closedAt: null,
     assignees: cleanAssignees([assignee]),
@@ -178,5 +194,11 @@ export function parseBacklogCsv(
     if (earlier === undefined || earlier.updatedAt < task.updatedAt) byId.set(task.id, task);
   }
   if (byId.size === 0) return "shape";
-  return { tasks: [...byId.values()], skipped };
+  // CSV にない課題と自分自身は親にしない。表示の段階でも親不在は最上位にするが、控えには取れた親だけを入れる
+  const tasks = [...byId.values()].map((task) =>
+    task.parentId === null || task.parentId === task.id || !byId.has(task.parentId)
+      ? { ...task, parentId: null }
+      : task,
+  );
+  return { tasks, skipped };
 }

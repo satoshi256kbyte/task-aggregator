@@ -26,6 +26,8 @@ export interface Task {
   status: string;
   /** 完了しているか。並べ替えと色分けに使う */
   closed: boolean;
+  /** 同じサービス・取得元の親課題の id。親なし、親を取れない、PR と MR は null(docs/データ構造.md) */
+  parentId: string | null;
   /** 担当者の表記。GitHub と GitLab は複数、Backlog は1人。なければ空の配列 */
   assignees: string[];
   /** タグ。GitHub と GitLab はラベル、Backlog はカテゴリー。なければ空の配列 */

@@ -39,6 +39,7 @@ beforeEach(() => {
               title: "題名",
               status: "open",
               closed: false,
+              parentId: null,
               assignees: [],
               tags: [],
               milestones: [],

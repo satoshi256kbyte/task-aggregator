@@ -117,6 +117,7 @@ describe("GitHub Projects の呼び方(docs/外部API.md)", () => {
     expect(tasks).toHaveLength(2);
     expect(tasks[0]).toEqual({
       closedAt: null,
+      parentId: null,
       id: "github:github.com/acme/app#1",
       kind: "issue",
       service: "github",

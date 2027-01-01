@@ -67,6 +67,7 @@ function toView(task: Task, source: SourceInfo, index: AssigneeIndex): TaskView 
     title: task.title,
     status: task.status,
     closed: task.closed,
+    parentId: task.parentId,
     start: task.start,
     due: task.due,
     closedAt: task.closedAt,

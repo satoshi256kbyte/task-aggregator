@@ -72,7 +72,7 @@ export function migrate(
 }
 
 /** 控えのテーブルを作り直すマイグレーションの版。設定は作り直さない(docs/データ構造.md「マイグレーション」) */
-const CACHE_REBUILDS: ReadonlySet<number> = new Set([3]);
+const CACHE_REBUILDS: ReadonlySet<number> = new Set([3, 5]);
 
 /** この起動で当てたマイグレーションに、控えを作り直すものがあったか。あれば、画面で全部取り直すよう伝える */
 export function rebuiltCache(result: MigrateResult): boolean {

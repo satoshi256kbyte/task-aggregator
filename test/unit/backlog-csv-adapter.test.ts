@@ -68,6 +68,23 @@ describe("fetchBacklogCsv(FR-003、FR-004、FR-016)", () => {
     expect(result.reviews).toBeUndefined();
   });
 
+  it("親課題の列があれば、同じ取得元の課題の id を parentId にする", async () => {
+    await writeFile(
+      file,
+      [
+        "キー,件名,詳細,状態ID,状態,担当者,開始日,期限日,更新日,親課題",
+        "DEMO-1,親,,1,未対応,,,,2026/01/10 09:30,",
+        "DEMO-2,子,,1,未対応,,,,2026/01/10 09:30,DEMO-1",
+        "",
+      ].join("\n"),
+    );
+    const { tasks } = await fetchBacklogCsv(sourceOf(file));
+    expect(tasks.find((t) => t.id.endsWith("DEMO-2"))?.parentId).toBe(
+      "backlog:example.backlog.com/DEMO-1",
+    );
+    expect(tasks.find((t) => t.id.endsWith("DEMO-1"))?.parentId).toBeNull();
+  });
+
   it("ファイルの書き込み、移動、削除をしない", async () => {
     // 比べる時刻、大きさ、中身は、先に開いた同じファイルから読む
     const handle = await open(file);

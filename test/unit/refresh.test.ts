@@ -44,6 +44,7 @@ function task(id: string, service: Service, over: Partial<Task> = {}): Task {
     title: `題名 ${id}`,
     status: "open",
     closed: false,
+    parentId: null,
     assignees: [],
     tags: [],
     milestones: [],
@@ -1137,5 +1138,52 @@ describe("csv の取得元の更新(FR-001〜FR-004、FR-016、refresh-project-t
     expect(entryOf(cache, CSV_SOURCE.key).tasks.map((t) => t.id)).toEqual(["a1"]);
     expect(entryOf(cache, B.key).tasks.map((t) => t.id)).toContain("b9");
     expect(notificationsFor("案件1", outcomes)).toEqual(["案件1: DEMO: CSV を読めません"]);
+  });
+});
+
+describe("親課題の更新(FR-014、FR-015)", () => {
+  const withParent = (id: string, parentId: string | null, over: Partial<Task> = {}) =>
+    task(id, "github", { parentId, updatedAt: "2026-12-10T00:00:00Z", ...over });
+  const before = (): CacheFile => {
+    const cache = cacheOf();
+    cache.sources[B.key] = {
+      ...entryOf(cache, B.key),
+      tasks: [task("b1", "github"), task("b2", "github", { parentId: "b1" })],
+    };
+    return cache;
+  };
+
+  it("更新で取れた課題の親を保存し、変わっていない課題の親は残す", async () => {
+    const { deps } = depsOf(() => done([withParent("b1", "b2")]));
+    const { cache } = await refreshSources([B], before(), deps);
+    expect(entryOf(cache, B.key).tasks.map((t) => [t.id, t.parentId])).toEqual([
+      ["b1", "b2"],
+      ["b2", "b1"],
+    ]);
+  });
+
+  it("親を外した課題は、新しい取得の親なしで置き換わる", async () => {
+    const { deps } = depsOf(() => done([withParent("b2", null)]));
+    const { cache } = await refreshSources([B], before(), deps);
+    expect(entryOf(cache, B.key).tasks.find((t) => t.id === "b2")?.parentId).toBeNull();
+  });
+
+  it("親を決められなかった課題(unresolvedParents)は、前回の親を残す", async () => {
+    const { deps } = depsOf(() => ({
+      ...done([withParent("b2", null)]),
+      unresolvedParents: new Set(["b2"]),
+    }));
+    const { cache } = await refreshSources([B], before(), deps);
+    expect(entryOf(cache, B.key).tasks.find((t) => t.id === "b2")?.parentId).toBe("b1");
+  });
+
+  it("課題の取得が失敗した取得元は、前回の親を含む控えのまま", async () => {
+    const { deps } = depsOf(() => {
+      throw new SourceFailure(createSourceError("auth", "org/b", 401));
+    });
+    const prior = before();
+    const { cache } = await refreshSources([B], prior, deps);
+    expect(entryOf(cache, B.key)).toEqual(entryOf(prior, B.key));
+    expect(entryOf(cache, B.key).tasks.map((t) => t.parentId)).toEqual([null, "b1"]);
   });
 });

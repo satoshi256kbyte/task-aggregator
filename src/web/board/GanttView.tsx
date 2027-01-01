@@ -34,6 +34,8 @@ export interface GanttViewProps {
   onShowLineChange: (showLine: boolean) => void;
   /** 名寄せ中だけ渡す。担当者の名前が選択のボタンになる */
   nameMatching?: NameMatchingControl;
+  /** 子課題とその枝を隠す。進捗横棒の件数は変えない */
+  hideChildren?: boolean;
 }
 
 // tasks は絞り込み済みなので、ganttEntries にはどれも外さない絞り込みを渡す
@@ -127,13 +129,23 @@ function Name({ task }: { task: BoardTask }) {
 
 function Title({
   task,
+  child,
   matching,
 }: {
   task: BoardTask;
+  child: boolean;
   matching?: NameMatchingControl | undefined;
 }) {
   return (
     <span class="gantt-title">
+      {child && (
+        <>
+          <span class="task-child-mark" aria-hidden="true">
+            └
+          </span>
+          <span class="visually-hidden">子課題: </span>
+        </>
+      )}
       <TaskIcons task={task} />
       <Name task={task} />
       {task.assigneeNames.length > 0 && (
@@ -196,7 +208,7 @@ function Branch({
   task: BoardTask;
 }) {
   return (
-    <div class="gantt-branch">
+    <div class={`gantt-branch gantt-depth-${String(entry.depth)}`}>
       <span class="gantt-title">
         <TaskIcons task={task} />
         <Name task={task} />
@@ -218,9 +230,10 @@ export function GanttView({
   showLine,
   onShowLineChange,
   nameMatching,
+  hideChildren = false,
 }: GanttViewProps) {
   // PR と MR は期限がないので棒は出さず、つながった課題の下に枝の行で出す
-  const { entries, unlinked } = ganttEntries(tasks, links, ALL);
+  const { entries, unlinked } = ganttEntries(tasks, links, ALL, hideChildren);
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const issues = entries.flatMap((e) => (e.kind === "issue" ? [e.task] : []));
   const layout = ganttLayoutIn(issues, range);
@@ -245,8 +258,11 @@ export function GanttView({
     if (point !== undefined && point.kind !== "none")
       coords.push({ x: point.percent, row: rowNumber });
     return (
-      <div key={task.id} class={task.closed ? "gantt-row closed" : "gantt-row"}>
-        <Title task={task} matching={nameMatching} />
+      <div
+        key={task.id}
+        class={`gantt-row${task.closed ? " closed" : ""}${entry.depth > 1 ? ` gantt-depth-${String(entry.depth)}` : ""}`}
+      >
+        <Title task={task} child={entry.depth > 1} matching={nameMatching} />
         <span class="gantt-source">{task.sourceLabel}</span>
         <Track task={task} place={place} point={point} calendar={calendar} />
       </div>

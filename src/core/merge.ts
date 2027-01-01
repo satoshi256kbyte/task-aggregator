@@ -50,9 +50,15 @@ export function addCommentRefs(
 
 /**
  * 差分の統合。old に fetched を id で上書きする。fetched にないタスクは残す。
- * 取得では読まない `commentRefs` と `review` は、old の値を引き継ぐ(docs/データ構造.md「控えの統合」)
+ * 取得では読まない `commentRefs` と `review` は、old の値を引き継ぐ(docs/データ構造.md「控えの統合」)。
+ * 親課題(`parentId`)は取得で読むので、取れた課題は新しい値で置き換える。ただし `keepParentOf` の課題は、
+ * 親があるのに今回の取得では親の id を決められなかったので、old の親を残す
  */
-export function mergeDiff(old: readonly Task[], fetched: readonly Task[]): Task[] {
+export function mergeDiff(
+  old: readonly Task[],
+  fetched: readonly Task[],
+  keepParentOf: ReadonlySet<string> = new Set(),
+): Task[] {
   const latest = new Map<string, Task>();
   for (const task of fetched) latest.set(task.id, newer(latest.get(task.id), task));
   const merged = new Map<string, Task>();
@@ -63,7 +69,12 @@ export function mergeDiff(old: readonly Task[], fetched: readonly Task[]): Task[
       id,
       before === undefined
         ? task
-        : { ...task, commentRefs: before.commentRefs, review: before.review },
+        : {
+            ...task,
+            commentRefs: before.commentRefs,
+            review: before.review,
+            parentId: keepParentOf.has(id) ? before.parentId : task.parentId,
+          },
     );
   }
   return [...merged.values()];
@@ -115,8 +126,9 @@ export function mergeFull(
   fetched: readonly Task[],
   seenIds: readonly string[],
   finished: boolean,
+  keepParentOf: ReadonlySet<string> = new Set(),
 ): FullMergeResult {
-  const merged = mergeDiff(old, fetched);
+  const merged = mergeDiff(old, fetched, keepParentOf);
   const seen = new Set([...seenIds, ...fetched.map((task) => task.id)]);
   if (!finished) return { tasks: merged, seenIds: [...seen] };
   return { tasks: merged.filter((task) => seen.has(task.id)), seenIds: [] };
@@ -124,17 +136,24 @@ export function mergeFull(
 
 /**
  * 案件の中で、同じ id のタスクが複数の取得元から来たときの統合(FR-004、FR-013)。
- * 1つにまとめ、取得元は updatedAt が新しい方。同じなら後に来た方。順番は最初に出た位置のまま
+ * 1つにまとめ、取得元は updatedAt が新しい方。同じなら後に来た方。順番は最初に出た位置のまま。
+ * 親課題は、残った方が親なしでも、もう一方が持っていればそれを使う。GitHub の Projects は親を読まず、
+ * リポジトリの応答だけが親を持つため(docs/外部API.md「GitHub の親子課題」)
  */
-export function mergeAcrossSources<T extends Pick<Task, "id" | "updatedAt">>(
+export function mergeAcrossSources<T extends Pick<Task, "id" | "updatedAt" | "parentId">>(
   items: readonly T[],
 ): T[] {
   const latest = new Map<string, T>();
+  const parents = new Map<string, string>();
   for (const item of items) {
+    if (item.parentId !== null) parents.set(item.id, item.parentId);
     const current = latest.get(item.id);
     if (current === undefined || Date.parse(item.updatedAt) >= Date.parse(current.updatedAt)) {
       latest.set(item.id, item);
     }
   }
-  return [...latest.values()];
+  return [...latest.values()].map((item) => {
+    const parentId = parents.get(item.id);
+    return item.parentId === null && parentId !== undefined ? { ...item, parentId } : item;
+  });
 }

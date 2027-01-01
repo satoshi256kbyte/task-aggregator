@@ -26,6 +26,7 @@ const task = (id: string, kind: BoardTask["kind"]): BoardTask => ({
   title: id,
   status: "open",
   closed: false,
+  parentId: null,
   start: null,
   due: "2026-12-20",
   closedAt: null,

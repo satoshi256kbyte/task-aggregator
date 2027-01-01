@@ -96,6 +96,7 @@ export async function refetchSources(
         result.tasks,
         progress?.seenIds ?? [],
         result.complete,
+        result.unresolvedParents,
       );
       const tasks = withReviews(merged.tasks, result.reviews);
       let entry: SourceCache;
