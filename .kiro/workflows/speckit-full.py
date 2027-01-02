@@ -1,6 +1,6 @@
 META = {
     "name": "speckit-full",
-    "description": "Run every Spec Kit step in a fixed order (task-aggregator)",
+    "description": "Run every Spec Kit step in a fixed order (mata-gantt)",
     "phases": [{"title": "Specify"}, {"title": "Review"}, {"title": "Clarify"}, {"title": "Plan"},
                {"title": "Checklist"}, {"title": "Tasks"}, {"title": "Analyze"}, {"title": "Implement"}],
 }
