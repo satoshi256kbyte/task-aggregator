@@ -154,7 +154,7 @@ jobs:
       - name: Dockerfile の検査
         run: ./hadolint Dockerfile
       - name: イメージのビルド
-        run: docker build --tag task-aggregator:ci .
+        run: docker build --tag mata-gantt:ci .
       - name: 起動の確かめ(非 root、/healthz、設定と課題の控えが残ること、停止)
         run: |
           set -eu
@@ -162,7 +162,7 @@ jobs:
           # 課題の控えは、通信しない Backlog の CSV で作る(docs/品質.md)
           run_app() {
             docker run --detach --name tmt-ci --publish 127.0.0.1:8080:8080 --volume tmt-ci-data:/data \
-              --volume "${PWD}/test/fixtures/csv:/csv:ro" task-aggregator:ci
+              --volume "${PWD}/test/fixtures/csv:/csv:ro" mata-gantt:ci
           }
           run_app
           wait_healthy() {

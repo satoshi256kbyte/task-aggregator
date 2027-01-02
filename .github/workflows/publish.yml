@@ -23,7 +23,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/task-aggregator
+      IMAGE: ghcr.io/${{ github.repository_owner }}/mata-gantt
       KEEP_VERSIONS: 5
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +60,9 @@ jobs:
         run: |
           set -eu
           version="${GITHUB_REF_NAME#v}"
-          docker build --tag "${IMAGE}:${version}" --tag "${IMAGE}:latest" .
+          # source のラベルで、パッケージをこのリポジトリに結び付ける(結び付けないと、GITHUB_TOKEN で置けない)
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --tag "${IMAGE}:${version}" --tag "${IMAGE}:latest" .
           docker push "${IMAGE}:${version}"
           docker push "${IMAGE}:latest"
       - name: 古い版を消す(版のタグは新しい KEEP_VERSIONS 個だけ残す)
@@ -68,7 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          api="users/${GITHUB_REPOSITORY_OWNER}/packages/container/task-aggregator/versions"
+          api="users/${GITHUB_REPOSITORY_OWNER}/packages/container/mata-gantt/versions"
           gh api --paginate "${api}?per_page=100" > versions.json
           # 新しい順に並べ、先頭の KEEP_VERSIONS 個と、latest が付いたものは残す
           jq --slurp --raw-output --argjson keep "${KEEP_VERSIONS}" '

@@ -779,7 +779,7 @@ export function App({
       <nav aria-label="案件の一覧">
         {navOpen && (
           <>
-            <h1>Task Aggregator</h1>
+            <h1>Mata-gantt</h1>
             <ul class="nav-links">
               <li>
                 <a href="/" aria-current={path === "/" ? "page" : undefined}>

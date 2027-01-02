@@ -1,4 +1,4 @@
-# Task Aggregator
+# Mata-gantt
 
 Backlog、GitHub、GitLab の課題と、GitHub のプルリクエスト、GitLab のマージリクエストを、案件ごとにまとめて見る
 Web アプリです。1つの Docker コンテナで動きます。ブラウザで開き、ガントチャート、一覧、バーンダウンチャートで見られます。
@@ -11,12 +11,12 @@ Web アプリです。1つの Docker コンテナで動きます。ブラウザ�
 イメージを作り、コンテナを起動します。トークンは環境変数で渡します(下の「トークン」)。
 
 ```bash
-docker build -t task-aggregator .
-docker run -d --name task-aggregator \
+docker build -t mata-gantt .
+docker run -d --name mata-gantt \
   -p 127.0.0.1:8080:8080 \
   -v task-data:/data \
   -e GITHUB_TOKEN -e GITLAB_TOKEN \
-  task-aggregator
+  mata-gantt
 ```
 
 ブラウザで `http://127.0.0.1:8080/` を開きます。
@@ -86,7 +86,7 @@ Backlog は、課題の一覧を書き出した CSV を読ませるのが基本�
 1. CSV を置いたホストのフォルダーを、コンテナに読み取り専用で渡します。
 
    ```bash
-   docker run ... -v /path/to/csv:/csv:ro ... task-aggregator
+   docker run ... -v /path/to/csv:/csv:ro ... mata-gantt
    ```
 
 2. 設定の画面の取得元に、コンテナの中の絶対パス(例: `/csv/proj_a.csv`)を書きます。末尾は `.csv` にします。

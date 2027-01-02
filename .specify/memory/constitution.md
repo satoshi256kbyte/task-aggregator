@@ -1,4 +1,4 @@
-# Task Aggregator Constitution
+# Mata-gantt Constitution
 
 ## Core Principles
 
