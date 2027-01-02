@@ -24,7 +24,7 @@ const READ_ONLY = {
 } as const;
 
 export function createMcpServer(reader: McpReader): McpServer {
-  const server = new McpServer({ name: "task-aggregator", version: "1.0.0" });
+  const server = new McpServer({ name: "mata-gantt", version: "1.0.0" });
   server.registerTool(
     "list_projects",
     {
